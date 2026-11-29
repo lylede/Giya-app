@@ -481,6 +481,36 @@ class GiyaAssistantKnowledgeTest extends TestCase
         $this->actingAs($other)->getJson(route('chatbot.history'))->assertOk()->assertJsonPath('messages', []);
     }
 
+    public function test_the_assistant_is_told_to_end_with_one_follow_up_question(): void
+    {
+        $prompt = $this->promptFor('Tell me about Simala');
+
+        $this->assertStringContainsString('End most answers with ONE short follow-up question', $prompt);
+    }
+
+    /** The chat page and the pop-up showed different conversations when two chats were left open. */
+    public function test_with_two_open_chats_the_one_used_last_is_the_open_one_everywhere(): void
+    {
+        $user = User::create([
+            'name' => 'Lyle', 'email' => 'two@example.com', 'password_hash' => bcrypt('secret'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $mk = fn () => \App\Models\ChatSession::create(['user_id' => $user->id, 'status' => 'Active', 'started_at' => now(), 'created_at' => now()]);
+        [$first, $second] = [$mk(), $mk()];
+        $say = fn ($session, $from, $text) => \App\Models\ChatMessage::create(['session_id' => $session->id, 'sender_type' => $from, 'message' => $text, 'created_at' => now()]);
+
+        $say($second, 'user', 'what is the best church');
+        $say($first, 'user', 'this is my last conversation');
+        $say($first, 'assistant', 'Thank you for using GIYA!');
+
+        $this->actingAs($user)->getJson(route('chatbot.history'))->assertOk()
+            ->assertJsonPath('messages.0.text', 'this is my last conversation')
+            ->assertJsonPath('messages.1.text', 'Thank you for using GIYA!');
+
+        $this->assertSame(1, \App\Models\ChatSession::where('user_id', $user->id)->where('status', 'Active')->count());
+        $this->actingAs($user)->get(route('chatbot'))->assertOk()->assertSee('this is my last conversation');
+    }
+
     /** The chat ended on a question nobody answered: the pop-up and the chat page get it answered. */
     public function test_a_question_left_unanswered_is_answered_when_the_chat_is_opened_again(): void
     {

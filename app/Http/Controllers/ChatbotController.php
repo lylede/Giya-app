@@ -103,7 +103,7 @@ class ChatbotController extends Controller
      */
     public function history(): JsonResponse
     {
-        $session = ChatSession::where('user_id', Auth::id())->where('status', 'Active')->first();
+        $session = $this->openSession();
 
         $messages = $session
             ? $session->messages()->orderByDesc('id')->take(30)->get()->reverse()->values()
@@ -251,7 +251,7 @@ class ChatbotController extends Controller
      */
     public function pending(): JsonResponse
     {
-        $session = ChatSession::where('user_id', Auth::id())->where('status', 'Active')->first();
+        $session = $this->openSession();
         $last = $session?->messages()->orderByDesc('id')->first();
 
         if (! $last || $last->sender_type !== 'user') {
@@ -297,12 +297,35 @@ class ChatbotController extends Controller
         return redirect()->route('chatbot')->with('success', 'Started a new conversation.');
     }
 
-    /** The devotee's open conversation, or a fresh one. */
+    /**
+     * The devotee's open conversation, or a fresh one.
+     */
     protected function currentSession(): ChatSession
     {
-        return ChatSession::firstOrCreate(
-            ['user_id' => Auth::id(), 'status' => 'Active'],
-            ['started_at' => now(), 'created_at' => now()]
-        );
+        return $this->openSession() ?? ChatSession::create([
+            'user_id' => Auth::id(), 'status' => 'Active', 'started_at' => now(), 'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * The open conversation: the Active chat with the newest message, or null when there is none.
+     * A devotee should have only one open chat, but if an old duplicate is still open the chat page,
+     * the pop-up and the answers must all agree on the same one (before, each could pick a different
+     * one, so the pop-up showed an older conversation). The others are moved to History.
+     */
+    protected function openSession(): ?ChatSession
+    {
+        $open = ChatSession::where('user_id', Auth::id())->where('status', 'Active')->get();
+
+        if ($open->count() < 2) {
+            return $open->first();
+        }
+
+        $keep = $open->sortByDesc(fn (ChatSession $s) => $s->messages()->max('id') ?? 0)->first();
+
+        $open->reject(fn (ChatSession $s) => $s->is($keep))
+            ->each(fn (ChatSession $s) => $s->messages()->exists() ? $s->end() : $s->delete());
+
+        return $keep;
     }
 }
