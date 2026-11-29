@@ -107,6 +107,7 @@ class ChatbotController extends Controller
         $messages = $session
             ? $session->messages()->orderByDesc('id')->take(30)->get()->reverse()->values()
                 ->map(fn (ChatMessage $m) => [
+                    'id'       => $m->id,
                     'from'     => $m->sender_type === 'user' ? 'user' : 'bot',
                     'text'     => $m->message,
                     'mood'     => $m->mood,
@@ -114,7 +115,7 @@ class ChatbotController extends Controller
                 ])
             : collect();
 
-        return response()->json(['ok' => true, 'messages' => $messages]);
+        return response()->json(['ok' => true, 'messages' => $messages, 'last_id' => $messages->last()['id'] ?? null]);
     }
 
     public function send(Request $request): JsonResponse
@@ -173,6 +174,13 @@ class ChatbotController extends Controller
                 'role'    => $m->sender_type === 'user' ? 'user' : 'assistant',
                 'content' => $m->message,
             ])
+            ->values()
+            ->all();
+
+        // A question that never got a reply is not asked again: otherwise the next answer
+        // starts by answering it ("best church" turning up inside a reply about Danao).
+        $history = collect($history)
+            ->filter(fn ($m, $i) => $m['role'] !== 'user' || ($history[$i + 1]['role'] ?? 'user') !== 'user')
             ->values()
             ->all();
 

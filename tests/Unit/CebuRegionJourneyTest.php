@@ -17,6 +17,20 @@ class CebuRegionJourneyTest extends TestCase
         $this->assertSame(['south', 'metro', 'north', 'bantayan'], $trip['regions']);
     }
 
+    public function test_other_ways_of_saying_it_are_understood(): void
+    {
+        foreach ([
+            'i want to start in santander going to bantayan island what churches will be my stop',
+            'Santander to Bantayan, what churches can I stop at?',
+            'Gikan ko sa Santander paingon sa Bantayan, unsa nga simbahan ang mahunongan?',
+            "I'm in Santander and heading to Bantayan Island",
+        ] as $ask) {
+            $trip = CebuRegion::journey($ask);
+
+            $this->assertSame(['south', 'metro', 'north', 'bantayan'], $trip['regions'] ?? null, $ask);
+        }
+    }
+
     public function test_the_order_follows_the_direction_of_travel(): void
     {
         $trip = CebuRegion::journey('Going to Carcar from Bantayan, which churches can we stop at?');

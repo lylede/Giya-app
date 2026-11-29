@@ -67,12 +67,19 @@ final class CebuRegion
      */
     private const WAY = ['south' => 0, 'midwest' => 1, 'metro' => 1, 'north' => 2, 'bantayan' => 3, 'camotes' => 3];
 
+    /** Words that say where a trip starts (in plain text, with a space each side). */
+    private const FROM = '/ (?:from|start(?:s|ed|ing)?(?: out)?(?: in| at| from)?|leav(?:e|es|ing)(?: from)?|depart(?:s|ing)?(?: from)?|begin(?:s|ning)?(?: in| at)?|coming from|gikan(?: sa)?|galing(?: sa)?|taga|(?:i am|im|i m|we are|we re) (?:in|at)|currently in|based in) /';
+
+    /** Words that say where a trip is going. */
+    private const GOING = '/ (?:going to|go to|goin to|headed to|heading to|head to|travel(?:l?ing)? to|trip to|drive to|driving to|going|towards?|padulong sa|papunta sa|adto sa|punta sa) /';
+
     /**
-     * "I'm from Santander and going to Bantayan Island": where the trip starts
-     * and ends, and the parts of Cebu it passes through in between, in travel
-     * order. Asked this, Giya AI used to see only "Bantayan" and suggested
-     * Bantayan churches, with nothing to stop at on the way. Null when the
-     * message is not a trip between two different parts of Cebu.
+     * "I'm from Santander and going to Bantayan Island", "I want to start in
+     * Santander going to Bantayan", "Santander to Bantayan": where the trip
+     * starts and ends, and the parts of Cebu it passes through in between, in
+     * travel order. Asked this, Giya AI used to see only "Bantayan" and
+     * suggested Bantayan churches, with nothing to stop at on the way. Null
+     * when the message is not a trip between two different parts of Cebu.
      *
      * @return array{from: string, to: string, origin: string, regions: string[]}|null
      */
@@ -80,20 +87,35 @@ final class CebuRegion
     {
         $t = self::plain($text);
 
-        if (! preg_match('/ (?:from|gikan|galing|taga) (?:sa )?(.*)$/', $t, $m)) {
+        $origin = self::placeAfter($t, self::FROM);
+        $dest   = self::placeAfter($t, self::GOING);
+
+        if (! $origin && ! $dest) {
+            // "Santander to Bantayan"
+            $towns = array_merge(...array_column(self::REGIONS, 'towns'));
+            usort($towns, fn ($x, $y) => strlen($y) <=> strlen($x));
+            $names = implode('|', array_map(fn ($n) => preg_quote($n, '/'), $towns));
+
+            if (preg_match('/ ('.$names.') to ('.$names.') /', $t, $m)) {
+                $origin = self::firstPlace(' '.$m[1].' ');
+                $dest   = self::firstPlace(' '.$m[2].' ');
+            }
+        }
+
+        if (! $origin && ! $dest) {
             return null;
         }
 
-        $origin = self::firstPlace(' '.$m[1].' ');
-        if (! $origin) {
-            return null;
-        }
+        // One end is known: the other is the first other place the message names.
+        $other = function (array $known) use ($t) {
+            $rest = preg_replace('/\b'.preg_quote($known['town'], '/').'\b/', ' ', $t, 1);
 
-        // The destination is the first other place in the message, before or after "from".
-        $rest = preg_replace('/\b'.preg_quote($origin['town'], '/').'\b/', ' ', $t, 1);
-        $dest = self::firstPlace(' '.$rest.' ');
+            return self::firstPlace(' '.$rest.' ');
+        };
+        $origin ??= $other($dest);
+        $dest   ??= $other($origin);
 
-        if (! $dest || $dest['region'] === $origin['region']) {
+        if (! $origin || ! $dest || $dest['region'] === $origin['region']) {
             return null;
         }
 
@@ -116,6 +138,25 @@ final class CebuRegion
             'origin'  => $origin['town'],
             'regions' => $a > $b ? array_reverse($regions) : $regions,
         ];
+    }
+
+    /** The place named right after one of these marker words ("start in ...", "going to ..."). */
+    private static function placeAfter(string $plain, string $markers): ?array
+    {
+        if (! preg_match_all($markers, $plain, $all, PREG_OFFSET_CAPTURE)) {
+            return null;
+        }
+
+        foreach ($all[0] as [$found, $at]) {
+            // From the space that ends the marker, so the place must follow within a few words.
+            $place = self::firstPlace(substr($plain, $at + strlen($found) - 1, 40).' ');
+
+            if ($place && $place['at'] <= 22) {
+                return $place;
+            }
+        }
+
+        return null;
     }
 
     /** The town or place named earliest in already-plain text, with its region. */

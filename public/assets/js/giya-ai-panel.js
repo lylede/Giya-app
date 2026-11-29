@@ -305,6 +305,7 @@
             })
             .catch(function () { addBot('I could not reach the server. Try again in a moment.', false); })
             .finally(function () {
+                markSynced();
                 input.disabled = send.disabled = false;
                 if (canAutoFocus) input.focus();
             });
@@ -316,31 +317,64 @@
        conversation. It is fetched once per page, the first time the panel
        opens, and shown under the greeting. */
     var chatHistory = null;
+    var lastId = null;   // the newest saved message the panel knows about
+
+    // Everything after the greeting is the saved conversation: draw it fresh.
+    function drawHistory(d) {
+        var msgs = (d && d.messages) || [];
+        while (log.children.length > 1) log.removeChild(log.lastChild);
+        msgs.forEach(function (m) {
+            if (m.from === 'user') addUser(m.text); else addBot(m.text, true, m.mood, m.plan_url);
+        });
+        // A conversation under way does not need the starter questions.
+        var starters = document.getElementById('giyaPanelStarters');
+        if (starters && msgs.length) starters.hidden = true;
+        scroll();
+    }
+
+    function fetchHistory() {
+        var url = fab.dataset.historyUrl;
+        if (!url) return Promise.resolve(null);
+        return fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+    }
 
     function loadHistory() {
         if (chatHistory) return chatHistory;
-        var url = fab.dataset.historyUrl;
-        if (!url) return (chatHistory = Promise.resolve());
 
-        chatHistory = fetch(url, { headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
-            .then(function (d) {
-                var msgs = (d && d.messages) || [];
-                msgs.forEach(function (m) {
-                    if (m.from === 'user') addUser(m.text); else addBot(m.text, true, m.mood, m.plan_url);
-                });
-                // A conversation under way does not need the starter questions.
-                var starters = document.getElementById('giyaPanelStarters');
-                if (starters && msgs.length) starters.hidden = true;
-                scroll();
-            })
-            .catch(function () { /* the panel still works without it */ });
+        chatHistory = fetchHistory().then(function (d) {
+            if (!d) return;
+            drawHistory(d);
+            lastId = d.last_id || null;
+        });
 
         return chatHistory;
     }
 
+    /* The same conversation is on the full Giya AI page and in this panel. If it moved on
+       since the panel last looked (a chat on the full page, or in another tab), show the
+       latest instead of the older picture of it. Never while a question is being answered. */
+    function syncHistory() {
+        if (!chatHistory || input.disabled) return;
+        fetchHistory().then(function (d) {
+            if (!d || input.disabled) return;
+            if ((d.last_id || null) !== lastId) drawHistory(d);
+            lastId = d.last_id || null;
+        });
+    }
+
+    // After this panel's own question, remember where the conversation now stands.
+    function markSynced() {
+        fetchHistory().then(function (d) { if (d) lastId = d.last_id || null; });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && panel.classList.contains('is-open')) syncHistory();
+    });
+
     // Opening the panel brings the conversation back.
-    fab.addEventListener('click', function () { loadHistory(); });
+    fab.addEventListener('click', function () { loadHistory(); syncHistory(); });
 
     form.addEventListener('submit', function (e) {
         e.preventDefault();
