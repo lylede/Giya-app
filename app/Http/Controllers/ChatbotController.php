@@ -105,7 +105,9 @@ class ChatbotController extends Controller
         $session = $this->openSession();
 
         $messages = $session
-            ? $session->messages()->orderByDesc('id')->take(30)->get()->reverse()->values()
+            // reorder(): the relation is already ordered by created_at (oldest first), which would make
+            // "the newest 30" the OLDEST 30 and the pop-up stop at an old message in a longer chat.
+            ? $session->messages()->reorder()->orderByDesc('id')->take(30)->get()->reverse()->values()
                 ->map(fn (ChatMessage $m) => [
                     'id'       => $m->id,
                     'from'     => $m->sender_type === 'user' ? 'user' : 'bot',
@@ -174,6 +176,7 @@ class ChatbotController extends Controller
         $history = $session->messages()
             ->where('id', '<', $question->id)
             ->where('created_at', '>=', now()->subHours(6))
+            ->reorder()          // newest first; the relation's own order is oldest first
             ->orderByDesc('id')
             ->take(8)
             ->get()

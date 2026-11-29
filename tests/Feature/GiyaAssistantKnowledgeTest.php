@@ -488,6 +488,57 @@ class GiyaAssistantKnowledgeTest extends TestCase
         $this->assertStringContainsString('End most answers with ONE short follow-up question', $prompt);
     }
 
+    /** The pop-up stopped at the 30th message of a longer chat: the newest 30 were the oldest 30. */
+    public function test_the_popup_gets_the_newest_messages_of_a_long_chat(): void
+    {
+        $user = User::create([
+            'name' => 'Lyle', 'email' => 'long@example.com', 'password_hash' => bcrypt('secret'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $session = \App\Models\ChatSession::create(['user_id' => $user->id, 'status' => 'Active', 'started_at' => now(), 'created_at' => now()]);
+
+        foreach (range(1, 40) as $i) {
+            \App\Models\ChatMessage::create([
+                'session_id' => $session->id, 'sender_type' => $i % 2 ? 'user' : 'assistant',
+                'message' => "m-$i", 'created_at' => now()->subMinutes(100 - $i),
+            ]);
+        }
+
+        $this->actingAs($user)->getJson(route('chatbot.history'))->assertOk()
+            ->assertJsonCount(30, 'messages')
+            ->assertJsonPath('messages.0.text', 'm-11')
+            ->assertJsonPath('messages.29.text', 'm-40');
+    }
+
+    /** The AI was shown the oldest messages of a long chat instead of the latest. */
+    public function test_the_ai_is_shown_the_latest_messages_of_a_long_chat(): void
+    {
+        config(['services.groq.key' => 'gsk-test']);
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => 'Ok.']]]])]);
+
+        $user = User::create([
+            'name' => 'Lyle', 'email' => 'longai@example.com', 'password_hash' => bcrypt('secret'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $session = \App\Models\ChatSession::create(['user_id' => $user->id, 'status' => 'Active', 'started_at' => now(), 'created_at' => now()]);
+
+        foreach (range(1, 20) as $i) {
+            \App\Models\ChatMessage::create([
+                'session_id' => $session->id, 'sender_type' => $i % 2 ? 'user' : 'assistant',
+                'message' => ($i % 2 ? 'q-' : 'a-').$i, 'created_at' => now()->subMinutes(60 - $i),
+            ]);
+        }
+
+        $this->actingAs($user)->postJson(route('chatbot.send'), ['message' => 'tell me about Simala'])->assertOk();
+
+        $sent = null;
+        Http::assertSent(function (Request $request) use (&$sent) { $sent = $request->data(); return true; });
+        $said = array_column($sent['messages'], 'content');
+
+        $this->assertContains('a-20', $said);
+        $this->assertNotContains('q-1', $said);
+    }
+
     /** The chat page and the pop-up showed different conversations when two chats were left open. */
     public function test_with_two_open_chats_the_one_used_last_is_the_open_one_everywhere(): void
     {
