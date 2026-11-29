@@ -511,32 +511,6 @@ class GiyaAssistantKnowledgeTest extends TestCase
         $this->actingAs($user)->get(route('chatbot'))->assertOk()->assertSee('this is my last conversation');
     }
 
-    /** The chat ended on a question nobody answered: the pop-up and the chat page get it answered. */
-    public function test_a_question_left_unanswered_is_answered_when_the_chat_is_opened_again(): void
-    {
-        config(['services.groq.key' => 'gsk-test']);
-        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => '[mood:happy] The Basilica Minore del Santo Nino.']]]])]);
-
-        $user = User::create([
-            'name' => 'Lyle', 'email' => 'pending@example.com', 'password_hash' => bcrypt('secret'),
-            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $session = \App\Models\ChatSession::create(['user_id' => $user->id, 'status' => 'Active', 'started_at' => now(), 'created_at' => now()]);
-        $old = \App\Models\ChatMessage::create(['session_id' => $session->id, 'sender_type' => 'user', 'message' => 'what is the best church', 'created_at' => now()->subMinutes(5)]);
-
-        $this->actingAs($user)->postJson(route('chatbot.pending'))->assertOk()
-            ->assertJsonPath('answered', true)
-            ->assertJsonPath('reply', 'The Basilica Minore del Santo Nino.');
-
-        $this->assertSame('assistant', \App\Models\ChatMessage::orderByDesc('id')->first()->sender_type);
-        $this->assertTrue($old->id < \App\Models\ChatMessage::orderByDesc('id')->value('id'));
-
-        // Nothing left to answer, and a question only seconds old is left to the page that asked it.
-        $this->actingAs($user)->postJson(route('chatbot.pending'))->assertOk()->assertJsonPath('answered', false);
-        \App\Models\ChatMessage::create(['session_id' => $session->id, 'sender_type' => 'user', 'message' => 'and the oldest?', 'created_at' => now()]);
-        $this->actingAs($user)->postJson(route('chatbot.pending'))->assertOk()->assertJsonPath('answered', false);
-    }
-
     /** "explore the churches in south cebu" got Pilar, which is on Camotes (north east). */
     public function test_a_south_cebu_question_gets_churches_grouped_by_region(): void
     {

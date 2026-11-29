@@ -89,7 +89,6 @@
                 aria-label="{{ __('giya.home.card_ask') }}" aria-expanded="false" aria-controls="giyaPanel"
                 data-send-url="{{ route('chatbot.send') }}"
                 data-history-url="{{ route('chatbot.history') }}"
-                data-pending-url="{{ route('chatbot.pending') }}"
                 data-ask-again="{{ __('giya.chat.ask_again') }}"
                 data-ask-again-in="{{ __('giya.chat.ask_again_in', ['s' => ':s']) }}"
                 data-open-route="{{ __('giya.route.open') }}"

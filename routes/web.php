@@ -62,7 +62,6 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot');
     Route::get('/chatbot/history', [ChatbotController::class, 'history'])->name('chatbot.history');
     Route::post('/chatbot/send',  [ChatbotController::class, 'send'])->middleware(['throttle:giya-chat', 'confirmed.email'])->name('chatbot.send');
-    Route::post('/chatbot/pending', [ChatbotController::class, 'pending'])->middleware(['throttle:giya-chat', 'confirmed.email'])->name('chatbot.pending');
     Route::post('/chatbot/reset', [ChatbotController::class, 'reset'])->name('chatbot.reset');
     // Chat history: open a past chat, continue it, delete one or all.
     Route::delete('/chatbot/history', [ChatbotController::class, 'clear'])->name('chatbot.clear');
