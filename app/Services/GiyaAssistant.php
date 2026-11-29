@@ -716,6 +716,8 @@ class GiyaAssistant
             fn () => [$index($entries->filter($keep)), $focus->take(1), 800],
         ];
 
+        $prompt = '';
+
         foreach ($steps as $step) {
             [$lines, $chosen, $historyChars] = $step();
             $prompt = $this->composePrompt($lines, $chosen, $historyChars, $festivals, $asked);
@@ -1027,6 +1029,7 @@ For this question recommend ONLY churches from this list, nearest first, with th
             return $this->devotee;
         }
 
+        /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
         if (! $user) {
