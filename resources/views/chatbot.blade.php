@@ -787,6 +787,22 @@
     input.addEventListener('pointerdown', openChat);
     input.addEventListener('keydown', openChat);
 
+    @php($dangling = ! $viewing && $messages->isNotEmpty() && $messages->last()->sender_type === 'user')
+    @if ($dangling)
+    // The last message is a question nobody answered (the page was left while Giya was answering): answer it now.
+    (function () {
+        input.disabled = send.disabled = true;
+        addTyping();
+        scroll();
+        const stop = function () { const t = document.getElementById('chatTyping'); if (t) t.remove(); };
+        fetch('{{ route('chatbot.pending') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } })
+            .then(r => r.json())
+            .then(d => { if (d.answered && d.reply) addBot(d.reply, d.ok, d.mood, d.plan_url); else stop(); })
+            .catch(stop)
+            .finally(() => { input.disabled = send.disabled = false; });
+    })();
+    @endif
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         const text = input.value.trim();

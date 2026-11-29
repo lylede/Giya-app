@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
@@ -161,6 +162,12 @@ class ChatbotController extends Controller
             'created_at'  => now(),
         ]);
 
+        return $this->answer($session, $question, $user, $free);
+    }
+
+    /** Answer a question already saved in the open chat, and save the answer. */
+    protected function answer(ChatSession $session, ChatMessage $question, $user, bool $free): JsonResponse
+    {
         // Prior turns give the model context for follow-up questions. Only recent ones:
         // yesterday's talk about one place should not steer today's question.
         $history = $session->messages()
@@ -193,7 +200,7 @@ class ChatbotController extends Controller
 
         $result = $this->assistant
             ->atItineraryLimit($free && Itinerary::atFreeLimit($user))
-            ->ask($data['message'], $history, $streak);
+            ->ask($question->message, $history, $streak);
 
         /* "Giya is catching its breath" is not an answer. Neither it nor the
            question is kept, so "Ask again" does not leave the question twice
@@ -221,7 +228,7 @@ class ChatbotController extends Controller
 
         // Name the conversation after its first question.
         if (! $session->title) {
-            $session->update(['title' => str($data['message'])->limit(60)]);
+            $session->update(['title' => str($question->message)->limit(60)]);
         }
 
         return response()->json([
@@ -235,6 +242,37 @@ class ChatbotController extends Controller
             // Free devotees: how many questions are left today (null when unlimited).
             'left'    => $free ? max(0, self::DAILY_FREE - $this->questionsToday($user->id)) : null,
         ]);
+    }
+
+    /**
+     * The newest message of the open chat is a question nobody answered: the page was left, or the
+     * connection dropped, while Giya was still answering it. Answer it now, so the conversation
+     * ends with Giya and not with a question. A question only seconds old may still be in flight.
+     */
+    public function pending(): JsonResponse
+    {
+        $session = ChatSession::where('user_id', Auth::id())->where('status', 'Active')->first();
+        $last = $session?->messages()->orderByDesc('id')->first();
+
+        if (! $last || $last->sender_type !== 'user') {
+            return response()->json(['ok' => true, 'answered' => false]);
+        }
+
+        $age = now()->timestamp - $last->created_at->timestamp;
+
+        if ($age < 45) {
+            return response()->json(['ok' => true, 'answered' => false, 'retry_in' => 45 - $age]);
+        }
+
+        // Two tabs open at once should not both answer it.
+        if (! Cache::add('giya-pending:'.$last->id, 1, 90)) {
+            return response()->json(['ok' => true, 'answered' => false, 'retry_in' => 20]);
+        }
+
+        $user = Auth::user();
+        $free = ! $user->is_premium && ! $user->isAdmin();
+
+        return response()->json(['answered' => true] + $this->answer($session, $last, $user, $free)->getData(true));
     }
 
     /** Questions a free devotee may ask Giya AI per day. */

@@ -347,6 +347,7 @@
             if (!d) return;
             drawHistory(d);
             lastId = d.last_id || null;
+            return answerPending(d);
         });
 
         return chatHistory;
@@ -361,7 +362,40 @@
             if (!d || input.disabled) return;
             if ((d.last_id || null) !== lastId) drawHistory(d);
             lastId = d.last_id || null;
+            answerPending(d);
         });
+    }
+
+    /* The conversation ends with a question nobody answered (the page was left while Giya was
+       still answering it). Ask the server to answer it now, so the conversation ends with Giya,
+       and show the updated conversation. */
+    var pendingRetried = false;
+
+    function answerPending(d) {
+        var msgs = (d && d.messages) || [], last = msgs[msgs.length - 1];
+        var url = fab.dataset.pendingUrl;
+        if (!url || !last || last.from !== 'user' || input.disabled) return Promise.resolve();
+
+        input.disabled = send.disabled = true;
+        addTyping();
+        scroll();
+
+        return fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token(), 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .then(function (res) {
+                return fetchHistory().then(function (h) {
+                    if (h) { drawHistory(h); lastId = h.last_id || null; }
+                    else { var t = document.getElementById('giyaPanelTyping'); if (t) t.remove(); }
+
+                    // A question only seconds old may still be answered by the page that asked it: look once more.
+                    if (res && res.retry_in && !pendingRetried) {
+                        pendingRetried = true;
+                        setTimeout(syncHistory, (res.retry_in + 2) * 1000);
+                    }
+                });
+            })
+            .then(function () { input.disabled = send.disabled = false; });
     }
 
     // After this panel's own question, remember where the conversation now stands.
