@@ -83,6 +83,9 @@ class GiyaAssistant
     /** The route GIYA worked out for this question, when it asks for one (see RoutePlanner). */
     protected ?array $plan = null;
 
+    /** A trip from one part of Cebu to another in this question, with the parts it passes (see CebuRegion::journey). */
+    protected ?array $journey = null;
+
     /** "Near / closest to X": the churches nearest X, measured on the map. */
     protected string $near = '';
 
@@ -665,6 +668,8 @@ class GiyaAssistant
      */
     protected function systemPrompt(string $question, array $history = [], int $budget = self::PROMPT_BUDGET): string
     {
+        $this->journey = CebuRegion::journey($question);
+
         $entries   = $this->entries();
         $focus     = $this->relevant($question, $history);
         $festivals = $this->festivals($question, $history);
@@ -708,8 +713,10 @@ class GiyaAssistant
         };
 
         // A question about one part of Cebu keeps that part's churches even in the smallest prompt.
-        $asked = $this->askedRegion($question, $history);
-        $keep  = fn ($e) => $e['major'] || in_array($e['town'], $towns, true) || ($asked && ($e['region'] ?? null) === $asked);
+        // On a trip between two parts of Cebu the stops are on the way, not in one region.
+        $asked = $this->journey ? null : $this->askedRegion($question, $history);
+        $keep  = fn ($e) => $e['major'] || in_array($e['town'], $towns, true) || ($asked && ($e['region'] ?? null) === $asked)
+            || ($this->journey && in_array($e['region'] ?? null, $this->journey['regions'], true));
 
         $steps = [
             fn () => [$index($entries, true), $focus, 6000],
@@ -854,11 +861,21 @@ For this question recommend ONLY churches from this list, nearest first, with th
 
     protected function composePrompt(Collection $lines, Collection $focus, int $historyChars, string $festivals, ?string $asked = null): string
     {
-        $region = $asked
+        $trip = $this->journey
+            ? "\nTHE DEVOTEE IS TRAVELLING from ".Str::title($this->journey['origin']).' ('.CebuRegion::label($this->journey['from']).') to '
+              .CebuRegion::label($this->journey['to']).'. When they ask which churches to visit or stop at, suggest stops ALONG THE WAY '
+              .'in travel order as well as at the destination: two or three from the places they pass through, taken from these headings '
+              .'above in this order: '.collect($this->journey['regions'])->map(fn ($r) => CebuRegion::label($r))->implode(', then ')
+              .'; and one or two at the destination. Prefer the best-known churches and shrines of each. Use only churches listed above, '
+              .'and never present a church from one heading as being in another. Do not say how far or how long each leg is; if they want a '
+              .'timed route, suggest asking GIYA to plan one.'
+            : '';
+
+        $region = $trip ?: ($asked
             ? "\nTHE DEVOTEE IS ASKING ABOUT ".CebuRegion::label($asked).'. Recommend ONLY churches listed under the '
               .CebuRegion::label($asked).' heading above. Never present a church from another heading as being there. '
               .'If you mention a famous church of that area that GIYA does not list, say it is not on GIYA\'s map yet.'
-            : '';
+            : '');
 
         $route = $this->plan
             ? "\nROUTE: GIYA has worked out this route from the map and shows its timetable (times, drives, distances) "
@@ -1153,6 +1170,23 @@ For this question recommend ONLY churches from this list, nearest first, with th
                 return $text;
             })->implode("\n\n")
                 ."\n\n".$note;
+        }
+
+        // "from Santander to Bantayan": a few churches in each part of Cebu on the way.
+        if ($trip = CebuRegion::journey($question)) {
+            $parts = collect($trip['regions'])->map(function ($r) {
+                $names = $this->entries()->filter(fn ($e) => ($e['region'] ?? null) === $r)
+                    ->sortByDesc(fn ($e) => (int) $e['major'])->take(3)
+                    ->map(fn ($e) => '- **'.$e['name'].'** ('.$e['town'].')');
+
+                return $names->isEmpty() ? null
+                    : '**'.Str::title(Str::before(CebuRegion::label($r), ' (')).'**'."\n".$names->implode("\n");
+            })->filter();
+
+            if ($parts->isNotEmpty()) {
+                return "Churches GIYA has along the way, in travel order:\n\n".$parts->implode("\n\n")
+                    ."\n\nOpen the Map to see them all.\n\n".$note;
+            }
         }
 
         // "churches in south cebu": the churches GIYA has there.

@@ -60,6 +60,82 @@ final class CebuRegion
         'metro'    => '/\b(metro|downtown|cebu city|city proper)\b/',
     ];
 
+    /**
+     * How the parts of Cebu follow one another on the way from the south to
+     * the far north. The island groups hang off the north by boat; the
+     * midwest (Toledo side) sits level with Metro Cebu.
+     */
+    private const WAY = ['south' => 0, 'midwest' => 1, 'metro' => 1, 'north' => 2, 'bantayan' => 3, 'camotes' => 3];
+
+    /**
+     * "I'm from Santander and going to Bantayan Island": where the trip starts
+     * and ends, and the parts of Cebu it passes through in between, in travel
+     * order. Asked this, Giya AI used to see only "Bantayan" and suggested
+     * Bantayan churches, with nothing to stop at on the way. Null when the
+     * message is not a trip between two different parts of Cebu.
+     *
+     * @return array{from: string, to: string, origin: string, regions: string[]}|null
+     */
+    public static function journey(string $text): ?array
+    {
+        $t = self::plain($text);
+
+        if (! preg_match('/ (?:from|gikan|galing|taga) (?:sa )?(.*)$/', $t, $m)) {
+            return null;
+        }
+
+        $origin = self::firstPlace(' '.$m[1].' ');
+        if (! $origin) {
+            return null;
+        }
+
+        // The destination is the first other place in the message, before or after "from".
+        $rest = preg_replace('/\b'.preg_quote($origin['town'], '/').'\b/', ' ', $t, 1);
+        $dest = self::firstPlace(' '.$rest.' ');
+
+        if (! $dest || $dest['region'] === $origin['region']) {
+            return null;
+        }
+
+        [$from, $to] = [$origin['region'], $dest['region']];
+        [$a, $b] = [self::WAY[$from], self::WAY[$to]];
+
+        $regions = array_values(array_filter(array_keys(self::WAY), function ($r) use ($a, $b, $from, $to) {
+            $at = self::WAY[$r];
+
+            return $at >= min($a, $b) && $at <= max($a, $b)
+                && ! ($at === 3 && $r !== $from && $r !== $to)          // the other island group is a different trip
+                && ! ($r === 'midwest' && ! in_array('midwest', [$from, $to], true));
+        }));
+
+        usort($regions, fn ($x, $y) => self::WAY[$x] <=> self::WAY[$y]);
+
+        return [
+            'from'    => $from,
+            'to'      => $to,
+            'origin'  => $origin['town'],
+            'regions' => $a > $b ? array_reverse($regions) : $regions,
+        ];
+    }
+
+    /** The town or place named earliest in already-plain text, with its region. */
+    private static function firstPlace(string $plain): ?array
+    {
+        $best = null;
+
+        foreach (self::REGIONS as $key => $region) {
+            foreach ($region['towns'] as $town) {
+                $at = strpos($plain, ' '.$town.' ');
+
+                if ($at !== false && ($best === null || $at < $best['at'])) {
+                    $best = ['region' => $key, 'town' => $town, 'at' => $at];
+                }
+            }
+        }
+
+        return $best;
+    }
+
     /** The region key for a town or address; null when the town is unknown. */
     public static function of(?string $where): ?string
     {

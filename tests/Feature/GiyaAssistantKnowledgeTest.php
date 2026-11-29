@@ -620,6 +620,18 @@ class GiyaAssistantKnowledgeTest extends TestCase
         $this->assertStringNotContainsString('The devotee has not named a specific destination', $followUp);
     }
 
+    /** Reported: "from Santander going to Bantayan, what churches to stop at" got only Bantayan churches. */
+    public function test_a_trip_between_two_parts_of_cebu_gets_stops_on_the_way(): void
+    {
+        $this->southAndNorthChurches();
+
+        $prompt = $this->promptFor('if im from santander and im going to bantayan island what churches do you suggest to stop');
+
+        $this->assertStringContainsString('THE DEVOTEE IS TRAVELLING from Santander', $prompt);
+        $this->assertStringContainsString('SOUTH CEBU (south east and south west coasts), then METRO CEBU, then NORTH CEBU', $prompt);
+        $this->assertStringNotContainsString('Recommend ONLY churches listed under the BANTAYAN', $prompt);
+    }
+
     /** The reported answer: a "5 hours" south route that drove to Compostela in 20 minutes. */
     public function test_a_route_is_planned_by_giya_and_stays_in_the_part_of_cebu_asked_for(): void
     {
