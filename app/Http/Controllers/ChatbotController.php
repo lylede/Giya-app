@@ -160,9 +160,11 @@ class ChatbotController extends Controller
             'created_at'  => now(),
         ]);
 
-        // Prior turns give the model context for follow-up questions.
+        // Prior turns give the model context for follow-up questions. Only recent ones:
+        // yesterday's talk about one place should not steer today's question.
         $history = $session->messages()
             ->where('id', '<', $question->id)
+            ->where('created_at', '>=', now()->subHours(6))
             ->orderByDesc('id')
             ->take(8)
             ->get()

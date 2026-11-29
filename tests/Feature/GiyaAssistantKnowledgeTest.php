@@ -605,6 +605,21 @@ class GiyaAssistantKnowledgeTest extends TestCase
         Church::where('name', 'Simala Shrine')->update(['latitude' => 10.0041, 'longitude' => 123.5760]);
     }
 
+    public function test_an_earlier_place_is_not_carried_into_a_question_about_another_part_of_cebu(): void
+    {
+        $this->southAndNorthChurches();
+        $history = [
+            ['role' => 'user', 'content' => 'Tell me about the Compostela shrine'],
+            ['role' => 'assistant', 'content' => 'Sure.'],
+        ];
+
+        $south = $this->promptFor('I want to go to south cebu tomorrow', $history);
+        $this->assertStringContainsString('The devotee has not named a specific destination', $south);
+
+        $followUp = $this->promptFor('tell me more about it', $history);
+        $this->assertStringNotContainsString('The devotee has not named a specific destination', $followUp);
+    }
+
     /** The reported answer: a "5 hours" south route that drove to Compostela in 20 minutes. */
     public function test_a_route_is_planned_by_giya_and_stays_in_the_part_of_cebu_asked_for(): void
     {

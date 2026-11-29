@@ -618,6 +618,10 @@ class GiyaAssistant
         $now    = $this->normalize($question);
         $before = $this->normalize($recent);
 
+        // A question that names a part of Cebu ("I want to go south") starts fresh there:
+        // an earlier place in another part is not carried over into it.
+        $asked = CebuRegion::asked($question);
+
         $entries = $this->entries();
 
         // "the basilica", "the cathedral": a category word names a church
@@ -625,7 +629,7 @@ class GiyaAssistant
         $uniqueCategories = $entries->countBy('category')->filter(fn ($n) => $n === 1)->keys()->all();
 
         return $entries
-            ->map(function (array $e) use ($now, $before, $uniqueCategories) {
+            ->map(function (array $e) use ($now, $before, $uniqueCategories, $asked) {
                 $score = 0;
                 $name  = $this->normalize($e['name']);
 
@@ -640,7 +644,7 @@ class GiyaAssistant
 
                 foreach ($e['keywords'] as $word) {
                     $score += preg_match('/\b'.preg_quote($word, '/').'\b/', $now) ? 3 : 0;
-                    $score += preg_match('/\b'.preg_quote($word, '/').'\b/', $before) ? 1 : 0;
+                    $score += (! $asked || ($e['region'] ?? null) === $asked) && preg_match('/\b'.preg_quote($word, '/').'\b/', $before) ? 1 : 0;
                 }
 
                 return $e + ['score' => $score];
