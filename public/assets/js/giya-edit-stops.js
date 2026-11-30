@@ -25,7 +25,7 @@
      search results stay above the keyboard instead of behind it. */
   var vv = window.visualViewport;
   function fit() {
-    if (modal.hidden || !vv) return;
+    if (modal.hidden || !vv || !cfg.can) return;   // the Premium alert is a small centred card: no resizing
     modal.style.top = vv.offsetTop + 'px';
     modal.style.height = vv.height + 'px';
     modal.style.bottom = 'auto';

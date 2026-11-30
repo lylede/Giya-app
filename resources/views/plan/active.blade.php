@@ -286,8 +286,8 @@
 {{-- Change the stops of this trip: add, remove, swap, reorder. Premium only;
      free accounts get the Upgrade offer instead. Visited stops never change. --}}
 @if ($itinerary->status !== 'Completed')
-<div class="plan-modal" id="editStopsModal" hidden role="dialog" aria-modal="true" aria-labelledby="editStopsTitle">
-    <div class="plan-modal-box es-box">
+<div class="plan-modal{{ $canEditStops ? '' : ' is-alert' }}" id="editStopsModal" hidden role="dialog" aria-modal="true" aria-labelledby="editStopsTitle">
+    <div class="plan-modal-box es-box{{ $canEditStops ? '' : ' es-alert' }}">
         @if ($canEditStops)
             {{-- Title and Done stay at the top, above a phone's keyboard. --}}
             <div class="es-head">
@@ -318,7 +318,8 @@
                 <ol class="es-list" id="esList"></ol>
             </div>
         @else
-            <h2 class="plan-modal-title" id="editStopsTitle"><i class="bi bi-lock-fill"></i> {{ __('giya.plan.edit_premium_title') }}</h2>
+            <span class="es-alert-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+            <h2 class="plan-modal-title" id="editStopsTitle">{{ __('giya.plan.edit_premium_title') }}</h2>
             <p class="plan-modal-sub">{{ __('giya.plan.edit_premium_body') }}</p>
             <div class="plan-modal-actions">
                 <button type="button" class="btn btn-ghost" id="esDone">{{ __('giya.plan.edit_not_now') }}</button>

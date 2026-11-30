@@ -6937,6 +6937,23 @@ html[data-theme="dark"] .es-swapping { background: #3A2E22; }
   .plan-modal-box { width: 100%; border-radius: 20px 20px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 
+/* The Premium offer for Change stops is an alert: a small card in the middle of a dimmed page.
+   (On a phone the editing window above fills the whole screen, which made this look like a page.) */
+#editStopsModal.is-alert { padding: 16px; align-items: center; }
+#editStopsModal.is-alert .es-box {
+  width: min(360px, 100%); height: auto; max-height: calc(100vh - 32px);
+  border-radius: 18px; padding: 24px 20px 18px; text-align: center;
+}
+.es-alert-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; margin-bottom: 10px; border-radius: 50%;
+  background: var(--gold-bg, #F6EBD7); color: var(--primary, #8B3A2F); font-size: 1.5rem;
+}
+.es-alert .plan-modal-title { font-size: 1.2rem; }
+.es-alert .plan-modal-sub { font-size: .9rem; margin-bottom: 18px; }
+.es-alert .plan-modal-actions { justify-content: center; }
+.es-alert .plan-modal-actions .btn { flex: 1; justify-content: center; }
+
 /* ══ Active pilgrimage: distance pill fades; notes in a bar along the top ══ */
 .ap-summary { transition: opacity .4s ease; }
 .ap-summary:empty { display: none; }
