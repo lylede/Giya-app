@@ -33,14 +33,39 @@ class BigPhoneLayoutTest extends TestCase
         $this->assertStringNotContainsString("  .giya-fab { right: 12px !important; bottom:", $this->css());
     }
 
-    public function test_visita_stops_put_their_buttons_on_their_own_line(): void
+    public function test_visita_stops_stay_on_one_line(): void
     {
         $view = file_get_contents(resource_path('views/plan/visita.blade.php'));
 
-        foreach (['vi-grip', 'vi-info', 'vi-actions', 'vi-mark', 'vi-drop'] as $class) {
+        foreach (['vi-grip', 'vi-num', 'vi-info', 'vi-actions', 'vi-drop'] as $class) {
             $this->assertStringContainsString('class="'.$class.'"', $view);
         }
-        $this->assertStringContainsString('.vi-row .vi-actions { flex: 1 1 100%;', $this->css());
+        // Nothing to tick off before the pilgrimage starts, so no wide button
+        // to wrap under the church.
+        $this->assertStringNotContainsString('vi-mark', $view);
+        $this->assertStringContainsString('.vi-row .vi-actions { flex: 0 0 auto; }', $this->css());
+    }
+
+    public function test_the_church_count_is_a_slide_bar_and_the_actions_sit_under_add_church(): void
+    {
+        $view = file_get_contents(resource_path('views/plan/visita.blade.php'));
+
+        $this->assertStringContainsString('class="modal vi-sheet vi-count" id="countSheet"', $view);
+        $this->assertStringContainsString('data-modal-open="countSheet"', $view);
+        // Start Pilgrimage and View Map come after Add Church, not pinned to the screen.
+        $this->assertGreaterThan(strpos($view, "giya.plan.add_church') }}"), strpos($view, '<div class="vi-bar">'));
+        $this->assertStringNotContainsString('.vi-bar { position: fixed;', $view);
+        // They have a box of their own, below the route box.
+        $this->assertGreaterThan(strpos($view, 'card card-body vi-route'), strpos($view, 'card card-body vi-actions-box'));
+        $this->assertMatchesRegularExpression('/vi-actions-box">\s*<div class="vi-bar">/', $view);
+        // On a phone the slide bar's controls stretch across its whole width.
+        $this->assertStringContainsString('.vi-count .vi-step { flex: 1;', $view);
+        $this->assertStringContainsString('.vi-count .vi-count-presets { display: grid; grid-template-columns: repeat(4, 1fr);', $view);
+        // Up to tablet width it rises from the bottom edge and never outgrows the screen.
+        $this->assertStringContainsString('.modal.vi-count { align-items: flex-end; padding: 0; }', $view);
+        $this->assertStringContainsString('max-height: 92dvh; overflow-y: auto;', $view);
+        // The trip's details come before the churches.
+        $this->assertLessThan(strpos($view, 'id="churchList"'), strpos($view, "giya.plan.itin_details"));
     }
 
     public function test_long_event_types_fit(): void

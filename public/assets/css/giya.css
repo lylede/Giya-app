@@ -6500,16 +6500,13 @@ html[data-theme="dark"] .giya-back:not(.is-dark) .giya-back-icon { background: v
 }
 
 @media (max-width: 600px) {
-  /* ── Visita Iglesia: buttons on their own line under the church ── */
-  .vi-row { flex-wrap: wrap; row-gap: 10px; }
-  .vi-row .vi-info { flex: 1 1 calc(100% - 90px); }
-  .vi-row .vi-actions { flex: 1 1 100%; padding-left: 86px; }
-  .vi-row .route-btn {
-    width: 36px; height: 36px; border-radius: 10px;
-    background: #fff; border: 1px solid var(--border);
-  }
-  .vi-row .vi-mark { flex: 1; min-height: 38px; }
-  .vi-row .vi-drop { width: 38px !important; height: 38px !important; border-radius: 10px !important; }
+  /* ── Visita Iglesia: each church on one line, so more of them fit ──
+     The row used to wrap its buttons under the church, because the wide
+     tick-off button could not sit beside the name. That button is gone
+     from the planner, and one small remove button fits on the line. */
+  .vi-row { gap: 8px; padding: 9px 8px 9px 6px; }
+  .vi-row .vi-actions { flex: 0 0 auto; }
+  .vi-row .vi-drop { width: 38px; height: 38px; }
 
   /* ── Premium: no empty badge row above a card that has no badge ── */
   .plan-badge-row.is-empty { display: none !important; }

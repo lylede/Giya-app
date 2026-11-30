@@ -269,7 +269,7 @@ class MapPlannerTest extends TestCase
            is quietly ignored in favour of the usual seven. So the branch
            itself is the assertion. The browser proves the rest. */
         $this->assertMatchesRegularExpression(
-            '/let list = returning\.map\(/',
+            '/let list = returning\.slice\(/',
             $html,
             'The planner renders the returning route but does not start from it.'
         );

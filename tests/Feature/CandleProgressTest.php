@@ -136,7 +136,9 @@ class CandleProgressTest extends TestCase
         }
 
         $this->assertStringNotContainsString('progressBar', $visita);
-        $this->assertStringContainsString('candle-row', $visita);
+        // The planner has no progress to show: candles are lit on the
+        // itinerary, once the pilgrimage is under way.
+        $this->assertStringNotContainsString('candle-row', $visita);
     }
 
     public function test_the_row_is_hidden_from_screen_readers(): void

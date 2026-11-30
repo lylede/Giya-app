@@ -33,8 +33,9 @@ class ProfileAndVisitaWordingTest extends TestCase
     public function test_visita_iglesia_starts_with_a_question_and_no_empty_progress(): void
     {
         $this->actingAs($this->make('devotee'))->get(route('plan.visita'))->assertOk()
-            ->assertDontSee('id="viProgress"', false)      // no "0 of 7 visited" before the trip starts
-            ->assertDontSee('vi-mark', false)              // marking happens on the active pilgrimage
+            // No progress card at all: nothing is visited before the trip starts.
+            ->assertDontSee('viProgress', false)
+            ->assertDontSee(__('giya.plan.mark_visited_b'))
             ->assertSee('Where are you starting from?')
             ->assertDontSee('Your location is off');
     }

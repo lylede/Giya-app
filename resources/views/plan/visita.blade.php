@@ -2,14 +2,13 @@
 @section('title', __('giya.plan.visita'))
 
 @section('content')
-<div class="page-wrap">
-
+<div class="page-wrap vi-page">
 
     <div class="d-flex align-items-center gap-3 flex-wrap mb-2">
-        <h1 style="font-family:var(--font-title);font-size: 1.75rem;margin:0">{{ __('giya.plan.visita_title') }}</h1>
+        <h1 class="vi-h1" style="font-family:var(--font-title);margin:0">{{ __('giya.plan.visita_title') }}</h1>
         <span class="badge badge-brown">{{ __('giya.plan.traditionally') }}</span>
     </div>
-    <p class="vi-lead" style="color:var(--text-muted);font-size: 0.875rem;margin:0 0 32px">
+    <p class="vi-lead" style="color:var(--text-muted);font-size: 0.875rem">
         {{ __('giya.plan.visita_lead') }}
     </p>
 
@@ -35,65 +34,73 @@
 
         <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:28px" class="visita-grid">
 
-            {{-- Left --}}
-            <div>
+            {{-- Left. On a phone this is the top of the page: the trip's
+                 details come first, then the churches. --}}
+            <div class="vi-side">
                 <div class="card card-body mb-3 vi-details">
                     <div class="card-title">{{ __('giya.plan.itin_details') }}</div>
-                    <div class="field">
-                        <label class="form-label-sm" for="vi-name">{{ __('giya.plan.route_name') }}</label>
-                        <input id="vi-name" type="text" name="name" class="giya-input"
-                               value="{{ old('name', __('giya.plan.card_visita_title')) }}" required maxlength="200">
-                    </div>
-                    <div class="field" style="margin-bottom:0">
-                        <label class="form-label-sm" for="vi-date">{{ __('giya.plan.date') }}</label>
-                        <input id="vi-date" type="date" name="scheduled_date" class="giya-input"
-                               value="{{ old('scheduled_date') }}" min="{{ now()->toDateString() }}">
-                    </div>
-                </div>
-
-                <div class="card card-body mb-3 vi-count">
-                    <div class="card-title">{{ __('giya.plan.adjust_count') }}</div>
-                    <div class="d-flex align-items-center gap-4 mb-3 vi-stepper">
-                        <button type="button" onclick="GiyaVisita.step(-1)"
-                                style="width:40px;height:40px;border-radius:12px;border:none;cursor:pointer;font-size: 1.25rem;font-weight:700;background:var(--gold-bg);color:var(--primary)">−</button>
-                        <div class="text-center">
-                            <div id="countValue" style="font-family:var(--font-display);font-size: 1.875rem;font-weight:700;color:var(--primary);line-height:1">7</div>
-                            <div style="font-size: .75rem;color:var(--text-muted)">{{ __('giya.plan.churches_word') }}</div>
+                    <div class="vi-details-fields">
+                        <div class="field">
+                            <label class="form-label-sm" for="vi-name">{{ __('giya.plan.route_name') }}</label>
+                            <input id="vi-name" type="text" name="name" class="giya-input"
+                                   value="{{ old('name', __('giya.plan.card_visita_title')) }}" required maxlength="200">
                         </div>
-                        <button type="button" onclick="GiyaVisita.step(1)"
-                                style="width:40px;height:40px;border-radius:12px;border:none;cursor:pointer;font-size: 1.25rem;font-weight:700;background:var(--primary);color:#fff">+</button>
-                    </div>
-                    <div class="d-flex gap-2 flex-wrap vi-presets">
-                        @foreach ([5, 7, 9, 12] as $n)
-                            <button type="button" @class(['preset-btn', 'active' => $n === 7])
-                                    onclick="GiyaVisita.preset({{ $n }}, this)">{{ $n }}</button>
-                        @endforeach
+                        <div class="field">
+                            <label class="form-label-sm" for="vi-date">{{ __('giya.plan.date') }}</label>
+                            <input id="vi-date" type="date" name="scheduled_date" class="giya-input"
+                                   value="{{ old('scheduled_date') }}" min="{{ now()->toDateString() }}">
+                        </div>
                     </div>
                 </div>
 
-                <div class="d-flex gap-2 flex-wrap vi-bar">
-                    <button type="button" class="btn btn-primary" style="flex:1;min-width:170px"
-                            onclick="GiyaVisita.submit()" @disabled($atLimit)>
-                        <i class="bi bi-giya-on-route"></i> {{ __('giya.plan.start') }}
-                    </button>
-
-                    {{-- The same trip on the map, before committing to it. The
-                         planner lists names; the map answers "how far apart are
-                         these actually", which is the question a seven-church
-                         route raises. Not disabled at the free limit: looking is
-                         not saving. --}}
-                    <button type="button" class="btn btn-outline" onclick="GiyaVisita.viewOnMap()" aria-label="{{ __('giya.plan.view_on_map') }}">
-                        <i class="bi bi-map-fill"></i> <span class="vi-btn-label">{{ __('giya.plan.view_on_map') }}</span>
-                    </button>
+                {{-- The church count. A column card on a computer; on a phone
+                     a slide bar that rises from the bottom, like the one on
+                     the Map page, opened from the count button beside the
+                     route's title. One set of controls serves both. --}}
+                <div class="modal vi-sheet vi-count" id="countSheet" tabindex="-1" role="dialog" aria-labelledby="countSheetTitle">
+                    <div class="modal-dialog">
+                        <div class="modal-content vi-sheet-body">
+                            <span class="vi-sheet-grab" aria-hidden="true"></span>
+                            <div class="vi-sheet-head">
+                                <h2 class="vi-sheet-title" id="countSheetTitle">{{ __('giya.plan.adjust_count') }}</h2>
+                                <button type="button" class="vi-sheet-x" data-modal-close aria-label="{{ __('giya.common.close') }}"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                            <p class="vi-sheet-note vi-count-note">{{ __('giya.plan.picker_seven') }}</p>
+                            <div class="vi-count-step">
+                                <button type="button" class="vi-step is-minus" onclick="GiyaVisita.step(-1)" aria-label="-1">−</button>
+                                <div class="text-center">
+                                    <div id="countValue" class="vi-count-n">7</div>
+                                    <div style="font-size: .75rem;color:var(--text-muted)">{{ __('giya.plan.churches_word') }}</div>
+                                </div>
+                                <button type="button" class="vi-step is-plus" onclick="GiyaVisita.step(1)" aria-label="+1">+</button>
+                            </div>
+                            <div class="vi-count-presets">
+                                @foreach ([5, 7, 9, 12] as $n)
+                                    <button type="button" @class(['preset-btn', 'active' => $n === 7]) data-n="{{ $n }}"
+                                            onclick="GiyaVisita.preset({{ $n }})">{{ $n }}</button>
+                                @endforeach
+                            </div>
+                            <button type="button" class="btn btn-primary btn-w-full vi-sheet-done" data-modal-close>{{ __('giya.plan.picker_done') }}</button>
+                        </div>
+                    </div>
                 </div>
+
             </div>
 
             {{-- Right --}}
             <div>
-                <div class="card card-body vi-listcard">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="card-title" style="margin:0">{{ __('giya.plan.your_visita') }}</div>
-                        <span id="countLabel" style="font-size: 0.75rem;color:var(--text-muted)">{{ __('giya.plan.stops_count', ['count' => 7]) }}</span>
+                <div class="card card-body vi-route">
+                    <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+                        <div style="min-width:0">
+                            <div class="card-title" style="margin:0">{{ __('giya.plan.your_visita') }}</div>
+                            <span id="countLabel" style="font-size: 0.75rem;color:var(--text-muted)">{{ __('giya.plan.stops_count', ['count' => 7]) }}</span>
+                        </div>
+                        {{-- Phones only: opens the church count slide bar. --}}
+                        <button type="button" class="vi-count-open" data-modal-open="countSheet"
+                                aria-label="{{ __('giya.plan.adjust_count') }}">
+                            <svg class="vi-count-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>
+                            <span><span id="countOpenN">7</span> {{ __('giya.plan.churches_word') }}</span>
+                        </button>
                     </div>
 
                     {{-- The suggestion: the main churches of the towns nearest
@@ -115,12 +122,32 @@
                         </button>
                     </div>
 
-                    <div id="churchList" style="display:flex;flex-direction:column;gap:10px"></div>
+                    <div id="churchList" style="display:flex;flex-direction:column;gap:8px"></div>
 
                     <button type="button" onclick="GiyaVisita.openPicker()"
                             style="width:100%;margin-top:12px;padding:12px;border-radius:13px;border:2px dashed rgba(215,169,74,.45);color:var(--primary);font-weight:600;font-size: 0.8125rem;background:rgba(215,169,74,.05);cursor:pointer;font-family:var(--font-body)">
                         <i class="bi bi-plus-lg"></i> {{ __('giya.plan.add_church') }}
                     </button>
+
+                </div>
+
+                {{-- The two actions, in their own box under the route: the
+                     last thing on the page, after the route has been looked over. --}}
+                <div class="card card-body vi-actions-box">
+                    <div class="vi-bar">
+                        <button type="button" class="btn btn-primary vi-bar-start"
+                                onclick="GiyaVisita.submit()" @disabled($atLimit)>
+                            <i class="bi bi-giya-on-route"></i> {{ __('giya.plan.start') }}
+                        </button>
+
+                        {{-- The same trip on the map, before committing to it.
+                             Not disabled at the free limit: looking is not
+                             saving. Words only: a lone map icon did not say
+                             what the button was for. --}}
+                        <button type="button" class="btn btn-outline vi-bar-map" onclick="GiyaVisita.viewOnMap()">
+                            {{ __('giya.plan.view_on_map') }}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -157,11 +184,59 @@
                   color:var(--text-muted); background:var(--bg); cursor:pointer; transition:all .18s;
                   font-family:var(--font-body); }
     .preset-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
-    .vi-row { display:flex; align-items:center; gap:10px; padding:13px; border-radius:15px;
-              border:1.5px solid rgba(142,59,47,.1); transition:all .18s; }
-    .vi-row.done    { background:#F5E8D0; border-color:rgba(215,169,74,.35); }
-    .vi-row.current { background:rgba(142,59,47,.04); border:2px solid var(--primary); }
-    .vi-row.todo    { background:var(--bg); }
+    /* One line per church: handle, number, name, remove. Nothing is ticked
+       off here - a church cannot be seen before the pilgrimage has started,
+       and a tick made here was never saved. That belongs to the itinerary
+       once it is under way. */
+    .vi-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:15px;
+              border:1.5px solid rgba(142,59,47,.1); background:var(--bg); transition:box-shadow .18s, border-color .18s; }
+    .vi-num { width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center;
+              flex-shrink:0; background:var(--gold-bg); color:var(--primary); font-size:.8125rem; font-weight:700;
+              font-variant-numeric:tabular-nums; }
+    .vi-drop { width:34px; height:34px; border-radius:10px; background:rgba(212,24,61,.08); color:#D4183D;
+               border:none; cursor:pointer; font-size:1rem; line-height:1; }
+    .vi-drop:hover { background:rgba(212,24,61,.16); }
+    html[data-theme="dark"] .vi-row { background:var(--surface-2); }
+    html[data-theme="dark"] .vi-num { background:rgba(215,169,74,.14); color:var(--gold-light, #E9C77E); }
+
+    .vi-h1 { font-size:1.75rem; }
+    .vi-lead { margin:0 0 28px; }
+    .vi-details-fields .field:last-child { margin-bottom:0; }
+
+    /* The church count: stepper and presets. */
+    .vi-count-step { display:flex; align-items:center; gap:22px; }
+    .vi-count-n { font-family:var(--font-display); font-size:1.875rem; font-weight:700; color:var(--primary); line-height:1;
+                  min-width:2ch; font-variant-numeric:tabular-nums; }
+    .vi-step { width:44px; height:44px; border-radius:12px; border:none; cursor:pointer; font-size:1.25rem; font-weight:700;
+               font-family:var(--font-body); }
+    .vi-step.is-minus { background:var(--gold-bg); color:var(--primary); }
+    .vi-step.is-plus  { background:var(--primary); color:#fff; }
+    .vi-count-presets { display:flex; gap:8px; flex-wrap:wrap; }
+    /* A soft gold pill: the sliders icon, then "7 churches". */
+    .vi-count-open { display:none; flex-shrink:0; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:999px;
+                     border:0; background:var(--gold-bg); color:var(--primary); cursor:pointer;
+                     font-family:var(--font-body); font-size:.875rem; font-weight:700; white-space:nowrap; }
+    .vi-count-open:hover { background:rgba(215,169,74,.3); }
+    .vi-count-open:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+    .vi-count-ico { width:16px; height:16px; flex-shrink:0; }
+    html[data-theme="dark"] .vi-count-open { background:var(--surface-2); color:var(--text); }
+
+    .vi-actions-box { margin-top:14px; }
+    .vi-bar { display:flex; gap:8px; }
+    .vi-bar-start { flex:1; min-width:0; }
+    .vi-bar-map { flex-shrink:0; }
+
+    /* A computer: the count is a card in the column, not a pop-up. */
+    @media (min-width: 951px) {
+        .modal.vi-count { position:static; display:block; padding:0; margin-bottom:1rem; background:none;
+                          -webkit-backdrop-filter:none; backdrop-filter:none; z-index:auto; }
+        .vi-count .modal-dialog { max-width:none; }
+        .vi-count .vi-sheet-body { max-height:none; overflow:visible; animation:none; border-radius:var(--radius-xl);
+                                   border:1px solid var(--border-light); box-shadow:var(--shadow-md); }
+        .vi-count .vi-sheet-title { font-size:1rem; }
+        .vi-count .vi-sheet-head { touch-action:auto; }
+        .vi-count .vi-sheet-x, .vi-count .vi-sheet-done, .vi-count .vi-count-note, .vi-count .vi-sheet-grab { display:none; }
+    }
     .route-btn { background:none; border:none; cursor:pointer; padding:2px; line-height:1; }
     /* minmax(0, 1fr), not 1fr: a grid column's default min-width is auto,
        so it refuses to shrink below the widest thing inside it. On a phone
@@ -203,56 +278,53 @@
     .vi-again { align-self: flex-start; }
     html[data-theme="dark"] .vi-suggest { background: var(--surface-2); }
     @media (max-width: 950px) {
-        .visita-grid { grid-template-columns: minmax(0, 1fr) !important; }
-        /* On a phone the route comes first: it is what the page is for, and
-           where the town picker appears when location is off. */
-        .visita-grid > div:last-child { order: -1; }
-    }
-
-    /* ── Phones: every pixel for the route ──
-       The two columns dissolve into one list of cards that can be put in the order a
-       pilgrim needs them: how many churches, the churches, the name and date, then
-       Start, which stays at the bottom of the screen instead of at the end of a
-       long page. */
-    @media (max-width: 950px) {
-        .visita-grid { gap: 12px !important; }
-        .visita-grid > div { display: contents; }
-        .visita-grid .card { margin-bottom: 0 !important; }
-        .vi-count    { order: 1; }
-        .vi-listcard { order: 2; }
-        .vi-details  { order: 3; }
-        .vi-bar      { order: 4; }
-
-        .vi-lead { margin-bottom: 14px !important; }
-
-        .vi-count { padding: 12px 14px !important; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-        .vi-count .card-title { flex: 0 0 100%; margin: 0 !important; font-size: .9375rem; }
-        .vi-count .vi-stepper { margin: 0 !important; gap: 10px !important; }
-        .vi-count #countValue { font-size: 1.5rem !important; }
-        .vi-count .vi-stepper button { width: 36px !important; height: 36px !important; }
-        .vi-presets { gap: 6px !important; }
-        .preset-btn { padding: 6px 12px; }
-
-        .vi-listcard { padding: 12px !important; }
-        .vi-details { padding: 12px 14px !important; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .vi-details .card-title { grid-column: 1 / -1; margin: 0 !important; font-size: .9375rem; }
-        .vi-details .field { margin: 0 !important; min-width: 0; }
-
-        /* One line per church: grip, number, name, remove. */
-        .vi-row { flex-wrap: nowrap !important; padding: 10px !important; gap: 8px; }
-        .vi-row .vi-info { flex: 1 1 auto !important; }
-        .vi-row .vi-actions { flex: 0 0 auto !important; padding-left: 0 !important; }
-        .vi-row .vi-num { width: 34px !important; height: 34px !important; border-radius: 10px !important; }
-
-        /* Start and the map stay in reach; the right edge is left clear for the Giya AI button. */
-        .vi-bar {
-            position: sticky; bottom: 0; z-index: 20; flex-wrap: nowrap !important;
-            padding: 12px 78px calc(12px + env(safe-area-inset-bottom)) 0;
-            background: linear-gradient(to top, var(--bg) 80%, transparent);
+        /* One column, in the page's own order: the trip's details, then the
+           churches. The count is in its slide bar and the two actions are
+           pinned to the bottom, so the churches get the rest of the screen. */
+        .visita-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
+        .vi-count-open { display: inline-flex; }
+        /* The slide bar uses its whole width: wide − and + either side of
+           a big number, and the four presets in one even row. */
+        .vi-count .vi-count-step { gap: 12px; margin-bottom: 14px; }
+        .vi-count .vi-step { flex: 1; width: auto; height: 64px; border-radius: 16px; font-size: 1.75rem; }
+        .vi-count .vi-count-step > .text-center { flex: 0 0 auto; min-width: 96px; }
+        .vi-count .vi-count-n { font-size: 3rem; }
+        .vi-count .vi-count-presets { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 14px; }
+        .vi-count .vi-count-note { text-align: center; }
+        .vi-count .preset-btn { padding: 0; height: 48px; font-size: 1rem; }
+        /* Phones and tablets alike: the count rises from the bottom edge,
+           edge to edge, and never taller than the screen (a short phone, or
+           one held sideways, scrolls inside it). */
+        .modal.vi-count { align-items: flex-end; padding: 0; }
+        .modal.vi-count .modal-dialog { width: 100%; max-width: 100vw; margin: 0; }
+        .vi-count .vi-sheet-body {
+            border-radius: 22px 22px 0 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+            padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+            animation: vi-sheet-up .22s cubic-bezier(.2, .8, .2, 1);
         }
-        .vi-bar .btn-primary { min-width: 0 !important; }
-        .vi-bar .btn-outline { width: 48px; padding: 0; justify-content: center; flex: 0 0 48px; }
-        .vi-bar .vi-btn-label { display: none; }
+        .vi-count .vi-sheet-body > *:not(.vi-sheet-grab) { width: 100%; max-width: 576px; align-self: center; }
+        .vi-count .vi-sheet-grab {
+            display: block; align-self: center; position: relative; width: 44px; height: 5px; min-height: 5px;
+            flex-shrink: 0; margin: -4px 0 2px; border-radius: 3px; background: #D5C8BC; cursor: grab; touch-action: none;
+        }
+        .vi-count .vi-sheet-head { justify-content: center; }
+        .vi-count .vi-sheet-x { display: none; }
+        .vi-count .vi-count-step, .vi-count .vi-count-presets { margin-bottom: 0; }
+        .vi-side .vi-details { margin-bottom: 0 !important; }
+    }
+    @media (max-width: 600px) {
+        .page-wrap.vi-page { padding: 16px 12px 20px; }
+        .vi-h1 { font-size: 1.5rem; }
+        .vi-lead { margin: 0 0 14px; font-size: .8125rem !important; }
+        .vi-page .card-body { padding: 14px; }
+        .vi-page .vi-route.card-body { padding: 14px 10px; }
+        /* Name and date side by side when there is room for the date. */
+        .vi-details-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .8fr); gap: 10px; }
+        .vi-details-fields .field { margin-bottom: 0; }
+        .vi-details .giya-input { padding: 11px 12px; }
+    }
+    @media (max-width: 370px) {
+        .vi-details-fields { grid-template-columns: minmax(0, 1fr); }
     }
 </style>
 @endpush
@@ -286,7 +358,7 @@ const GiyaVisita = (function () {
        there, and re-imposing seven would throw their choice away. */
     const returning = @json($preset);
 
-    let list = returning.map(c => Object.assign({ visited: false }, c));
+    let list = returning.slice();
 
     /* ---- Suggesting the churches ----
        The main church (is_major) of each of the nearest towns, one per town,
@@ -349,7 +421,7 @@ const GiyaVisita = (function () {
         if (!origin) return false;
         target = n;
         const r = ranked(n);
-        list = drivingOrder(r.churches.slice(0, n)).map(c => Object.assign({ visited: false }, c));
+        list = drivingOrder(r.churches.slice(0, n));
         // Say exactly what was picked: how many towns' main churches, and how
         // many other churches made up the number when there were not enough.
         const mains = list.filter(c => c.major && km(origin, c) <= NEAR_KM).length;
@@ -391,26 +463,24 @@ const GiyaVisita = (function () {
     function render() {
         const total = list.length;
 
-        document.getElementById('countValue').textContent   = total;
-        document.getElementById('countLabel').textContent   = @json(__('giya.plan.stops_count', ['count' => ':count'])).replace(':count', total);
+        document.getElementById('countValue').textContent = total;
+        document.getElementById('countOpenN').textContent = total;
+        document.getElementById('countLabel').textContent = @json(__('giya.plan.stops_count', ['count' => ':count'])).replace(':count', total);
+        // The preset that matches the route is the lit one, however it got there.
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.n) === total));
 
         document.getElementById('churchList').innerHTML = list.map(function (c, i) {
-            // Visiting is marked on the active pilgrimage, where it really counts; here the
-            // route is only being planned, so every row is the same.
-            const cls = 'todo';
-            const inner = '<span style="font-size: 0.75rem;font-weight:700;color:var(--text-muted)">' + (i + 1) + '</span>';
-
-            return '<div class="vi-row ' + cls + '" data-i="' + i + '">' +
+            return '<div class="vi-row" data-i="' + i + '">' +
                 '<button type="button" class="vi-grip" aria-label="' + esc(T.dragLabel.replace(':name', c.name)) + '" title="' + esc(T.dragHint) + '">' +
                   '<svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><circle cx="2.5" cy="2.5" r="1.5"/><circle cx="7.5" cy="2.5" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13.5" r="1.5"/><circle cx="7.5" cy="13.5" r="1.5"/></svg>' +
                 '</button>' +
-                '<span class="vi-num" style="width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(142,59,47,.15);background:#fff">' + inner + '</span>' +
+                '<span class="vi-num">' + (i + 1) + '</span>' +
                 '<span class="vi-info" style="flex:1;min-width:0">' +
-                  '<span style="display:block;font-size: 0.875rem;font-weight:600;color:var(--text)">' + esc(c.name) + '</span>' +
+                  '<span style="display:block;font-size: 0.875rem;font-weight:600;line-height:1.35;color:var(--text)">' + esc(c.name) + '</span>' +
                   '<span style="display:block;font-size: .75rem;color:var(--text-muted);margin-top:2px">' + esc(c.location) + '</span>' +
                 '</span>' +
-                '<span class="vi-actions" style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
-                  '<button type="button" class="vi-drop" aria-label="Remove" onclick="GiyaVisita.drop(' + i + ')" style="width:28px;height:28px;border-radius:8px;background:rgba(212,24,61,.08);color:#D4183D;border:none;cursor:pointer;font-size: 0.9375rem">×</button>' +
+                '<span class="vi-actions" style="display:flex;align-items:center;flex-shrink:0">' +
+                  '<button type="button" class="vi-drop" aria-label="Remove" onclick="GiyaVisita.drop(' + i + ')">×</button>' +
                 '</span></div>';
         }).join('');
     }
@@ -656,18 +726,16 @@ const GiyaVisita = (function () {
                 const next = origin
                     ? ranked(list.length + 1, list.map(c => c.id)).churches[0]
                     : all.find(c => !list.some(x => x.id === c.id));
-                if (next) list.push(Object.assign({ visited: false }, next));
+                if (next) list.push(next);
             } else if (list.length > 1) {
                 list.pop();
             }
             render(); refreshPicker();
         },
-        preset: function (n, btn) {
-            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+        preset: function (n) {
             if (!suggest(n)) {
                 target = n;
-                list = all.slice(0, Math.min(n, all.length)).map(c => Object.assign({ visited: false }, c));
+                list = all.slice(0, Math.min(n, all.length));
                 render(); refreshPicker();
             }
         },
@@ -703,7 +771,7 @@ const GiyaVisita = (function () {
                 list = list.filter(x => x.id !== id);
                 justAdded = justAdded.filter(x => x !== id);
             } else if (!list.some(x => x.id === id)) {
-                list.push(Object.assign({ visited: false }, c));
+                list.push(c);
                 justAdded.push(id);
             }
             render();
