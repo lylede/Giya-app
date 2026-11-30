@@ -658,6 +658,12 @@
 }
 .church-hero-credit:hover { color:#fff; text-decoration:underline; }
 
+/* Room under the buttons for the credit, so it never lands on them (it wraps to two lines on a phone). */
+.church-hero.has-credit { padding-bottom:64px; }
+@media (max-width: 700px) {
+    .church-hero.has-credit { padding-bottom:80px !important; }
+}
+
 /* Usual Mass times that the parish has not confirmed yet. */
 .church-schedule-estimate {
     display:flex; gap:8px; align-items:flex-start;
