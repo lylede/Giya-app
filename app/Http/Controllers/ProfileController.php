@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 class ProfileController extends Controller
 {  public function index(): View
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         return view('profile', [
@@ -52,6 +53,7 @@ class ProfileController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         $data = $request->validate([
@@ -113,6 +115,7 @@ class ProfileController extends Controller
 
     public function removeAvatar(): RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         $this->deleteAvatarFile($user->avatar_url);
@@ -132,6 +135,7 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         if ($user->isAdmin()) {
@@ -171,6 +175,7 @@ class ProfileController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         $request->validate([
@@ -226,7 +231,9 @@ class ProfileController extends Controller
             ? $data['value']
             : $request->boolean('value');
 
-        Auth::user()->preferencesOrDefault()->update([
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->preferencesOrDefault()->update([
             $field       => $value,
             'updated_at' => now(),
         ]);
@@ -242,7 +249,9 @@ class ProfileController extends Controller
             'language'    => ['required', 'in:English,Cebuano,Filipino'],
         ]);
 
-        Auth::user()->preferencesOrDefault()->update($data + [
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->preferencesOrDefault()->update($data + [
             'notify_mass_schedule'     => $request->boolean('notify_mass_schedule'),
             'notify_itinerary'         => $request->boolean('notify_itinerary'),
             'notify_feast_day'         => $request->boolean('notify_feast_day'),

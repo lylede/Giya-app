@@ -36,7 +36,7 @@ class HomeController extends Controller
             return response()->json(['ok' => true, 'items' => []]);
         }
 
-        $items = Church::with('churchCategory')
+        $items = Church::with('churchCategory', 'schedules')
             ->active()
             ->where(function ($q) use ($term) {
                 $like = '%'.$term.'%';

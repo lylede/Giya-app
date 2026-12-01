@@ -64,7 +64,7 @@ class MapController extends Controller
            churches are already chosen, so the bar has no reason to be shut. */
         $planning = $canPlan && ($planType !== null || $request->filled('stops'));
         $planType ??= 'Custom';
-        $churches = Church::with('churchCategory', 'primaryImage')
+        $churches = Church::with('churchCategory', 'primaryImage', 'schedules')
             /* One subquery in the main statement rather than an exists()
                per church while building the marker list - that was a query
                for every destination on a page that shows all of them. */
@@ -165,7 +165,7 @@ class MapController extends Controller
     {
         abort_unless($church->is_active, 404);
 
-        $on = \App\Models\ChurchFollow::toggle((int) auth()->id(), $church->id);
+        $on = \App\Models\ChurchFollow::toggle((int) \Illuminate\Support\Facades\Auth::id(), $church->id);
 
         return response()->json(['ok' => true, 'notify' => $on]);
     }

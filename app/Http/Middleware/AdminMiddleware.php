@@ -11,7 +11,9 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless(Auth::check() && Auth::user()->isAdmin(), 403, 'Administrator access only.');
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->isAdmin(), 403, 'Administrator access only.');
 
         return $next($request);
     }

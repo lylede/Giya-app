@@ -60,6 +60,7 @@ class SessionController extends Controller
      */
     public function idleSignedOut(Request $request): \Illuminate\Http\RedirectResponse
     {
+        /** @var \App\Models\User|null $user */
         $user = Auth::user();
         if ($user) {
             return $user->isAdmin() ? redirect()->route('admin.dashboard') : redirect()->route('home');

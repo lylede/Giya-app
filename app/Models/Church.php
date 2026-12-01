@@ -216,9 +216,68 @@ class Church extends Model
         'Heritage'  => '#6B7280',
     ];
 
-    /** "5:00 AM - 8:00 PM", or a fallback when hours are not set. */
+    /**
+     * The church's hours as its Masses make them: from the first Mass to the
+     * last Mass on its schedule (the ones an admin created), whatever the day.
+     * Regular weekly Masses count; one-off dated ones (a fiesta Mass) only
+     * when there is nothing regular. Returns the first and last start times
+     * as "H:i:s", plus when the last Mass ends (its end time, else an hour
+     * after it starts) for "open now"; null when no Mass has a time.
+     *
+     * @return array{open: string, close: string, until: string}|null
+     */
+    public function massHours(): ?array
+    {
+        $regular = [];
+        $any = [];
+
+        foreach ($this->schedules as $s) {
+            if (strcasecmp((string) $s->event_type, 'Mass') !== 0 || ! $s->start_time) {
+                continue;
+            }
+            if (preg_match('/cancel|inactive/i', (string) $s->status)) {
+                continue;
+            }
+            $any[] = $s;
+            if ($s->weekdays() !== null) {
+                $regular[] = $s;
+            }
+        }
+
+        $use = $regular ?: $any;
+        if (! $use) {
+            return null;
+        }
+
+        $start = fn (Schedule $s) => substr($s->start_time, 0, 8);
+        usort($use, fn ($x, $y) => strcmp($start($x), $start($y)));
+        $first = $use[0];
+        $last  = end($use);
+
+        $until = $last->end_time && substr($last->end_time, 0, 8) > $start($last)
+            ? substr($last->end_time, 0, 8)
+            : date('H:i:s', strtotime($start($last)) + 3600);
+
+        return ['open' => $start($first), 'close' => $start($last), 'until' => $until];
+    }
+
+    /** Are there hours to show: from the Masses, else the ones typed on the church? */
+    public function hasHours(): bool
+    {
+        return $this->massHours() !== null || ($this->opening_time && $this->closing_time);
+    }
+
+    /** "5:00 AM - 8:00 PM" (first Mass to last Mass), or a fallback when there are none. */
     public function getHoursLabelAttribute(): string
     {
+        if ($m = $this->massHours()) {
+            $open  = date('g:i A', strtotime($m['open']));
+            $close = date('g:i A', strtotime($m['close']));
+
+            // A single Mass time is just that time.
+            return $open === $close ? $open : $open.' - '.$close;
+        }
+
         if (! $this->opening_time || ! $this->closing_time) {
             return 'Hours not listed';
         }
@@ -228,16 +287,20 @@ class Church extends Model
              . date('g:i A', strtotime($this->closing_time));
     }
 
-    /** Is the destination open at this moment, by its posted hours? */
+    /** Is the destination open at this moment, by its Mass hours (else its posted hours)? */
     public function isOpenNow(): bool
     {
-        if (! $this->opening_time || ! $this->closing_time) {
+        if ($m = $this->massHours()) {
+            $open  = $m['open'];
+            $close = $m['until'];
+        } elseif ($this->opening_time && $this->closing_time) {
+            $open  = substr($this->opening_time, 0, 8);
+            $close = substr($this->closing_time, 0, 8);
+        } else {
             return false;
         }
 
-        $now   = now()->format('H:i:s');
-        $open  = substr($this->opening_time, 0, 8);
-        $close = substr($this->closing_time, 0, 8);
+        $now = now()->format('H:i:s');
 
         // Handles a closing time past midnight.
         return $close < $open

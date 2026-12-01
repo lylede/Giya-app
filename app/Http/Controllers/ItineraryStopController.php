@@ -148,6 +148,7 @@ class ItineraryStopController extends Controller
             abort(404);
         }
 
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         if (! $user->is_premium && ! $user->isAdmin()) {
             return response()->json([

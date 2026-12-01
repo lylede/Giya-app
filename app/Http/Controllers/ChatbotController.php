@@ -140,6 +140,7 @@ class ChatbotController extends Controller
 
         RateLimiter::hit($key, 60);
 
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $free = ! $user->is_premium && ! $user->isAdmin();
 
@@ -169,7 +170,7 @@ class ChatbotController extends Controller
     }
 
     /** Answer a question already saved in the open chat, and save the answer. */
-    protected function answer(ChatSession $session, ChatMessage $question, $user, bool $free): JsonResponse
+    protected function answer(ChatSession $session, ChatMessage $question, \App\Models\User $user, bool $free): JsonResponse
     {
         // Prior turns give the model context for follow-up questions. Only recent ones:
         // yesterday's talk about one place should not steer today's question.

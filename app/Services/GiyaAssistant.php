@@ -473,7 +473,7 @@ class GiyaAssistant
                     'full'     => $this->fullEntry($c),
                     'history'  => (string) $c->history,
                     'line'     => "**{$c->name}** - {$c->category} in ".($c->address ?: $c->location ?: 'Metro Cebu').'.'
-                        .($c->opening_time && $c->closing_time ? " Open {$c->hours_label}." : ''),
+                        .($c->hasHours() ? " Open {$c->hours_label}." : ''),
                 ])
                 ->values()
                 ->all();
@@ -491,7 +491,7 @@ class GiyaAssistant
             'location: '.($c->address ?: $c->location ?: 'Metro Cebu'),
         ];
 
-        if ($c->opening_time && $c->closing_time) {
+        if ($c->hasHours()) {
             $bits[] = 'open '.$c->hours_label;
         }
 
@@ -523,7 +523,7 @@ class GiyaAssistant
             'Town / city: '.($c->municipality ?: $c->location ?: 'Metro Cebu'),
             'Part of Cebu: '.CebuRegion::label(CebuRegion::of($c->municipality.' '.$c->location.' '.$c->address)),
             'Address: '.($c->address ?: $c->location ?: 'not recorded'),
-            'Hours: '.($c->opening_time && $c->closing_time ? $c->hours_label : 'not recorded'),
+            'Hours: '.($c->hasHours() ? $c->hours_label : 'not recorded'),
             'Parish office: '.(implode(' | ', array_filter([
                 $c->contact_phone ? 'phone '.$c->contact_phone : null,
                 $c->contact_email ? 'email '.$c->contact_email : null,
