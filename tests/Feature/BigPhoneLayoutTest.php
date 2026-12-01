@@ -37,7 +37,7 @@ class BigPhoneLayoutTest extends TestCase
     {
         $view = file_get_contents(resource_path('views/plan/visita.blade.php'));
 
-        foreach (['vi-grip', 'vi-num', 'vi-info', 'vi-actions', 'vi-drop'] as $class) {
+        foreach (['vi-grip', 'vi-num', 'vi-info', 'vi-actions', 'vi-swap', 'vi-drop'] as $class) {
             $this->assertStringContainsString('class="'.$class.'"', $view);
         }
         // Nothing to tick off before the pilgrimage starts, so no wide button
@@ -46,14 +46,14 @@ class BigPhoneLayoutTest extends TestCase
         $this->assertStringContainsString('.vi-row .vi-actions { flex: 0 0 auto; }', $this->css());
     }
 
-    public function test_the_church_count_is_a_slide_bar_and_the_actions_sit_under_add_church(): void
+    public function test_the_church_count_is_a_slide_bar_and_the_actions_sit_under_the_churches(): void
     {
         $view = file_get_contents(resource_path('views/plan/visita.blade.php'));
 
         $this->assertStringContainsString('class="modal vi-sheet vi-count" id="countSheet"', $view);
         $this->assertStringContainsString('data-modal-open="countSheet"', $view);
-        // Start Pilgrimage and View Map come after Add Church, not pinned to the screen.
-        $this->assertGreaterThan(strpos($view, "giya.plan.add_church') }}"), strpos($view, '<div class="vi-bar">'));
+        // Start Pilgrimage and View Map come after the church list, not pinned to the screen.
+        $this->assertGreaterThan(strpos($view, 'id="churchList"'), strpos($view, '<div class="vi-bar">'));
         $this->assertStringNotContainsString('.vi-bar { position: fixed;', $view);
         // They have a box of their own, below the route box.
         $this->assertGreaterThan(strpos($view, 'card card-body vi-route'), strpos($view, 'card card-body vi-actions-box'));

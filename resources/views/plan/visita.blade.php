@@ -122,12 +122,9 @@
                         </button>
                     </div>
 
+                    {{-- Each church has a swap button: it opens the slide bar
+                         with every church, to go to a different one instead. --}}
                     <div id="churchList" style="display:flex;flex-direction:column;gap:8px"></div>
-
-                    <button type="button" onclick="GiyaVisita.openPicker()"
-                            style="width:100%;margin-top:12px;padding:12px;border-radius:13px;border:2px dashed rgba(215,169,74,.45);color:var(--primary);font-weight:600;font-size: 0.8125rem;background:rgba(215,169,74,.05);cursor:pointer;font-family:var(--font-body)">
-                        <i class="bi bi-plus-lg"></i> {{ __('giya.plan.add_church') }}
-                    </button>
 
                 </div>
 
@@ -153,16 +150,16 @@
         </div>
     </form>
 
-    {{-- Add Church: a sheet that slides up over the page (a centred pop-up on
-         a computer), right where the finger is, so it cannot be missed. It
-         stays open to add several; Done shows where they went. --}}
+    {{-- Swap Church: a sheet that slides up over the page (a centred pop-up on
+         a computer), opened by the swap button on a church. It lists every
+         church; tapping one takes the place of the church being swapped. --}}
     <div class="modal vi-sheet" id="addPicker" tabindex="-1" aria-hidden="true" role="dialog" aria-labelledby="addPickerTitle">
         <div class="modal-dialog">
             <div class="modal-content vi-sheet-body" id="addPickerBody">
                 {{-- The handle: drag it (or the title row) down to close. --}}
                 <span class="vi-sheet-grab" aria-hidden="true"></span>
                 <div class="vi-sheet-head">
-                    <h2 class="vi-sheet-title" id="addPickerTitle">{{ __('giya.plan.add_a_church') }}</h2>
+                    <h2 class="vi-sheet-title" id="addPickerTitle">{{ __('giya.plan.edit_swap') }}</h2>
                     <button type="button" class="vi-sheet-x" data-modal-close aria-label="{{ __('giya.common.close') }}"><i class="bi bi-x-lg"></i></button>
                 </div>
                 <div class="vi-sheet-search">
@@ -170,9 +167,7 @@
                     <input type="search" id="pickerSearch" class="giya-input" autocomplete="off"
                            placeholder="{{ __('giya.plan.picker_search') }}" aria-label="{{ __('giya.plan.picker_search') }}">
                 </div>
-                <p class="vi-sheet-note" id="pickerNote" aria-live="polite"></p>
                 <div id="pickerList" class="vi-pick-list"></div>
-                <button type="button" class="btn btn-primary btn-w-full vi-sheet-done" data-modal-close>{{ __('giya.plan.picker_done') }}</button>
             </div>
         </div>
     </div>
@@ -180,6 +175,26 @@
 
 @push('head')
 <style>
+    /* The swap button on each church: two arrows, beside the remove button. */
+    .vi-swap { width:34px; height:34px; border-radius:10px; margin-right:6px; border:none; cursor:pointer;
+               background:var(--gold-bg); color:var(--primary); display:inline-flex; align-items:center; justify-content:center; }
+    .vi-swap svg { width:18px; height:18px; }
+    .vi-swap:hover { background:rgba(215,169,74,.3); }
+    .vi-swap:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+    .vi-row .vi-swap { width:38px; height:38px; }
+    html[data-theme="dark"] .vi-swap { background:rgba(215,169,74,.14); color:var(--gold-light, #E9C77E); }
+    /* In the swap sheet: the church being replaced, those already in the route
+       (shown, but not pickable twice) and the ones that can take its place. */
+    .vi-pick.is-current { border-color:var(--primary); background:rgba(142,59,47,.06); }
+    .vi-pick.is-taken { opacity:.55; cursor:default; }
+    .vi-pick.is-taken:hover { border-color:var(--border); }
+    .vi-pick-stop { margin-left:auto; flex-shrink:0; padding:3px 10px; border-radius:999px; background:var(--gold-bg);
+                    color:var(--primary); font-size:.75rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .vi-pick-go { margin-left:auto; flex-shrink:0; width:32px; height:32px; border-radius:50%; display:inline-flex;
+                  align-items:center; justify-content:center; background:var(--gold-bg); color:var(--primary); }
+    .vi-pick-go svg { width:16px; height:16px; }
+    html[data-theme="dark"] .vi-pick.is-current { border-color:var(--gold-light, #E9C77E); background:rgba(233,199,126,.08); }
+    html[data-theme="dark"] .vi-pick-stop, html[data-theme="dark"] .vi-pick-go { background:rgba(215,169,74,.14); color:var(--gold-light, #E9C77E); }
     .preset-btn { padding:6px 14px; border-radius:999px; font-size: 0.75rem; border:1.5px solid var(--border);
                   color:var(--text-muted); background:var(--bg); cursor:pointer; transition:all .18s;
                   font-family:var(--font-body); }
@@ -376,6 +391,8 @@ const GiyaVisita = (function () {
         noLoc:     @json(__('giya.plan.visita_no_location')),
         dragLabel: @json(__('giya.plan.drag_label')),
         dragHint:  @json(__('giya.plan.drag_hint')),
+        swap:      @json(__('giya.plan.edit_swap')),
+        swapFor:   @json(__('giya.plan.edit_swap_for')),
     };
     let origin = null;      // { lat, lng, town } once known
     let target = list.length || 7;
@@ -431,7 +448,7 @@ const GiyaVisita = (function () {
             : (origin.town ? T.nearTown : T.nearYou);
         note(tpl.replace(':count', mains).replace(':total', list.length).replace(':town', origin.town || ''));
         document.getElementById('viAgain').hidden = false;
-        render(); refreshPicker();
+        render();
         return true;
     }
 
@@ -460,6 +477,9 @@ const GiyaVisita = (function () {
         if (origin) suggest(list.length || target); else locate();
     });
 
+    /* Two arrows, one each way: the swap button's icon. */
+    const SWAP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
+
     function render() {
         const total = list.length;
 
@@ -480,6 +500,7 @@ const GiyaVisita = (function () {
                   '<span style="display:block;font-size: .75rem;color:var(--text-muted);margin-top:2px">' + esc(c.location) + '</span>' +
                 '</span>' +
                 '<span class="vi-actions" style="display:flex;align-items:center;flex-shrink:0">' +
+                  '<button type="button" class="vi-swap" aria-label="' + esc(T.swap + ': ' + c.name) + '" title="' + esc(T.swap) + '" onclick="GiyaVisita.openSwap(' + i + ')">' + SWAP_ICON + '</button>' +
                   '<button type="button" class="vi-drop" aria-label="Remove" onclick="GiyaVisita.drop(' + i + ')">×</button>' +
                 '</span></div>';
         }).join('');
@@ -587,30 +608,37 @@ const GiyaVisita = (function () {
         if (again) again.focus();
     });
 
-    /* ---- Add Church sheet ----
-       Nearest first: measured from the last church in the route, so the next
-       stop is close to where the devotee will be. Search by name or town.
-       Churches added while the sheet is open stay in the list as "Added". */
-    let justAdded = [];
+    /* ---- Swap sheet ----
+       Opened by the swap button on a church. It lists every church, nearest
+       to the one being swapped first, and searchable by name or town. Tapping
+       one takes the place of that church, keeping its stop number. Churches
+       already in the route are listed too, with their stop number, but cannot
+       be picked twice. */
+    let swapAt = null;     // index in the route of the church being swapped
     const P = {
         added:   @json(__('giya.plan.picker_added')),
         add:     @json(__('giya.plan.picker_add')),
         none:    @json(__('giya.plan.picker_none')),
-        allIn:   @json(__('giya.plan.picker_all_in')),
-        count:   @json(__('giya.plan.picker_count')),
-        seven:   @json(__('giya.plan.picker_seven')),
     };
 
     function refreshPicker() {
         const box = document.getElementById('pickerList');
+        if (swapAt === null || !list[swapAt]) { box.innerHTML = ''; return; }
         const q = (document.getElementById('pickerSearch').value || '').trim().toLowerCase();
-        // From the last church that was in the route before this sheet opened, so
-        // the distances do not jump about while churches are being added.
-        const from = [...list].reverse().find(c => c.lat != null && c.lng != null && !justAdded.includes(c.id));
-        let shown = all.filter(c => !list.some(x => x.id === c.id) || justAdded.includes(c.id));
+        const cur = list[swapAt];
+        const hasPos = cur.lat != null && cur.lng != null;
+        const dist = c => (hasPos && c.lat != null && c.lng != null) ? km(cur, c) : null;
+        const stopOf = c => list.findIndex(x => x.id === c.id);
+
+        let shown = all.slice();
         if (q) shown = shown.filter(c => (c.name + ' ' + (c.town || '') + ' ' + (c.location || '')).toLowerCase().includes(q));
-        const dist = c => (from && c.lat != null) ? km(from, c) : null;
         shown.sort((a, b) => {
+            // The church being swapped first, then the free ones nearest to it,
+            // then the churches already in the route, in route order.
+            if (a.id === cur.id) return -1;
+            if (b.id === cur.id) return 1;
+            const ta = stopOf(a), tb = stopOf(b);
+            if (ta !== -1 || tb !== -1) return ta === -1 ? -1 : tb === -1 ? 1 : ta - tb;
             const da = dist(a), db = dist(b);
             if (da !== null && db !== null) return da - db;
             if (da !== null) return -1;
@@ -620,48 +648,27 @@ const GiyaVisita = (function () {
 
         box.innerHTML = shown.length
             ? shown.map(c => {
-                const done = justAdded.includes(c.id), d = dist(c);
-                // A switch, like the add-to-route circle on the Map page: tap to
-                // add, tap again to take it back out.
-                return '<button type="button" class="vi-pick' + (done ? ' is-added' : '') + '"' +
-                    ' role="switch" aria-checked="' + (done ? 'true' : 'false') + '"' +
+                const isCur = c.id === cur.id, stop = stopOf(c), taken = !isCur && stop !== -1, d = isCur ? null : dist(c);
+                const right = isCur
+                    ? '<span class="vi-pick-tick is-on" aria-hidden="true"><i class="bi bi-check-lg"></i></span>'
+                    : taken
+                        ? '<span class="vi-pick-stop" aria-hidden="true">#' + (stop + 1) + '</span>'
+                        : '<span class="vi-pick-go" aria-hidden="true">' + SWAP_ICON + '</span>';
+                return '<button type="button" class="vi-pick' + (isCur ? ' is-current' : '') + (taken ? ' is-taken' : '') + '"' +
+                    (taken ? ' disabled' : '') +
                     ' onclick="GiyaVisita.pick(' + c.id + ')">' +
                     '<span class="vi-pick-icon" style="color:' + esc(c.color) + '"><i class="bi bi-giya-spires" aria-hidden="true"></i></span>' +
                     '<span class="vi-pick-text"><span class="vi-pick-name">' + esc(c.name) + '</span>' +
                     '<span class="vi-pick-place">' + esc(c.location || c.town || '') +
                     (d !== null ? ' · ' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km' : '') + '</span></span>' +
-                    '<span class="vi-pick-tick' + (done ? ' is-on' : '') + '" aria-hidden="true"><i class="bi bi-check-lg"></i></span>' +
-                    '<span class="visually-hidden">' + esc(done ? P.added : P.add) + '</span>' +
+                    right +
+                    (isCur || taken ? '<span class="visually-hidden">' + esc(P.added) + '</span>' : '') +
                     '</button>';
             }).join('')
-            : '<p class="vi-pick-empty">' + esc(q ? P.none : P.allIn) + '</p>';
-
-        // How many so far, and a gentle word past the traditional seven.
-        const n = list.length;
-        document.getElementById('pickerNote').innerHTML =
-            esc(P.count.replace(':n', n)) + (n > 7 ? ' <span class="vi-sheet-seven">' + esc(P.seven) + '</span>' : '');
+            : '<p class="vi-pick-empty">' + esc(P.none) + '</p>';
     }
 
-    // Closing the sheet (Done, ✕, the backdrop or Escape) shows where the new
-    // churches went: the list scrolls to the last one and it glows briefly.
     (function () {
-        const sheet = document.getElementById('addPicker');
-        let wasOpen = false;
-        new MutationObserver(function () {
-            const open = sheet.classList.contains('is-open');
-            if (wasOpen && !open && justAdded.length) {
-                const last = justAdded[justAdded.length - 1];
-                const i = list.findIndex(c => c.id === last);
-                const row = document.querySelector('#churchList .vi-row[data-i="' + i + '"]');
-                if (row) {
-                    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    row.classList.add('is-new');
-                    setTimeout(() => row.classList.remove('is-new'), 2200);
-                }
-                justAdded = [];
-            }
-            wasOpen = open;
-        }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
         document.getElementById('pickerSearch').addEventListener('input', refreshPicker);
 
         /* Swipe down to close, as on any phone sheet: drag the handle or the
@@ -718,7 +725,7 @@ const GiyaVisita = (function () {
             [list[i], list[t]] = [list[t], list[i]];
             render();
         },
-        drop: function (i) { if (list.length > 1) { list.splice(i, 1); render(); refreshPicker(); } },
+        drop: function (i) { if (list.length > 1) { list.splice(i, 1); render(); } },
         step: function (d) {
             if (d > 0) {
                 // With a start point, the next church is the next nearest town's;
@@ -730,17 +737,20 @@ const GiyaVisita = (function () {
             } else if (list.length > 1) {
                 list.pop();
             }
-            render(); refreshPicker();
+            target = list.length;
+            render();
         },
         preset: function (n) {
             if (!suggest(n)) {
                 target = n;
                 list = all.slice(0, Math.min(n, all.length));
-                render(); refreshPicker();
+                render();
             }
         },
-        openPicker: function () {
-            justAdded = [];
+        openSwap: function (i) {
+            if (!list[i]) return;
+            swapAt = i;
+            document.getElementById('addPickerTitle').textContent = T.swapFor.replace(':name', list[i].name);
             document.getElementById('pickerSearch').value = '';
             refreshPicker();
             GiyaUI.Modal.open('addPicker');
@@ -765,17 +775,21 @@ const GiyaVisita = (function () {
         },
         pick: function (id) {
             const c = all.find(x => x.id === id);
-            if (!c) return;
-            if (justAdded.includes(id)) {
-                // Added by mistake: tapping it again takes it back out.
-                list = list.filter(x => x.id !== id);
-                justAdded = justAdded.filter(x => x !== id);
-            } else if (!list.some(x => x.id === id)) {
-                list.push(c);
-                justAdded.push(id);
-            }
+            if (!c || swapAt === null || !list[swapAt]) return;
+            const at = swapAt;
+            // Already in the route (and not the one being swapped): never twice.
+            if (list.some((x, i) => x.id === id && i !== at)) return;
+            if (list[at].id !== id) list[at] = c;
+            swapAt = null;
+            GiyaUI.Modal.close('addPicker');
             render();
-            refreshPicker();
+            // Show where it landed: the row glows for a moment.
+            const row = document.querySelector('#churchList .vi-row[data-i="' + at + '"]');
+            if (row) {
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                row.classList.add('is-new');
+                setTimeout(() => row.classList.remove('is-new'), 2200);
+            }
         },
         submit: function () {
             if (!list.length) { GiyaConfirm.ask({ title: @json(__('giya.plan.no_churches_t')), message: @json(__('giya.plan.no_churches_b')), ok: @json(__('giya.common.got_it')), cancel: @json(__('giya.common.close')), tone: 'primary' }); return; }
