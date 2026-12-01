@@ -551,7 +551,7 @@ const GiyaVisita = (function () {
 
     townSel.addEventListener('change', function () {
         if (fromDropdown()) suggest(list.length || target);
-        else locate();          // "My current location"
+        else locate();          // the blank option = where I am now
     });
     document.getElementById('viAgain').addEventListener('click', function () {
         const btn = this;

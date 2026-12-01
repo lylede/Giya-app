@@ -275,7 +275,7 @@ class MapPlannerTest extends TestCase
         );
         // ...and does not replace it with a suggestion of the nearest towns.
         $this->assertMatchesRegularExpression(
-            '/if \(returning\.length\) \{\s*document\.getElementById\(\'viAgain\'\)\.hidden = false;\s*\} else \{\s*locate\(\);/',
+            '/if \(!returning\.length\) locate\(\);/',
             $html
         );
     }

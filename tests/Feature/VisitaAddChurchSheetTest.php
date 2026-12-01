@@ -11,7 +11,7 @@ class VisitaAddChurchSheetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_add_church_opens_a_sheet_with_search_and_done(): void
+    public function test_swap_opens_a_sheet_with_search(): void
     {
         $user = User::create(['name' => 'V', 'email' => 'v@example.com', 'password_hash' => bcrypt('secret'),
             'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
@@ -20,15 +20,13 @@ class VisitaAddChurchSheetTest extends TestCase
 
         $this->assertStringContainsString('class="modal vi-sheet" id="addPicker"', $html);
         $this->assertStringContainsString('id="pickerSearch"', $html);
-        $this->assertStringContainsString(__('giya.plan.picker_done'), $html);
         $this->assertStringContainsString("GiyaUI.Modal.open('addPicker')", $html);
         $this->assertStringNotContainsString('card card-body mb-3 d-none" id="addPicker"', $html);
         // A real handle to swipe the sheet down with.
         $this->assertStringContainsString('class="vi-sheet-grab"', $html);
         $this->assertStringContainsString("addEventListener('pointerdown', startDrag)", $html);
-        // Each church is an on/off switch, like the Map page's add circle.
-        $this->assertStringContainsString('role="switch" aria-checked=', $html);
-        $this->assertStringContainsString('// Added by mistake: tapping it again takes it back out.', $html);
+        // Tapping a church in the sheet swaps it in; there is no Done button.
+        $this->assertStringNotContainsString('role="switch"', $html);
     }
 
     public function test_dragging_moves_the_whole_box_and_slides_the_others(): void

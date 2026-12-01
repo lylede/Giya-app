@@ -65,7 +65,7 @@ class VisitaNearTownsTest extends TestCase
 
         preg_match_all('/<option value="\d+">([^<]+)<\/option>/', $html, $m);
         $this->assertSame(['Argao', 'Talisay'], $m[1]);
-        $this->assertStringContainsString('Choose your town', $html);
+        $this->assertStringContainsString(__('giya.plan.visita_my_location'), $html);
     }
 
     public function test_it_explains_itself_in_all_three_languages(): void
@@ -87,7 +87,7 @@ class VisitaNearTownsTest extends TestCase
         $a = $this->church('Talisay Parish', 'Talisay', 10.2447, 123.8494, true);
 
         $this->actingAs($this->pilgrim())->get(route('plan.visita', ['stops' => $a->id]))->assertOk()
-            ->assertSee('if (returning.length) {', false)
+            ->assertSee('if (!returning.length) locate();', false)
             ->assertSee('"name":"Talisay Parish"', false);
     }
 

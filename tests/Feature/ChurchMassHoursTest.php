@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Church;
+use App\Models\ChurchCategory;
 use App\Models\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,14 +15,19 @@ class ChurchMassHoursTest extends TestCase
 
     private function church(array $extra = []): Church
     {
-        return Church::create(array_merge(['name' => 'Test Parish', 'category' => 'Church', 'location' => 'Cebu City', 'status' => 'Active'], $extra));
+        $cat = ChurchCategory::firstOrCreate(['name' => 'Church'], ['created_at' => now(), 'updated_at' => now()]);
+
+        return Church::create(array_merge([
+            'name' => 'Test Parish', 'category_id' => $cat->id, 'location' => 'Cebu City', 'municipality' => 'Cebu City',
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ], $extra));
     }
 
     private function mass(Church $c, string $start, array $extra = []): Schedule
     {
         return Schedule::create(array_merge([
             'church_id' => $c->id, 'event_name' => 'Mass', 'event_type' => 'Mass', 'start_time' => $start,
-            'is_recurring' => true, 'recurrence' => 'Daily', 'recurrence_rule' => ['type' => 'daily'],
+            'status' => 'Active', 'created_at' => now(), 'updated_at' => now(), 'is_recurring' => true, 'recurrence' => 'Daily', 'recurrence_rule' => ['type' => 'daily'],
         ], $extra));
     }
 
