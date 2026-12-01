@@ -10,7 +10,7 @@
      section that already has a solid brown behind it and a fixed minimum
      height, so there is no white flash and nothing can shift when the photo
      lands - a shimmer here would be decoration, not a fix. --}}
-<section class="church-hero{{ $church->photoCredit() ? ' has-credit' : '' }}">
+<section class="church-hero">
     @if ($church->imagePath())
         <img src="{{ $church->imagePath() }}" alt="{{ $church->name }}"
              class="church-hero-image">
@@ -18,9 +18,31 @@
     {{-- Warm brown tinted transparent gradient overlay matching the brand design --}}
     <div class="church-hero-overlay"></div>
 
-    {{-- Free-licensed photos must name their author and licence. --}}
+    {{-- Free-licensed photos must name their author and licence. The credit
+         stays one tap away behind a small info button, instead of printing
+         over the photo. --}}
     @if ($credit = $church->photoCredit())
-        <a href="{{ $credit['url'] }}" class="church-hero-credit" target="_blank" rel="noopener">{{ $credit['text'] }}</a>
+        <div class="church-hero-credit" data-credit>
+            <button type="button" class="church-credit-btn" aria-expanded="false" aria-label="Photo credit" data-credit-toggle>
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+            </button>
+            <a href="{{ $credit['url'] }}" class="church-credit-text" target="_blank" rel="noopener" hidden>{{ $credit['text'] }}</a>
+        </div>
+        <script>
+            (function () {
+                var box = document.currentScript.previousElementSibling;
+                var btn = box.querySelector('[data-credit-toggle]'), txt = box.querySelector('.church-credit-text');
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var open = txt.hidden;
+                    txt.hidden = !open;
+                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                document.addEventListener('click', function (e) {
+                    if (!box.contains(e.target)) { txt.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+                });
+            })();
+        </script>
     @endif
 
     <div class="church-hero-top">
