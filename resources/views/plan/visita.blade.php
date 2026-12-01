@@ -108,16 +108,19 @@
                          from, and asks for a town when the phone will not say. --}}
                     <div class="vi-suggest" id="viSuggest">
                         <p class="vi-suggest-note" id="viNote" role="status" aria-live="polite"></p>
-                        <div class="vi-town" id="viTownPick" hidden>
+                        {{-- Always shown, so the starting point can be changed at
+                             any time: the first choice is the phone's own
+                             position, then every municipality. --}}
+                        <div class="vi-town" id="viTownPick">
                             <label for="viTown" class="form-label-sm">{{ __('giya.plan.visita_start_from') }}</label>
                             <select id="viTown" class="giya-input">
-                                <option value="">{{ __('giya.plan.visita_choose_town') }}</option>
+                                <option value="">{{ __('giya.plan.visita_my_location') }}</option>
                                 @foreach ($startTowns as $t)
                                     <option value="{{ $t['id'] }}">{{ $t['town'] }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <button type="button" class="btn btn-outline btn-sm vi-again" id="viAgain" hidden>
+                        <button type="button" class="btn btn-outline btn-sm vi-again" id="viAgain">
                             <i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('giya.plan.visita_suggest_again') }}
                         </button>
                     </div>
@@ -309,6 +312,11 @@
     .vi-suggest-note { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--text); }
     .vi-suggest-note:empty { display: none; }
     .vi-town { display: flex; flex-direction: column; gap: 4px; }
+    .vi-town .giya-input { opacity: 1; background: #fff; color: var(--text); border-color: rgba(142,59,47,.35);
+                           font-size: .9375rem; height: 46px; }
+    html[data-theme="dark"] .vi-town .giya-input { background: var(--surface); }
+    .vi-again.is-busy i { animation: vi-spin .6s linear; }
+    @keyframes vi-spin { to { transform: rotate(360deg); } }
     .vi-again { align-self: flex-start; }
     html[data-theme="dark"] .vi-suggest { background: var(--surface-2); }
     @media (max-width: 950px) {
@@ -439,9 +447,10 @@ const GiyaVisita = (function () {
         return { churches: out };
     }
 
-    function drivingOrder(churches) {
+    /** Nearest-next order, beginning from a point (the start, or the first church). */
+    function drivingOrder(churches, from) {
         const rest = churches.slice(), ordered = [];
-        let here = origin;
+        let here = from || origin;
         while (rest.length) {
             let best = 0, bestKm = Infinity;
             rest.forEach(function (c, i) { const d = km(here, c); if (d < bestKm) { bestKm = d; best = i; } });
@@ -453,47 +462,104 @@ const GiyaVisita = (function () {
 
     function note(text) { document.getElementById('viNote').textContent = text; }
 
-    function suggest(n) {
-        if (!origin) return false;
-        target = n;
-        const r = ranked(n);
-        list = drivingOrder(r.churches.slice(0, n));
-        // Say exactly what was picked: how many towns' main churches, and how
-        // many other churches made up the number when there were not enough.
+    // Say exactly what was picked: how many towns' main churches, and how
+    // many other churches made up the number when there were not enough.
+    function describe() {
         const mains = list.filter(c => c.major && km(origin, c) <= NEAR_KM).length;
         const extra = list.length - mains;
         const tpl = extra > 0
             ? (origin.town ? T.plusTown : T.plusYou)
             : (origin.town ? T.nearTown : T.nearYou);
         note(tpl.replace(':count', mains).replace(':total', list.length).replace(':town', origin.town || ''));
-        document.getElementById('viAgain').hidden = false;
+    }
+
+    function suggest(n) {
+        if (!origin) return false;
+        target = n;
+        const r = ranked(n);
+        list = drivingOrder(r.churches.slice(0, n));
+        describe();
         render();
         return true;
     }
 
-    function askForTown() {
-        note(T.noLoc);
-        document.getElementById('viTownPick').hidden = false;
+    function shuffle(a) {
+        a = a.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
     }
 
-    function locate() {
+    /* Suggest again: church 1 stays, and churches 2 to the last (the 7th, and
+       any past it) are drawn afresh from the nearest ones, preferring churches
+       that were not in the route a moment ago - so every tap changes them. The
+       count stays the same. */
+    function reshuffle(n) {
+        if (!origin) return false;
+        if (!list.length) return suggest(n);
+        target = n;
+        const first = list[0];
+        const before = new Set(list.slice(1).map(c => c.id));
+        const pool = ranked(n, [first.id]).churches.slice(0, Math.max(3 * (n - 1), n + 4));
+        const fresh = shuffle(pool.filter(c => !before.has(c.id)));
+        const again = shuffle(pool.filter(c => before.has(c.id)));
+        list = [first].concat(drivingOrder(fresh.concat(again).slice(0, n - 1), first));
+        describe();
+        render();
+        return true;
+    }
+
+    const townSel = document.getElementById('viTown');
+
+    // The phone would not say where it is: ask for a town instead. The
+    // dropdown is always on the page; this just says to use it.
+    function askForTown() {
+        origin = null;
+        note(T.noLoc);
+        townSel.value = '';
+    }
+
+    function locate(then) {
         if (!navigator.geolocation) { askForTown(); return; }
         note(T.locating);
         navigator.geolocation.getCurrentPosition(function (pos) {
             origin = { lat: pos.coords.latitude, lng: pos.coords.longitude, town: null };
-            document.getElementById('viTownPick').hidden = true;
-            suggest(target);
+            townSel.value = '';
+            suggest(list.length || target);
+            if (then) then();
         }, askForTown, { enableHighAccuracy: false, timeout: 9000, maximumAge: 600000 });
     }
 
-    document.getElementById('viTown').addEventListener('change', function () {
-        const c = all.find(x => x.id === Number(this.value));
-        if (!c) return;
-        origin = { lat: c.lat, lng: c.lng, town: c.town };
-        suggest(target);
+    // The starting point as the dropdown has it: a town, or (empty) the phone.
+    function fromDropdown() {
+        const c = all.find(x => x.id === Number(townSel.value));
+        if (c && c.lat != null && c.lng != null) origin = { lat: c.lat, lng: c.lng, town: c.town };
+        return !!c;
+    }
+
+    // Show that the route was just rebuilt: every row glows for a moment.
+    function flash() {
+        document.querySelectorAll('#churchList .vi-row').forEach(function (row) {
+            row.classList.remove('is-new'); void row.offsetWidth; row.classList.add('is-new');
+            setTimeout(() => row.classList.remove('is-new'), 2200);
+        });
+        const first = document.querySelector('#churchList .vi-row');
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    townSel.addEventListener('change', function () {
+        if (fromDropdown()) suggest(list.length || target);
+        else locate();          // "My current location"
     });
     document.getElementById('viAgain').addEventListener('click', function () {
-        if (origin) suggest(list.length || target); else locate();
+        const btn = this;
+        btn.classList.remove('is-busy'); void btn.offsetWidth; btn.classList.add('is-busy');
+        // From whatever the dropdown says now: church 1 stays, the rest change.
+        fromDropdown();
+        if (origin) { reshuffle(list.length || target); flash(); }
+        else locate(flash);
     });
 
     /* Two arrows, one each way: the swap button's icon. */
@@ -737,11 +803,7 @@ const GiyaVisita = (function () {
 
     // A route coming back from the map is the devotee's own; leave it, and
     // offer Suggest again instead of replacing it.
-    if (returning.length) {
-        document.getElementById('viAgain').hidden = false;
-    } else {
-        locate();
-    }
+    if (!returning.length) locate();
 
     return {
         move:   function (i, d) {

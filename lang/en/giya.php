@@ -433,6 +433,7 @@ return [
         'visita_no_location' => 'Where are you starting from? Pick your town and GIYA will suggest the main churches of the nearest towns.',
         'visita_start_from' => 'Starting from',
         'visita_choose_town' => 'Choose your town',
+        'visita_my_location' => 'My current location',
         'visita_suggest_again' => 'Suggest again',
         'picker_all_in' => 'Every church is already in your route.',
         'picker_search' => 'Search a church or town',

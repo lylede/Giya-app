@@ -423,6 +423,7 @@ return [
         'visita_no_location' => 'Saan ka magsisimula? Piliin ang iyong bayan at magmumungkahi ang GIYA ng mga pangunahing simbahan ng pinakamalapit na mga bayan.',
         'visita_start_from' => 'Magsisimula sa',
         'visita_choose_town' => 'Piliin ang iyong bayan',
+        'visita_my_location' => 'Aking kasalukuyang lokasyon',
         'visita_suggest_again' => 'Magmungkahi muli',
         'picker_all_in' => 'Nasa iyong ruta na ang lahat ng simbahan.',
         'picker_search' => 'Maghanap ng simbahan o bayan',

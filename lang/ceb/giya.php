@@ -423,6 +423,7 @@ return [
         'visita_no_location' => 'Asa ka magsugod? Pilia ang imong lungsod ug isugyot sa GIYA ang mga nag-unang simbahan sa labing duol nga mga lungsod.',
         'visita_start_from' => 'Magsugod sa',
         'visita_choose_town' => 'Pilia ang imong lungsod',
+        'visita_my_location' => 'Akong kasamtangang lokasyon',
         'visita_suggest_again' => 'Isugyot pag-usab',
         'picker_all_in' => 'Anaa na sa imong ruta ang tanang simbahan.',
         'picker_search' => 'Pangitaa ang simbahan o lungsod',
