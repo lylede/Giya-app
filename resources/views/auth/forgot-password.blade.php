@@ -2,7 +2,7 @@
 
 @section('title', 'Reset Password')
 @section('heading', 'Reset password')
-@section('subheading', "We'll send a reset link to your email")
+@section('subheading', "We'll email you a 6-digit reset code")
 
 @section('content')
     <livewire:auth.forgot-password />

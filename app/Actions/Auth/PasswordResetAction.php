@@ -28,6 +28,9 @@ class PasswordResetAction
 
     public const WINDOW_SECONDS = 600;
 
+    /** Wrong code guesses allowed before a new code must be requested. */
+    public const CODE_TRIES = 5;
+
     /**
      * Email a reset link - if the address belongs to an account.
      *
@@ -58,25 +61,62 @@ class PasswordResetAction
 
         DB::table('password_reset_tokens')->where('email', $email)->delete();
 
-        $token = Str::random(64);
+        // A 6-digit code the devotee types on the same screen. Only its hash is stored.
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         DB::table('password_reset_tokens')->insert([
             'email'      => $email,
-            'token'      => Hash::make($token),
+            'token'      => Hash::make('code:'.$code),
             'created_at' => now(),
         ]);
-
-        $resetUrl = route('password.reset', ['token' => $token]).'?email='.urlencode($email);
+        RateLimiter::clear(self::codeKey($email));
 
         try {
             Mail::send(
                 'emails.reset-password',
-                ['resetUrl' => $resetUrl, 'email' => $email],
-                fn ($message) => $message->to($email)->subject('GIYA - Password Reset Request')
+                ['code' => $code, 'email' => $email],
+                fn ($message) => $message->to($email)->subject('GIYA - Your password reset code')
             );
         } catch (\Throwable $exception) {
             report($exception);
             throw new RuntimeException('Mail could not be sent.', previous: $exception);
         }
+    }
+
+    /**
+     * Checks the emailed code. On success swaps it for a long one-time token
+     * and returns it, so the "set new password" screen can open.
+     *
+     * @throws RuntimeException with a message safe to show the devotee
+     */
+    public function verifyCode(string $email, string $code): string
+    {
+        $email = Str::lower(trim($email));
+        $code  = preg_replace('/\D/', '', $code);
+        $key   = self::codeKey($email);
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
+
+        if (! $record || self::isExpired($record->created_at) || RateLimiter::tooManyAttempts($key, self::CODE_TRIES)) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            throw new RuntimeException('This code has expired. Please request a new one.');
+        }
+
+        if (strlen($code) !== 6 || ! Hash::check('code:'.$code, $record->token)) {
+            RateLimiter::hit($key, self::TOKEN_TTL_MINUTES * 60);
+            throw new RuntimeException('That code is not right. Check the email and try again.');
+        }
+
+        RateLimiter::clear($key);
+        $token = Str::random(64);
+        DB::table('password_reset_tokens')->where('email', $email)->update([
+            'token' => Hash::make($token),
+        ]);
+
+        return $token;
+    }
+
+    private static function codeKey(string $email): string
+    {
+        return 'password-reset-code:'.sha1($email);
     }
 
     /**
@@ -126,7 +166,7 @@ class PasswordResetAction
 
     public static function sentMessage(): string
     {
-        return 'If a GIYA account uses that email, a reset link is on its way. It expires in '
+        return 'If a GIYA account uses that email, a 6-digit reset code is on its way. Enter it below. It expires in '
             .self::TOKEN_TTL_MINUTES.' minutes.';
     }
 
@@ -134,7 +174,7 @@ class PasswordResetAction
     public static function mailFailedMessage(): string
     {
         return app()->isLocal()
-            ? 'Mail could not be sent. Your reset link was written to storage/logs/laravel.log.'
+            ? 'Mail could not be sent. Your reset code was written to storage/logs/laravel.log.'
             : 'We could not send the email just now. Please try again in a few minutes.';
     }
 

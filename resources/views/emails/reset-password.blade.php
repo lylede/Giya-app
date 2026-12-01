@@ -25,25 +25,13 @@
                         registered to <strong style="color:#241C18">{{ $email }}</strong>.
                     </p>
 
-                    <table cellpadding="0" cellspacing="0" width="100%">
-                        <tr><td align="center" style="padding-bottom:24px">
-                            <a href="{{ $resetUrl }}"
-                               style="display:inline-block;padding:14px 36px;background:#8E3B2F;color:#fff;
-                                      text-decoration:none;border-radius:12px;font-weight:700;font-size:14px">
-                                Reset My Password
-                            </a>
-                        </td></tr>
-                    </table>
-
-                    <p style="color:#7A6355;font-size:12px;margin:0 0 6px">
-                        If the button does not work, copy this link into your browser:
-                    </p>
-                    <p style="word-break:break-all;font-size:11px;color:#8E3B2F;margin:0 0 20px">{{ $resetUrl }}</p>
+                    <p style="color:#7A6355;font-size:14px;margin:0 0 10px">Enter this code in GIYA to continue:</p>
+                    <p style="text-align:center;font-size:32px;letter-spacing:8px;font-weight:700;color:#8E3B2F;margin:0 0 24px">{{ $code }}</p>
 
                     <hr style="border:none;border-top:1px solid rgba(142,59,47,0.1);margin:0 0 18px">
 
                     <p style="color:#B9A493;font-size:12px;line-height:1.6;margin:0">
-                        This link expires in <strong>60 minutes</strong>.
+                        This code expires in <strong>60 minutes</strong>.
                         If you did not request a password reset you can safely ignore this email -
                         your password will not change.
                     </p>
