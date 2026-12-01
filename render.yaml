@@ -27,6 +27,19 @@ services:
         sync: false
       - key: DB_SSLMODE
         value: require
+      # Email (password reset codes). Render free blocks SMTP, so use the Gmail API.
+      - key: MAIL_MAILER
+        value: gmail
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: GIYA
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL

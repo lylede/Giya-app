@@ -21,6 +21,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /* MAIL_MAILER=gmail sends through the Gmail API over HTTPS - see GmailApiTransport. */
+        \Illuminate\Support\Facades\Mail::extend('gmail', fn (array $config) => new \App\Mail\GmailApiTransport(
+            (string) ($config['client_id'] ?? ''),
+            (string) ($config['client_secret'] ?? ''),
+            (string) ($config['refresh_token'] ?? ''),
+        ));
+
         /* Every new password (sign-up, reset, change in Profile): at least 8
            characters with one capital letter. Kept simple on purpose: many
            of GIYA's users are older devotees, and a rule asking for numbers
