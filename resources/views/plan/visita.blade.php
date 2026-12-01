@@ -162,6 +162,13 @@
                     <h2 class="vi-sheet-title" id="addPickerTitle">{{ __('giya.plan.edit_swap') }}</h2>
                     <button type="button" class="vi-sheet-x" data-modal-close aria-label="{{ __('giya.common.close') }}"><i class="bi bi-x-lg"></i></button>
                 </div>
+                {{-- The colours in the list: how far each church is from the
+                     one being swapped, nearest third to farthest third. --}}
+                <ul class="vi-legend" aria-label="{{ __('giya.plan.picker_legend') }}">
+                    <li><span class="vi-dot is-near" aria-hidden="true"></span>{{ __('giya.plan.picker_near') }}</li>
+                    <li><span class="vi-dot is-mid" aria-hidden="true"></span>{{ __('giya.plan.picker_mid') }}</li>
+                    <li><span class="vi-dot is-far" aria-hidden="true"></span>{{ __('giya.plan.picker_far') }}</li>
+                </ul>
                 <div class="vi-sheet-search">
                     <i class="bi bi-search" aria-hidden="true"></i>
                     <input type="search" id="pickerSearch" class="giya-input" autocomplete="off"
@@ -195,6 +202,18 @@
     .vi-pick-go svg { width:16px; height:16px; }
     html[data-theme="dark"] .vi-pick.is-current { border-color:var(--gold-light, #E9C77E); background:rgba(233,199,126,.08); }
     html[data-theme="dark"] .vi-pick-stop, html[data-theme="dark"] .vi-pick-go { background:rgba(215,169,74,.14); color:var(--gold-light, #E9C77E); }
+    /* Distance colours: blue is nearest, yellow in the middle, red farthest. */
+    .vi-legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin:0; padding:0; list-style:none;
+                 font-size:.8125rem; font-weight:600; color:var(--text-muted); }
+    .vi-legend li { display:inline-flex; align-items:center; gap:7px; }
+    .vi-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; background:#9AA0A6; }
+    .vi-dot.is-near, .vi-pick.is-near .vi-pick-icon { --band:#2F7FD8; }
+    .vi-dot.is-mid,  .vi-pick.is-mid  .vi-pick-icon { --band:#E0A100; }
+    .vi-dot.is-far,  .vi-pick.is-far  .vi-pick-icon { --band:#D0342C; }
+    .vi-dot.is-near, .vi-dot.is-mid, .vi-dot.is-far { background:var(--band); }
+    .vi-pick.is-near .vi-pick-icon, .vi-pick.is-mid .vi-pick-icon, .vi-pick.is-far .vi-pick-icon { color:var(--band) !important; }
+    .vi-pick.is-near .vi-pick-place b, .vi-pick.is-mid .vi-pick-place b, .vi-pick.is-far .vi-pick-place b { color:var(--band); }
+    .vi-pick.is-near { --band:#2F7FD8; } .vi-pick.is-mid { --band:#E0A100; } .vi-pick.is-far { --band:#D0342C; }
     .preset-btn { padding:6px 14px; border-radius:999px; font-size: 0.75rem; border:1.5px solid var(--border);
                   color:var(--text-muted); background:var(--bg); cursor:pointer; transition:all .18s;
                   font-family:var(--font-body); }
@@ -630,6 +649,12 @@ const GiyaVisita = (function () {
         const dist = c => (hasPos && c.lat != null && c.lng != null) ? km(cur, c) : null;
         const stopOf = c => list.findIndex(x => x.id === c.id);
 
+        // Near, middle or far: thirds of every church by distance from this one,
+        // worked out before searching so a colour never changes as you type.
+        const band = {};
+        const byDist = all.filter(c => c.id !== cur.id && dist(c) !== null).sort((a, b) => dist(a) - dist(b));
+        byDist.forEach((c, i) => { band[c.id] = i < byDist.length / 3 ? 'is-near' : i < byDist.length * 2 / 3 ? 'is-mid' : 'is-far'; });
+
         let shown = all.slice();
         if (q) shown = shown.filter(c => (c.name + ' ' + (c.town || '') + ' ' + (c.location || '')).toLowerCase().includes(q));
         shown.sort((a, b) => {
@@ -654,13 +679,13 @@ const GiyaVisita = (function () {
                     : taken
                         ? '<span class="vi-pick-stop" aria-hidden="true">#' + (stop + 1) + '</span>'
                         : '<span class="vi-pick-go" aria-hidden="true">' + SWAP_ICON + '</span>';
-                return '<button type="button" class="vi-pick' + (isCur ? ' is-current' : '') + (taken ? ' is-taken' : '') + '"' +
+                return '<button type="button" class="vi-pick' + (isCur ? ' is-current' : '') + (taken ? ' is-taken' : '') + (!isCur && band[c.id] ? ' ' + band[c.id] : '') + '"' +
                     (taken ? ' disabled' : '') +
                     ' onclick="GiyaVisita.pick(' + c.id + ')">' +
                     '<span class="vi-pick-icon" style="color:' + esc(c.color) + '"><i class="bi bi-giya-spires" aria-hidden="true"></i></span>' +
                     '<span class="vi-pick-text"><span class="vi-pick-name">' + esc(c.name) + '</span>' +
                     '<span class="vi-pick-place">' + esc(c.location || c.town || '') +
-                    (d !== null ? ' · ' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km' : '') + '</span></span>' +
+                    (d !== null ? ' · <b>' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km</b>' : '') + '</span></span>' +
                     right +
                     (isCur || taken ? '<span class="visually-hidden">' + esc(P.added) + '</span>' : '') +
                     '</button>';

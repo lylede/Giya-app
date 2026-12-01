@@ -44,4 +44,16 @@ class VisitaFreeTierTest extends TestCase
         $this->assertStringContainsString('id="addPicker"', $html);
         $this->assertStringContainsString('let shown = all.slice();', $html);
     }
+
+    public function test_the_swap_sheet_colours_churches_by_distance_with_a_legend_above_the_search(): void
+    {
+        $html = $this->actingAs($this->devotee('legend@example.com'))->get(route('plan.visita'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('class="vi-legend"', $html);
+        foreach (['picker_near', 'picker_mid', 'picker_far'] as $k) {
+            $this->assertStringContainsString(__('giya.plan.'.$k), $html);
+        }
+        $this->assertLessThan(strpos($html, 'class="vi-sheet-search"'), strpos($html, 'class="vi-legend"'));
+        $this->assertStringContainsString("'is-near'", $html);
+    }
 }
