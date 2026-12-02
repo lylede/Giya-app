@@ -57,7 +57,13 @@ final class TripReminders
 
         Itinerary::query()
             ->where('status', 'Upcoming')
-            ->whereIn('schedule_date', array_keys($slots))
+            // whereDate: a date can be stored as "2026-12-17 00:00:00", which a plain
+            // match on "2026-12-17" misses (same lesson as Reminders).
+            ->where(function ($q) use ($slots) {
+                foreach (array_keys($slots) as $day) {
+                    $q->orWhereDate('schedule_date', $day);
+                }
+            })
             ->get()
             ->each(function (Itinerary $trip) use ($slots, &$sent) {
                 $prefs = DevoteePreference::where('user_id', $trip->user_id)->first();
