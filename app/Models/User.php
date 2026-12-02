@@ -27,6 +27,23 @@ class User extends Authenticatable
 
     public $timestamps = false;
 
+    /**
+     * A new account whose email belonged to a deleted one starts with that
+     * account's free itineraries already used (see DeletedAccountUsage).
+     * Hooked here so the email form and Google sign-up both get it.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            $used = $user->email ? DeletedAccountUsage::usedBy($user->email) : 0;
+
+            if ($used > 0) {
+                static::whereKey($user->id)->update(['itineraries_carried' => $used]);
+                $user->setAttribute('itineraries_carried', $used);
+            }
+        });
+    }
+
     protected $fillable = [
         'name',
         'email',

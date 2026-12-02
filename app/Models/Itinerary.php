@@ -53,7 +53,10 @@ class Itinerary extends Model
      */
     public static function countingAgainstFreeLimit(int $userId): int
     {
-        return static::withTrashed()->where('user_id', $userId)->count();
+        // Plus what a deleted account with the same email had already used.
+        $carried = (int) User::whereKey($userId)->value('itineraries_carried');
+
+        return static::withTrashed()->where('user_id', $userId)->count() + $carried;
     }
 
     /**

@@ -152,6 +152,13 @@ class ProfileController extends Controller
                 ->withErrors(['password' => __('giya.profile.delete_wrong_pw')], 'deleteAccount');
         }
 
+        // The free itineraries are per person, not per account: remember how
+        // many were used (by a hash of the email) before everything is erased.
+        \App\Models\DeletedAccountUsage::remember(
+            $user->email,
+            \App\Models\Itinerary::countingAgainstFreeLimit($user->id)
+        );
+
         $this->deleteAvatarFile($user->avatar_url);
 
         Auth::logout();
