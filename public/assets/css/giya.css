@@ -4096,6 +4096,11 @@ html[data-theme="dark"] .gdp { background: var(--surface); }
 }
 .active-layout.is-fullscreen .active-sidebar { display: none; }
 .active-layout.is-fullscreen .map-wrap { flex: 1; height: 100vh; }
+/* Nothing of the page is left in fullscreen, so nothing is held back for the card and sheet. */
+.active-layout.is-fullscreen { --ap-head: 0px !important; --ap-sheet: 0px !important; }
+@supports (height: 100dvh) {
+  .active-layout.is-fullscreen { height: 100dvh !important; }   /* 100vh is taller than the screen on iPhone */
+}
 .active-layout.is-fullscreen::after {
   content: "Press Esc to exit";
   position: absolute; left: 16px; bottom: 16px;
@@ -8563,6 +8568,24 @@ html[data-theme="dark"] .ap-banner .ap-cur-name { color: var(--text) !important;
   }
   .active-layout .es-open .bi-pencil-square,
   .active-layout .ap-end-icon { font-size: 1.15rem; }
+
+  /* Every stop visited: no Mark Visited and nothing left to change, so End pilgrimage takes
+     the whole row and says what it is, instead of two small icons stranded at the left. */
+  .active-layout .ap-foot.is-done .es-open { display: none; }
+  .active-sidebar .ap-foot.is-done .ap-end,
+  .active-sidebar:not(.is-open) .ap-foot.is-done .ap-end { flex: 1 1 auto; }
+  .active-layout .ap-foot.is-done .ap-end-btn { width: 100%; flex: 1 1 auto; gap: 8px; }
+  .active-layout .ap-foot.is-done .ap-end-label {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; font-weight: 700;
+  }
+
+  /* Fullscreen: the map takes the whole screen, including where the navbar was. */
+  .active-layout.is-fullscreen .map-wrap { inset: 0; height: auto; }
+  .active-layout.is-fullscreen .map-tools,
+  .active-layout.is-fullscreen .ap-legend { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  .active-layout.is-fullscreen .leaflet-top { top: env(safe-area-inset-top, 0px); }
+  /* "Press Esc to exit" means nothing on a phone: the exit button is on the map. */
+  .active-layout.is-fullscreen::after { display: none; }
 }
 
 /* ══ The Giya button can be dragged (giya-fab-drag.js) ══

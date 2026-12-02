@@ -133,7 +133,7 @@
             @endforeach
         </div>
 
-        <div class="ap-foot">
+        <div class="ap-foot{{ $itinerary->status === 'Completed' ? ' is-done' : '' }}">
             <button type="button" class="btn btn-primary btn-w-full" id="markBtn" onclick="GiyaActive.markCurrent()">
                 <i class="bi bi-check-lg"></i> {{ __('giya.plan.mark_visited') }}
             </button>
@@ -842,6 +842,7 @@ const GiyaActive = (function () {
             banner.classList.remove('d-none');
             doneB.classList.add('d-none');
             markBtn.classList.remove('d-none');
+            document.querySelector('.ap-foot').classList.remove('is-done');
             document.getElementById('currentName').textContent = cur.name;
             document.getElementById('currentNext').textContent =
                 next ? @json(__('giya.common.next')) + ' → ' + next.name : @json(__('giya.plan.final_stop'));
@@ -849,6 +850,7 @@ const GiyaActive = (function () {
             banner.classList.add('d-none');
             doneB.classList.remove('d-none');
             markBtn.classList.add('d-none');
+            document.querySelector('.ap-foot').classList.add('is-done');
         }
 
         document.getElementById('stopList').innerHTML = stops.map(function (s) {
