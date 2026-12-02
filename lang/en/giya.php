@@ -517,6 +517,8 @@ return [
         'delete_warn' => 'This permanently deletes your GIYA account.',
         'delete_what' => 'Your profile, itineraries, visits, reviews, Giya AI chats, notifications and payment records are all deleted.',
         'delete_premium' => 'Your Premium ends right away and is not refunded.',
+        'delete_premium_until' => 'Your Premium (until :date) ends right away and is not refunded. You will have to pay again to get it back.',
+        'delete_free_kept' => 'Free itineraries you already used stay counted if you sign up again with this email.',
         'delete_final' => 'This cannot be undone.',
         'delete_confirm_pw' => 'Enter your password to confirm',
         'delete_btn' => 'Delete forever',
