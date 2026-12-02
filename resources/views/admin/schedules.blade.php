@@ -194,7 +194,7 @@
 <div class="card adm-panel">
 
     {{-- ── Search + filters ── --}}
-    <form method="GET" id="filterForm">
+    <form method="GET" id="filterForm" data-soft-list-form="smList">
         {{-- The button sits on the search row rather than alone above it.
              Four stacked rows of controls - a button, a search, three
              selects, two more buttons - pushed the table itself below the
@@ -246,7 +246,7 @@
             </div>
 
             <div class="adm-actions">
-                <a href="{{ route('admin.schedules') }}" class="btn btn-outline">
+                <a href="{{ route('admin.schedules') }}" class="btn btn-outline" data-soft-list-link="smList">
                     <i class="bi bi-arrow-clockwise"></i> Reset Filter
                 </a>
                 <a href="{{ route('admin.schedules.export', request()->query()) }}" class="btn btn-primary">
@@ -267,7 +267,8 @@
         <button type="submit" name="action" value="delete" class="btn btn-danger-solid btn-sm"><i class="bi bi-trash3"></i> Delete</button>
     </form>
 
-    {{-- ── Table ── --}}
+    {{-- ── Table ── (swapped in place as the search is typed, giya-soft-list.js) --}}
+    <div id="smList" class="soft-list" data-soft-list tabindex="-1" aria-live="polite">
     <div class="adm-table-scroll">
         <table class="giya-table sm-table">
             <thead>
@@ -372,6 +373,7 @@
             </form>
         </div>
     </div>
+    </div>{{-- /smList --}}
 </div>
 
 @endif
@@ -577,6 +579,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/js/giya-soft-list.js') }}?v={{ filemtime(public_path('assets/js/giya-soft-list.js')) }}"></script>
 <script>
 (function () {
     const modal = 'scheduleModal';
@@ -656,23 +659,31 @@
     /* ---- All schedules: tick rows, then act on them together ---- */
     const bulkForm = document.getElementById('bulkForm');
     if (bulkForm) {
-        const picks = Array.prototype.slice.call(document.querySelectorAll('.bulk-pick'));
-        const all = document.getElementById('bulkAll');
+        // Looked up each time: the list is swapped in place when searching.
+        const picks = function () { return Array.prototype.slice.call(document.querySelectorAll('.bulk-pick')); };
         const refresh = function () {
-            const n = picks.filter(function (c) { return c.checked; }).length;
+            const all = document.getElementById('bulkAll');
+            const n = picks().filter(function (c) { return c.checked; }).length;
             bulkForm.hidden = n === 0;
             document.getElementById('bulkCount').textContent = n + ' selected';
-            if (all) all.checked = n > 0 && n === picks.length;
+            if (all) all.checked = n > 0 && n === picks().length;
         };
-        picks.forEach(function (c) { c.addEventListener('change', refresh); });
-        if (all) all.addEventListener('change', function () {
-            picks.forEach(function (c) { c.checked = all.checked; });
-            refresh();
+        document.addEventListener('change', function (e) {
+            if (e.target.id === 'bulkAll') {
+                picks().forEach(function (c) { c.checked = e.target.checked; });
+                refresh();
+            } else if (e.target.classList && e.target.classList.contains('bulk-pick')) {
+                refresh();
+            }
         });
+        document.addEventListener('giya:list-changed', refresh);
     }
 
-    document.querySelectorAll('[data-schedule]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+    // Delegated: rows swapped in by the live search still open the editor.
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest && e.target.closest('[data-schedule]');
+        if (!btn) return;
+        (function () {
             const s = JSON.parse(this.dataset.schedule);
             reset();
 
@@ -697,7 +708,7 @@
             document.getElementById('s-submit').textContent = 'Save Changes';
 
             GiyaUI.Modal.open(modal);
-        });
+        }).call(btn);
     });
 
     /* ---- Repeats: show the parts that apply, and the next date ---- */
@@ -837,7 +848,7 @@
     const filterForm = document.getElementById('filterForm');
     const filterSearch = filterForm && filterForm.querySelector('.sm-search input');
     if (filterSearch) filterSearch.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); filterForm.submit(); }
+        if (e.key === 'Enter') { e.preventDefault(); filterForm.requestSubmit ? filterForm.requestSubmit() : filterForm.submit(); }
     });
 
     @if ($errors->any())

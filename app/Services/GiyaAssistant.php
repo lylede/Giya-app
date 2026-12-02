@@ -1230,4 +1230,53 @@ For this question recommend ONLY churches from this list, nearest first, with th
             ."destination records. GIYA currently has {$count} destinations across Metro Cebu - "
             .'try asking about one by name, or browse them on the Map.';
     }
+
+    /**
+     * Everything the chat needs to answer with no internet at all: GIYA's
+     * churches and its FAQs. The phone saves this while it has signal, and
+     * the chat answers from it when a church has no data.
+     *
+     * @return array{version: string, churches: array, faqs: array}
+     */
+    public function offlinePack(): array
+    {
+        $churches = $this->entries()->map(fn (array $e) => [
+            'id'       => $e['id'],
+            'name'     => $e['name'],
+            'town'     => $e['town'],
+            'region'   => $e['region'],
+            'category' => $e['category'],
+            'keywords' => array_values($e['keywords']),
+            'line'     => $e['line'],
+            'masses'   => preg_match('/\| masses[^:]*: ([^|]+)/', $e['short'], $m) ? trim($m[1]) : '',
+            'history'  => Str::limit(str_replace("\n", ' ', $e['history']), 600),
+        ])->values()->all();
+
+        $faqs = [
+            ['k' => ['what is giya', 'about giya', 'giya app', 'unsa ang giya', 'ano ang giya'],
+             'a' => 'GIYA is a pilgrimage guide for churches in Cebu. You can find churches on the Map, read their history and Mass times, and plan a trip or a Visita Iglesia in the Plan Hub.'],
+            ['k' => ['visita iglesia', 'seven churches', '7 churches', 'pito ka simbahan'],
+             'a' => 'Visita Iglesia is the Holy Week tradition of visiting seven churches and praying the Stations of the Cross. Open the Plan Hub and choose Visita Iglesia to build a route of seven churches.'],
+            ['k' => ['plan', 'itinerary', 'pilgrimage day', 'trip', 'route'],
+             'a' => 'To plan a pilgrimage day: open the Plan Hub, pick the churches you want, and GIYA puts them in travel order. Start early, check Mass times, and allow about an hour per church. Your saved itineraries open even without signal.'],
+            ['k' => ['before visiting', 'dress', 'attire', 'wear', 'etiquette', 'rules', 'behave'],
+             'a' => 'Before visiting a church: dress modestly (cover shoulders and knees), keep quiet inside, silence your phone, do not walk around during Mass, and ask before taking photos. Bring water, a small offering and an umbrella.'],
+            ['k' => ['mass time', 'mass schedule', 'misa', 'oras sa misa'],
+             'a' => 'Mass times are on each church\'s page in GIYA. Ask me about a church by name and I will tell you what GIYA has. Some times are the usual Cebu times and not confirmed by the parish.'],
+            ['k' => ['offline', 'no internet', 'no signal', 'walay signal', 'walang internet'],
+             'a' => 'Without signal, GIYA still opens the pages you have already visited, your itineraries and the map tiles you have looked at. I can answer from GIYA\'s saved church information too.'],
+            ['k' => ['premium', 'upgrade', 'free limit', 'how many questions'],
+             'a' => 'Free accounts can ask Giya AI a set number of questions a day and save a limited number of itineraries. Premium removes those limits. See Upgrade in your profile.'],
+            ['k' => ['account', 'password', 'forgot', 'sign in', 'login', 'log in'],
+             'a' => 'For your account, open Profile. If you forgot your password, use "Forgot password" on the sign-in page and enter the 6-digit code sent to your email. This needs internet.'],
+            ['k' => ['oldest church', 'oldest', 'santo nino', 'sto nino', 'basilica'],
+             'a' => 'The Basilica Minore del Santo Niño in Cebu City is the oldest Roman Catholic church in the Philippines, founded in 1565. Ask me about it by name for what GIYA has.'],
+        ];
+
+        return [
+            'version'  => md5(json_encode($churches).json_encode($faqs)),
+            'churches' => $churches,
+            'faqs'     => $faqs,
+        ];
+    }
 }

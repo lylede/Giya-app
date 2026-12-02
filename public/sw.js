@@ -15,7 +15,7 @@
  *   phone never sees someone else's itineraries.
  */
 // Change this whenever the caching rules change: the old saved copies are dropped.
-const VERSION = 'giya-v7';
+const VERSION = 'giya-v9';
 const SHELL = VERSION + '-shell';
 const PAGES = 'giya-pages';
 const TILES = 'giya-tiles';
@@ -27,13 +27,14 @@ const PRECACHE = [
   '/assets/css/giya.css',
   '/assets/css/giya-icons.css',
   '/assets/js/giya.js',
+  '/assets/js/giya-offline-ai.js',
   '/images/logo/giya-logo.svg?v=2',
   '/images/brand/icon-192.png?v=2',
 ];
 
 // Pages worth having offline.
 const KEEP = [/^\/home$/, /^\/map$/, /^\/plan$/, /^\/plan\/my-itineraries$/, /^\/plan\/\d+$/, /^\/plan\/visita-iglesia$/,
-              /^\/churches\/\d+$/, /^\/profile$/, /^\/privacy$/, /^\/terms$/];
+              /^\/churches\/\d+$/, /^\/chatbot$/, /^\/profile$/, /^\/privacy$/, /^\/terms$/];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -180,7 +181,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/chatbot') || url.pathname.startsWith('/livewire')) return;
+  if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/livewire')) return;
+  // The chat page itself opens offline (its offline questions are kept on the phone);
+  // everything else under /chatbot (history, sending) always goes to the server.
+  if (url.pathname.startsWith('/chatbot') && !(request.mode === 'navigate' && url.pathname === '/chatbot')) return;
 
   if (request.mode === 'navigate') {
     // Signing in or out: forget the previous person's saved pages.

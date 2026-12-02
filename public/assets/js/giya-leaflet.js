@@ -1303,7 +1303,11 @@ window.GiyaLeaflet = (function () {
            the line between two fixes at least 8 m apart. Before they have
            moved, it points along the blue line to the next church.
 
-           The location button turns the map so the arrow points up and keeps
+           The map itself always stays north-up: only the arrow turns, the
+           way the devotee is facing or going (turning the whole map was
+           confusing). The location button keeps the devotee in view as they
+           go; the first touch or drag on the map stops following.
+           (Older note:) The location button turned the map so the arrow points up and kept
            the devotee in view as they go, like Google Maps. Leaflet cannot
            turn a map, so the map's box is made as big as the screen's
            diagonal (no bare corners at any angle) and turned with CSS; the
@@ -1377,6 +1381,7 @@ window.GiyaLeaflet = (function () {
         }
 
         function sizeTurned() {
+            return; // the map no longer turns, so its box keeps its own size
             var v = visible();
             var d = Math.ceil(Math.sqrt(v.w * v.w + v.h * v.h)) + 2;
             box.style.position = 'absolute';
@@ -1388,6 +1393,7 @@ window.GiyaLeaflet = (function () {
         }
 
         function setTurn(deg) {
+            return; // north stays up; the arrow shows the direction instead
             var delta = ((deg - turnShown) % 360 + 540) % 360 - 180;
             turnShown += delta;
             box.style.transform = 'rotate(' + (-turnShown) + 'deg)';
@@ -1412,15 +1418,6 @@ window.GiyaLeaflet = (function () {
             if (turned) return;
             turned = true;
             map.closePopup();
-            holder.classList.add('is-map-turned');
-            box.classList.add('is-turned');
-            if (!credit) {
-                credit = document.createElement('div');
-                credit.className = 'giya-turn-credit';
-                credit.innerHTML = '&copy; OpenStreetMap';
-                holder.appendChild(credit);
-            }
-            sizeTurned();
             setTurn(arrowDeg());
             follow(false);
             if (cfg.onTurn) cfg.onTurn(true);
@@ -1452,11 +1449,9 @@ window.GiyaLeaflet = (function () {
         ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'dblclick'].forEach(function (type) {
             holder.addEventListener(type, function (e) {
                 if (!turned || !box.contains(e.target)) return;
-                e.stopPropagation();
-                if (e.cancelable && type !== 'touchstart') e.preventDefault();
-                swallowClick = true;
-                setTimeout(function () { swallowClick = false; }, 500);
-                turnOff();
+                // The map is not turned, so the touch works as normal; it only stops following.
+                turned = false;
+                if (cfg.onTurn) cfg.onTurn(false);
             }, { capture: true, passive: false });
         });
         holder.addEventListener('click', function (e) {

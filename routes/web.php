@@ -60,8 +60,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/tour/replay', [\App\Http\Controllers\TourController::class, 'replay'])->name('tour.replay');
 Route::get('/search/churches', [HomeController::class, 'search'])->middleware('throttle:giya-actions')->name('search.churches');
     Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot');
+    Route::get('/chatbot/offline-pack', [ChatbotController::class, 'offlinePack'])->name('chatbot.offline');
     Route::get('/chatbot/history', [ChatbotController::class, 'history'])->name('chatbot.history');
     Route::post('/chatbot/send',  [ChatbotController::class, 'send'])->middleware(['throttle:giya-chat', 'confirmed.email'])->name('chatbot.send');
+    Route::post('/chatbot/offline-sync', [ChatbotController::class, 'syncOffline'])->middleware('throttle:giya-actions')->name('chatbot.offline.sync');
     Route::post('/chatbot/reset', [ChatbotController::class, 'reset'])->name('chatbot.reset');
     // Chat history: open a past chat, continue it, delete one or all.
     Route::delete('/chatbot/history', [ChatbotController::class, 'clear'])->name('chatbot.clear');

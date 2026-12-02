@@ -747,6 +747,14 @@
         input.disabled = send.disabled = true;
         addTyping();
 
+        if (window.GiyaOfflineAI && navigator.onLine === false) {
+            const reply = window.GiyaOfflineAI.answer(text);
+            window.GiyaOfflineAI.saveTurn(text, reply);
+            addBot(reply, false, 'happy');
+            input.disabled = send.disabled = false;
+            return;
+        }
+
         fetch('{{ route('chatbot.send') }}', {
             method: 'POST',
             headers: {
@@ -761,7 +769,12 @@
                 ? addBusy(d.reply, d.retry_after, text)
                 : addBot(d.reply || @json(__('giya.chat.error')), d.ok, d.mood, d.plan_url,
                     typeof d.left === 'number' && d.left <= 5 ? @json(__('giya.chat.left')).replace(':count', d.left) : null))
-            .catch(() => addBot(@json(__('giya.chat.unreachable')), false))
+            .catch(() => {
+                if (!window.GiyaOfflineAI) return addBot(@json(__('giya.chat.unreachable')), false);
+                const reply = window.GiyaOfflineAI.answer(text);
+                window.GiyaOfflineAI.saveTurn(text, reply);
+                addBot(reply, false, 'happy');
+            })
             .finally(() => {
                 input.disabled = send.disabled = false;
                 // On a computer, ready for the next question. On a phone a
@@ -796,6 +809,24 @@
     document.addEventListener('click', function (e) {
         const chip = e.target.closest('[data-ask]');
         if (chip) { openChat(); ask(chip.dataset.ask); }
+    });
+
+    /* Questions answered with no internet stay on the phone until the server
+       has them: show them after the saved conversation, so a refresh or a
+       trip to another page does not lose them. (The offline helper loads
+       after this page's script, hence DOMContentLoaded.) */
+    const viewingPast = @json((bool) $viewing);
+    document.addEventListener('DOMContentLoaded', function () {
+        if (viewingPast || !window.GiyaOfflineAI) return;
+        const offline = window.GiyaOfflineAI.turns();
+        if (!offline.length) return;
+        // The empty-chat greeting is not needed once there is a conversation.
+        if (@json($messages->isEmpty()) && log.children.length === 1) log.removeChild(log.firstElementChild);
+        offline.forEach(t => { addUser(t.q); addBot(t.a, false, 'happy'); });
+        const starters = document.getElementById('chatStarters');
+        if (starters) starters.hidden = true;
+        openChat();
+        scroll();
     });
 
     scroll();

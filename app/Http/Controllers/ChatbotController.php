@@ -122,6 +122,50 @@ class ChatbotController extends Controller
             ->header('Cache-Control', 'no-store');
     }
 
+    /**
+     * GIYA's churches and FAQs for the phone to keep, so Giya AI can still
+     * answer in a church with no signal. Same for everyone, no personal data.
+     */
+    public function offlinePack(): JsonResponse
+    {
+        return response()->json($this->assistant->offlinePack())
+            ->header('Cache-Control', 'private, max-age=3600');
+    }
+
+    /**
+     * Questions asked and answered with no internet (from GIYA's saved
+     * information on the phone). Once the phone has signal again they are
+     * added to the open conversation, so they show in the chat and in
+     * History like any other message. No AI is called for these.
+     */
+    public function syncOffline(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'turns'     => ['required', 'array', 'max:50'],
+            'turns.*.q' => ['required', 'string', 'max:1000'],
+            'turns.*.a' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $session = $this->currentSession();
+
+        foreach ($data['turns'] as $turn) {
+            ChatMessage::create([
+                'session_id' => $session->id, 'sender_type' => 'user',
+                'message' => $turn['q'], 'created_at' => now(),
+            ]);
+            ChatMessage::create([
+                'session_id' => $session->id, 'sender_type' => 'assistant',
+                'message' => $turn['a'], 'mood' => 'happy', 'created_at' => now(),
+            ]);
+        }
+
+        if (! $session->title && isset($data['turns'][0]['q'])) {
+            $session->update(['title' => \Illuminate\Support\Str::limit($data['turns'][0]['q'], 60)]);
+        }
+
+        return response()->json(['ok' => true, 'saved' => count($data['turns'])]);
+    }
+
     public function send(Request $request): JsonResponse
     {
         $data = $request->validate([

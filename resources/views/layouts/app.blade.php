@@ -134,6 +134,10 @@
 <script src="{{ asset('assets/js/giya-confirm.js') }}?v={{ filemtime(public_path('assets/js/giya-confirm.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-datepicker.js') }}?v={{ filemtime(public_path('assets/js/giya-datepicker.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-notifications.js') }}?v={{ filemtime(public_path('assets/js/giya-notifications.js')) }}"></script>
+@auth<script>window.GIYA_OFFLINE_PACK_URL = @json(route('chatbot.offline', [], false));
+window.GIYA_OFFLINE_SYNC_URL = @json(route('chatbot.offline.sync', [], false));
+window.GIYA_USER_ID = @json(auth()->id());</script>@endauth
+<script src="{{ asset('assets/js/giya-offline-ai.js') }}?v={{ filemtime(public_path('assets/js/giya-offline-ai.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-ai-panel.js') }}?v={{ filemtime(public_path('assets/js/giya-ai-panel.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-fab-drag.js') }}?v={{ filemtime(public_path('assets/js/giya-fab-drag.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-tour.js') }}?v={{ filemtime(public_path('assets/js/giya-tour.js')) }}" defer></script>

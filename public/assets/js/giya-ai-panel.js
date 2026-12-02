@@ -288,6 +288,15 @@
         input.disabled = send.disabled = true;
         addTyping();
 
+        // No signal at all: answer from what the phone saved.
+        if (window.GiyaOfflineAI && navigator.onLine === false) {
+            var reply = window.GiyaOfflineAI.answer(text);
+            window.GiyaOfflineAI.saveTurn(text, reply);
+            addBot(reply, false, 'happy');
+            input.disabled = send.disabled = false;
+            return;
+        }
+
         fetch(fab.dataset.sendUrl || '/chatbot/send', {
             method: 'POST',
             headers: {
@@ -303,7 +312,15 @@
                 else addBot(d.reply || 'Something went wrong. Try again.', d.ok, d.mood, d.plan_url,
                     typeof d.left === 'number' && d.left <= 5 && fab.dataset.left ? fab.dataset.left.replace(':count', d.left) : null);
             })
-            .catch(function () { addBot('I could not reach the server. Try again in a moment.', false); })
+            .catch(function () {
+                if (window.GiyaOfflineAI) {
+                    var reply = window.GiyaOfflineAI.answer(text);
+                    window.GiyaOfflineAI.saveTurn(text, reply);
+                    addBot(reply, false, 'happy');
+                } else {
+                    addBot('I could not reach the server. Try again in a moment.', false);
+                }
+            })
             .finally(function () {
                 markSynced();
                 input.disabled = send.disabled = false;
@@ -326,18 +343,28 @@
         msgs.forEach(function (m) {
             if (m.from === 'user') addUser(m.text); else addBot(m.text, true, m.mood, m.plan_url);
         });
+        // Questions answered with no internet that the server does not have yet.
+        var offline = window.GiyaOfflineAI ? window.GiyaOfflineAI.turns() : [];
+        offline.forEach(function (t) { addUser(t.q); addBot(t.a, false, 'happy'); });
         // A conversation under way does not need the starter questions.
         var starters = document.getElementById('giyaPanelStarters');
-        if (starters && msgs.length) starters.hidden = true;
+        if (starters && (msgs.length || offline.length)) starters.hidden = true;
         scroll();
     }
 
     function fetchHistory() {
         var url = fab.dataset.historyUrl;
         if (!url) return Promise.resolve(null);
+        var saved = function () { return window.GiyaOfflineAI ? window.GiyaOfflineAI.cachedHistory() : null; };
+        if (navigator.onLine === false) return Promise.resolve(saved());
         return fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.ok ? r.json() : null; })
-            .catch(function () { return null; });
+            .then(function (d) {
+                if (d && window.GiyaOfflineAI) window.GiyaOfflineAI.cacheHistory(d);
+                return d || saved();
+            })
+            // No signal: the conversation as it was last seen, plus the offline questions.
+            .catch(function () { return saved(); });
     }
 
     function loadHistory() {
@@ -377,6 +404,12 @@
 
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden && panel.classList.contains('is-open')) syncHistory();
+    });
+
+    // The offline questions reached the server: show the conversation as it is saved now.
+    window.addEventListener('giya:offline-synced', function () {
+        if (!chatHistory || input.disabled) return;
+        fetchHistory().then(function (d) { if (d) { drawHistory(d); lastId = d.last_id || null; } });
     });
 
     // Opening the panel brings the conversation back.
