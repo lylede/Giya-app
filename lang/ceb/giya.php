@@ -246,6 +246,18 @@ return [
         'water'     => 'Pagdala ug tubig, ilabi na sa mga shrine sa bukid sama sa Simala.',
     ],
 
+    /* Biyahe nga gi-plano para sa ulahing adlaw: gitipigan sa Umaabot, gipahibalo pinaagi sa push (App\Support\TripReminders). */
+    'trip_reminder' => [
+        'saved_for_later' => 'Gitipigan para sa :date. Dili kini magsugod sa dili pa ang adlaw, ug ipahinumdom kini sa GIYA.',
+        'not_yet'         => 'Kini nga peregrinasyon gitakda sa :date. Makasugod ka niini sa maong adlaw.',
+        'eve_title'       => 'Ugma: :name',
+        'eve_body'        => 'Ugma ang imong peregrinasyon, :date. I-tap aron tan-awon ang imong mga hunonganan.',
+        'dawn_title'      => 'Magsugod ang :name sa mga usa ka oras',
+        'dawn_body'       => 'Karon ang imong peregrinasyon. Pangandam, mosugod mo sa mga usa ka oras.',
+        'day_title'       => 'Oras na sa pagsugod: :name',
+        'day_body'        => 'Karon ang imong peregrinasyon. I-tap ang Start Pilgrimage kung andam na ka.',
+    ],
+
     'hub' => [
         'saved' => 'Mga Natipigan nga Itinerary',
         'saved_count' => ':count ka panaw',

@@ -50,6 +50,11 @@
         'popupMark'    => __('giya.plan.popup_mark'),
     ];
 @endphp
+@if ($itinerary->schedule_date && $itinerary->schedule_date->gt(today()) && $itinerary->status !== 'Completed')
+    <div class="alert alert-warning" role="status" style="margin:12px 16px">
+        <i class="bi bi-calendar3"></i> {{ __('giya.trip_reminder.not_yet', ['date' => $itinerary->schedule_date->format('M j, Y')]) }}
+    </div>
+@endif
 <div class="active-layout">
 
     <aside class="active-sidebar">

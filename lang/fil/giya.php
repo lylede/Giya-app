@@ -246,6 +246,18 @@ return [
         'water'     => 'Magdala ng tubig, lalo na sa mga shrine sa burol tulad ng Simala.',
     ],
 
+    /* Biyaheng pinlano para sa susunod na petsa: nakasave sa Paparating, may paalala sa push (App\Support\TripReminders). */
+    'trip_reminder' => [
+        'saved_for_later' => 'Nakasave para sa :date. Hindi ito magsisimula bago ang petsang iyon, at paaalalahanan ka ng GIYA.',
+        'not_yet'         => 'Ang peregrinasyong ito ay itinakda sa :date. Maaari mo itong simulan sa araw na iyon.',
+        'eve_title'       => 'Bukas: :name',
+        'eve_body'        => 'Bukas ang peregrinasyon mo, :date. I-tap para makita ang iyong mga hinto.',
+        'dawn_title'      => 'Magsisimula ang :name sa mga isang oras',
+        'dawn_body'       => 'Ngayon ang peregrinasyon mo. Maghanda, aalis ka sa mga isang oras.',
+        'day_title'       => 'Oras na para magsimula: :name',
+        'day_body'        => 'Ngayon ang peregrinasyon mo. I-tap ang Start Pilgrimage kapag handa ka na.',
+    ],
+
     'hub' => [
         'saved' => 'Mga Naka-save na Itinerary',
         'saved_count' => ':count biyahe',

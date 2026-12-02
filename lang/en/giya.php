@@ -256,6 +256,18 @@ return [
         'water'     => 'Bring water, especially for hilltop shrines such as Simala.',
     ],
 
+    /* A trip planned for a later date: saved to Upcoming, reminded by push (App\Support\TripReminders). */
+    'trip_reminder' => [
+        'saved_for_later' => 'Saved for :date. It will not start before then, and GIYA will remind you.',
+        'not_yet'         => 'This pilgrimage is set for :date. You can start it on that day.',
+        'eve_title'       => 'Tomorrow: :name',
+        'eve_body'        => 'Your pilgrimage is tomorrow, :date. Tap to review your stops.',
+        'dawn_title'      => ':name starts in about an hour',
+        'dawn_body'       => 'Your pilgrimage is today. Get ready, you set off in about an hour.',
+        'day_title'       => 'Time to start: :name',
+        'day_body'        => 'Your pilgrimage is today. Tap Start Pilgrimage when you are ready.',
+    ],
+
     'hub' => [
         'saved' => 'Saved Itineraries',
         'saved_count' => ':count trips',

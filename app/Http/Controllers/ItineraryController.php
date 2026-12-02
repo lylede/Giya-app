@@ -242,6 +242,13 @@ class ItineraryController extends Controller
                 'You have reached the free limit of ' . self::FREE_LIMIT . ' itineraries. Upgrade to create more.');
         }
 
+        /* A trip for a later date does not start now: it waits under Upcoming
+           and GIYA reminds the devotee (App\Support\TripReminders). */
+        if ($itinerary->schedule_date && $itinerary->schedule_date->gt(today())) {
+            return redirect()->route('plan.index', ['trip' => $itinerary->id])
+                ->with('success', __('giya.trip_reminder.saved_for_later', ['date' => $itinerary->schedule_date->format('M j, Y')]));
+        }
+
         return redirect()->route('plan.show', $itinerary)
             ->with('success', 'Itinerary created. Your pilgrimage has begun.');
     }
@@ -399,6 +406,11 @@ class ItineraryController extends Controller
 
         if ($stop->is_visited) {
             return response()->json(['ok' => true, 'already' => true]);
+        }
+
+        // A trip planned for a later date cannot be checked into before that day.
+        if ($stop->itinerary->schedule_date && $stop->itinerary->schedule_date->gt(today())) {
+            return response()->json(['ok' => false, 'reason' => 'not_yet'], 422);
         }
 
         $allDone = DB::transaction(function () use ($stop) {
