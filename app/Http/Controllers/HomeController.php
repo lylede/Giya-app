@@ -38,14 +38,8 @@ class HomeController extends Controller
 
         $items = Church::with('churchCategory', 'schedules')
             ->active()
-            ->where(function ($q) use ($term) {
-                $like = '%'.$term.'%';
-                $q->where('name', 'ilike', $like)
-                  ->orWhere('location', 'ilike', $like)
-                  ->orWhereHas('churchCategory', fn ($c) => $c->where('name', 'ilike', $like));
-            })
+            ->search($term)
             ->orderBy('name')
-            ->take(8)
             ->get()
             ->map(fn (Church $c) => [
                 'id'       => $c->id,

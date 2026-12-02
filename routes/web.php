@@ -105,6 +105,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
         Route::delete('/{itinerary}',  'destroy')->name('destroy');
         // Change the stops of a saved trip, also mid-trip (Premium; ItineraryStopController).
         Route::post('/{itinerary}/stops', [\App\Http\Controllers\ItineraryStopController::class, 'add'])->middleware('throttle:giya-actions')->name('stops.add');
+        Route::post('/{itinerary}/stops/arrange', [\App\Http\Controllers\ItineraryStopController::class, 'arrange'])->middleware('throttle:giya-actions')->name('stops.arrange');
         Route::post('/{itinerary}/stops/order', [\App\Http\Controllers\ItineraryStopController::class, 'reorder'])->middleware('throttle:giya-actions')->name('stops.reorder');
         Route::post('/{itinerary}/stops/{stop}/swap', [\App\Http\Controllers\ItineraryStopController::class, 'swap'])->whereNumber('stop')->middleware('throttle:giya-actions')->name('stops.swap');
         Route::delete('/{itinerary}/stops/{stop}', [\App\Http\Controllers\ItineraryStopController::class, 'remove'])->whereNumber('stop')->middleware('throttle:giya-actions')->name('stops.remove');

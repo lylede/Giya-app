@@ -1,7 +1,7 @@
 /*
  * "Change stops" on a trip: add a church (as the next stop or at the end),
  * remove or swap a stop not yet visited, and move the stops still to come
- * up or down. Each change is saved at once; Done reloads the trip so the
+ * up or down. Each change is saved at once, updating in place so the
  * map, the candles and the current stop all follow the new route.
  *
  * Up and down buttons rather than dragging: they work the same with a
@@ -18,14 +18,14 @@
   if (!cfg || !modal || !openBtn) return;
 
   var doneBtn = document.getElementById('esDone');
-  var changed = false;
+
 
   /* On a phone the window fills the screen. The keyboard shrinks only the
      visible part of the page, so the window follows that part: Done and the
      search results stay above the keyboard instead of behind it. */
   var vv = window.visualViewport;
   function fit() {
-    if (modal.hidden || !vv || !cfg.can) return;   // the Premium alert is a small centred card: no resizing
+    if (modal.hidden || !vv) return;   // the Premium alert is a small centred card: no resizing
     modal.style.top = vv.offsetTop + 'px';
     modal.style.height = vv.height + 'px';
     modal.style.bottom = 'auto';
@@ -37,23 +37,24 @@
   var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
 
   function open() {
+    if (window.GiyaActive) stops = window.GiyaActive.getStops();
     modal.hidden = false;
     document.body.classList.add('has-plan-modal');
     fit();
     if (cfg.can) { render(); if (finePointer) setTimeout(function () { search.focus(); }, 50); }
   }
   function close() {
+    if (busy) return; // Keep Done open until the saved order reaches the page and pins.
     modal.hidden = true;
     modal.style.top = modal.style.height = modal.style.bottom = '';
     document.body.classList.remove('has-plan-modal');
-    if (changed) location.reload();
+    openBtn.focus();
   }
   openBtn.addEventListener('click', open);
   doneBtn.addEventListener('click', close);
   modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
 
-  if (!cfg.can) return;
 
   var T = cfg.text;
   var stops = cfg.stops.slice();
@@ -66,7 +67,17 @@
   var swapping = null;   // the stop being swapped, or null
   var busy = false;
   var box = modal.querySelector('.es-box');
+  /* The toolbar keeps its own space at the top; the list below it is what scrolls. */
+  var body = modal.querySelector('.es-body') || box;
   var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+  function setBusy(value) {
+    busy = value;
+    doneBtn.disabled = value;
+    modal.classList.toggle('is-busy', value);
+    modal.setAttribute('aria-busy', String(value));
+    modal.querySelectorAll('[data-mode]').forEach(function (button) { button.disabled = value; });
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -83,9 +94,8 @@
 
   function send(url, method, body) {
     if (busy) return Promise.resolve(false);
-    busy = true;
+    setBusy(true);
     showError('');
-    modal.classList.add('is-busy');
     return fetch(url, {
       method: method,
       credentials: 'same-origin',
@@ -95,10 +105,9 @@
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.ok && d.ok) {
           stops = d.stops;
-          changed = true;
-          if (d.finished) { close(); return true; }
-          render();
-          renderResults(lastItems);
+          if (window.GiyaActive) window.GiyaActive.updateStops(stops);
+          if (d.finished) { setBusy(false); close(); return true; }
+          if (cfg.can) { render(); renderResults(lastItems); }
           return true;
         }
         showError(d.message || T.fail);
@@ -108,10 +117,31 @@
       showError(T.fail);
       return false;
     }).finally(function () {
-      busy = false;
-      modal.classList.remove('is-busy');
+      setBusy(false);
     });
   }
+
+  var arrange = document.getElementById('apArrange');
+  if (arrange) arrange.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-mode]');
+    if (!btn || busy || todo().length < 2) return;
+    var mode = btn.dataset.mode;
+    setBusy(true); // Done waits for location and the saved order, too.
+    function apply(pos) {
+      var body = { mode: mode };
+      if (pos) { body.lat = pos.coords.latitude; body.lng = pos.coords.longitude; }
+      setBusy(false);
+      send(cfg.urls.arrange, 'POST', body).then(function (ok) {
+        if (ok) arrange.querySelectorAll('[data-mode]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+      });
+    }
+    if (!navigator.geolocation) { apply(null); return; }
+    navigator.geolocation.getCurrentPosition(apply, function () { apply(null); }, { timeout: 6000, maximumAge: 60000 });
+  });
+
+  if (!cfg.can) return; // Free accounts can arrange, but cannot add/remove/swap.
 
   function render() {
     var rows = todo();
@@ -185,7 +215,7 @@
     var rects = rows.map(function (r) { return r.getBoundingClientRect(); });
     var from = rows.indexOf(row);
     drag = { row: row, pointer: e.pointerId, rows: rows, rects: rects, from: from, to: from,
-             gap: Math.max(0, rects[1].top - rects[0].bottom), y0: e.clientY, s0: box.scrollTop };
+             gap: Math.max(0, rects[1].top - rects[0].bottom), y0: e.clientY, s0: body.scrollTop };
     grip.setPointerCapture(e.pointerId);
     rows.forEach(function (r) { r.style.transition = (r === row || still) ? 'none' : SLIDE; });
     row.classList.add('is-dragging');
@@ -196,7 +226,7 @@
     var d = drag;
     if (!d || e.pointerId !== d.pointer) return;
     e.preventDefault();
-    var dy = e.clientY - d.y0 + (box.scrollTop - d.s0);
+    var dy = e.clientY - d.y0 + (body.scrollTop - d.s0);
     d.row.style.transform = 'translateY(' + dy + 'px) scale(1.02)';
 
     var mid = d.rects[d.from].top + d.rects[d.from].height / 2 + dy;
@@ -213,9 +243,9 @@
       r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
     });
 
-    var area = box.getBoundingClientRect(), edge = 60;
-    if (e.clientY < area.top + edge) box.scrollTop -= 12;
-    else if (e.clientY > area.bottom - edge) box.scrollTop += 12;
+    var area = body.getBoundingClientRect(), edge = 60;
+    if (e.clientY < area.top + edge) body.scrollTop -= 12;
+    else if (e.clientY > area.bottom - edge) body.scrollTop += 12;
   });
 
   function finishDrag(e) {
@@ -265,7 +295,7 @@
     swapText.textContent = s ? T.swapFor.replace(':name', s.name) : '';
     render();
     renderResults(lastItems);
-    if (s) { box.scrollTop = 0; search.focus(); }
+    if (s) { body.scrollTop = 0; search.focus(); }
   }
   document.getElementById('esCancelSwap').addEventListener('click', function () { setSwap(null); });
 
@@ -276,14 +306,14 @@
   /* While typing, the list of stops steps aside so the results sit right
      under the search box, above a phone's keyboard. */
   function searching() { box.classList.toggle('is-searching', search.value.trim() !== ''); }
-  search.addEventListener('focus', function () { box.scrollTop = 0; });
+  search.addEventListener('focus', function () { body.scrollTop = 0; });
   search.addEventListener('input', function () {
     searching();
     clearTimeout(timer);
+    var mine = ++asked; // Invalidate even if the query is cleared.
     var q = search.value.trim();
     if (q.length < 2) { lastItems = []; results.innerHTML = ''; return; }
     timer = setTimeout(function () {
-      var mine = ++asked;
       fetch(cfg.urls.search + '?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (d) {
@@ -299,10 +329,12 @@
     if (!search.value.trim()) { results.innerHTML = ''; return; }
     var onTrip = {};
     stops.forEach(function (s) { onTrip[s.church] = true; });
-    var shown = (items || []).filter(function (c) { return !onTrip[c.id]; });
+    var shown = items || [];
     if (!shown.length) { results.innerHTML = '<li class="es-empty">' + esc(T.none) + '</li>'; return; }
     results.innerHTML = shown.map(function (c) {
-      var buttons = swapping
+      var buttons = onTrip[c.id]
+        ? '<span class="es-empty">' + esc(T.already) + '</span>'
+        : swapping
         ? '<button type="button" class="btn btn-primary btn-sm" data-pick="swap">' + esc(T.swapIn) + '</button>'
         : '<button type="button" class="btn btn-primary btn-sm" data-pick="next">' + esc(T.next) + '</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-pick="end">' + esc(T.end) + '</button>';

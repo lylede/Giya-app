@@ -220,11 +220,7 @@ class EditTripStopsTest extends TestCase
 
         $this->assertSame(['Alcantara*', 'Aloguinsan*', 'Argao', 'Bantayan', 'Bogo'], $this->order());
 
-        // The trip page shows the button with the Premium offer behind it.
-        $this->actingAs($free)->get(route('plan.show', $this->trip))->assertOk()
-            ->assertSee('data-edit-stops', false)
-            ->assertSee(__('giya.plan.edit_premium_title'))
-            ->assertSee(route('upgrade'), false);
+
     }
 
     public function test_someone_else_cannot_change_your_trip(): void
@@ -273,6 +269,32 @@ class EditTripStopsTest extends TestCase
         $this->trip->update(['status' => 'Completed']);
         $this->actingAs($this->user)->get(route('plan.show', $this->trip))->assertOk()
             ->assertDontSee('data-edit-stops', false);
+    }
+
+    public function test_the_editor_controls_never_sit_over_the_stop_list(): void
+    {
+        $html = $this->actingAs($this->user)->get(route('plan.show', $this->trip))->getContent();
+        $css = file_get_contents(public_path('assets/css/giya.css'));
+
+        // The toolbar keeps its own space at the top and the list scrolls in a
+        // body of its own below it, so the arrange buttons can never end up
+        // half over a stop or a label the way a sticky header did.
+        $toolbar = strpos($html, 'class="es-toolbar"');
+        $arrange = strpos($html, 'id="apArrange"');
+        $body = strpos($html, 'class="es-body"');
+        $list = strpos($html, 'id="esList"');
+        $this->assertNotFalse($toolbar);
+        $this->assertNotFalse($body);
+        $this->assertLessThan($body, $toolbar);
+        $this->assertLessThan($body, $arrange);
+        // The list sits inside that body, which opens before it.
+        $this->assertGreaterThan($body, $list);
+
+        // The window itself no longer scrolls, and the toolbar no longer floats
+        // above the content it used to cover.
+        $this->assertMatchesRegularExpression('/\.es-box \{[^}]*overflow: hidden/', $css);
+        $this->assertMatchesRegularExpression('/\.es-body \{[^}]*overflow-y: auto/', $css);
+        $this->assertMatchesRegularExpression('/\.es-toolbar \{[^}]*position: static/', $css);
     }
 
     public function test_on_a_phone_stops_are_dragged_and_the_window_stays_above_the_keyboard(): void

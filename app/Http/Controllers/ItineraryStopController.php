@@ -137,6 +137,102 @@ class ItineraryStopController extends Controller
     }
 
     /**
+     * Puts the stops still to come in travel order from where the devotee is
+     * (or the last visited stop): "nearest" hops to the closest stop each
+     * time; "farthest" goes to the farthest stop first, then hops back by
+     * nearest. Open to every account: it changes the order, not the stops.
+     */
+    public function arrange(Request $request, Itinerary $itinerary): JsonResponse
+    {
+        Gate::authorize('update', $itinerary);
+        if ($itinerary->status === 'Completed') {
+            return $this->no(__('giya.plan.edit_finished'));
+        }
+
+        $data = $request->validate([
+            'mode' => ['required', 'in:nearest,farthest'],
+            'lat'  => ['nullable', 'numeric', 'between:-90,90'],
+            'lng'  => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        return $this->change($itinerary, function ($stops) use ($data) {
+            $stops->load('church');
+            $coords = fn ($s) => ($s->church && $s->church->latitude && $s->church->longitude)
+                ? [(float) $s->church->latitude, (float) $s->church->longitude] : null;
+
+            $todo = $stops->where('is_visited', false)->values();
+            $placed = $todo->filter(fn ($s) => $coords($s) !== null)->values();
+            $unplaced = $todo->filter(fn ($s) => $coords($s) === null)->pluck('id');
+
+            $origin = (isset($data['lat'], $data['lng'])) ? [(float) $data['lat'], (float) $data['lng']] : null;
+            if (! $origin) {
+                $last = $stops->where('is_visited', true)->last();
+                $origin = $last ? $coords($last) : null;
+            }
+            if (! $origin && $placed->isNotEmpty()) {
+                $origin = $coords($placed->first());
+            }
+
+            $order = self::travelOrder(
+                $placed->mapWithKeys(fn ($s) => [$s->id => $coords($s)])->all(),
+                $origin,
+                $data['mode'],
+            );
+
+            return collect($order)->concat($unplaced)->values();
+        });
+    }
+
+    /**
+     * @param  array<int, array{0: float, 1: float}>  $points  stop id => [lat, lng]
+     * @return array<int, int> stop ids in travel order
+     */
+    public static function travelOrder(array $points, ?array $origin, string $mode): array
+    {
+        if (! $points) {
+            return [];
+        }
+        $origin ??= reset($points);
+        $order = [];
+
+        if ($mode === 'farthest') {
+            $far = null;
+            $best = -1;
+            foreach ($points as $id => $p) {
+                $d = self::km($origin, $p);
+                if ($d > $best) { $best = $d; $far = $id; }
+            }
+            $order[] = $far;
+            $origin = $points[$far];
+            unset($points[$far]);
+        }
+
+        while ($points) {
+            $near = null;
+            $best = INF;
+            foreach ($points as $id => $p) {
+                $d = self::km($origin, $p);
+                if ($d < $best) { $best = $d; $near = $id; }
+            }
+            $order[] = $near;
+            $origin = $points[$near];
+            unset($points[$near]);
+        }
+
+        return $order;
+    }
+
+    private static function km(array $a, array $b): float
+    {
+        $r = 6371;
+        $dLat = deg2rad($b[0] - $a[0]);
+        $dLng = deg2rad($b[1] - $a[1]);
+        $h = sin($dLat / 2) ** 2 + cos(deg2rad($a[0])) * cos(deg2rad($b[0])) * sin($dLng / 2) ** 2;
+
+        return 2 * $r * asin(min(1, sqrt($h)));
+    }
+
+    /**
      * Owner only, Premium only, and a finished trip stays as it was. A
      * visited stop cannot be removed or swapped.
      */
@@ -218,6 +314,10 @@ class ItineraryStopController extends Controller
                 'name'     => $s->church_name,
                 'location' => $s->church?->location ?? 'Cebu',
                 'visited'  => (bool) $s->is_visited,
+                'order'    => (int) $s->stop_order,
+                'lat'      => $s->church?->latitude !== null ? (float) $s->church->latitude : null,
+                'lng'      => $s->church?->longitude !== null ? (float) $s->church->longitude : null,
+                'image'    => $s->church?->imagePath(),
             ])->values(),
         ]);
     }

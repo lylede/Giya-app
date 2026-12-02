@@ -15,10 +15,15 @@
     $editStops = $stops->map(fn ($s) => [
         'id' => $s->id, 'church' => $s->church_id, 'name' => $s->church_name,
         'location' => $s->church?->location ?? 'Cebu', 'visited' => (bool) $s->is_visited,
+        'order' => (int) $s->stop_order,
+        'lat' => $s->church && $s->church->latitude !== null ? (float) $s->church->latitude : null,
+        'lng' => $s->church && $s->church->longitude !== null ? (float) $s->church->longitude : null,
+        'image' => $s->church?->imagePath(),
     ])->values();
     $editUrls = [
         'add'    => route('plan.stops.add', $itinerary),
         'order'  => route('plan.stops.reorder', $itinerary),
+        'arrange' => route('plan.stops.arrange', $itinerary),
         'stop'   => route('plan.stops.remove', [$itinerary, 0]),
         'search' => route('search.churches'),
     ];
@@ -138,11 +143,10 @@
                 <i class="bi bi-check-lg"></i> {{ __('giya.plan.mark_visited') }}
             </button>
             @if ($itinerary->status !== 'Completed')
-                {{-- Add, remove, swap or reorder the stops still to come (Premium). --}}
-                <button type="button" class="btn btn-ghost btn-w-full es-open" id="editStopsBtn" data-edit-stops
-                        aria-label="{{ __('giya.plan.edit_trip') }}" title="{{ __('giya.plan.edit_trip') }}">
-                    <i class="bi bi-pencil-square" aria-hidden="true"></i> <span class="es-open-label">{{ __('giya.plan.edit_trip') }}</span>
-                    @unless ($canEditStops)<i class="bi bi-lock-fill es-lock" aria-hidden="true"></i>@endunless
+                {{-- Add, remove, swap or reorder the stops still to come. Shown to Premium only. --}}
+                <button type="button" class="btn btn-ghost btn-w-full es-open" id="editStopsBtn" @if ($canEditStops) data-edit-stops @endif
+                        aria-label="{{ __($canEditStops ? 'giya.plan.edit_trip' : 'giya.plan.arrange_label') }}" title="{{ __($canEditStops ? 'giya.plan.edit_trip' : 'giya.plan.arrange_label') }}">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i> <span class="es-open-label">{{ __($canEditStops ? 'giya.plan.edit_trip' : 'giya.plan.arrange_label') }}</span>
                 </button>
             @endif
             <form class="ap-end" method="POST" action="{{ route('plan.destroy', $itinerary) }}"
@@ -286,17 +290,29 @@
 {{-- Change the stops of this trip: add, remove, swap, reorder. Premium only;
      free accounts get the Upgrade offer instead. Visited stops never change. --}}
 @if ($itinerary->status !== 'Completed')
-<div class="plan-modal{{ $canEditStops ? '' : ' is-alert' }}" id="editStopsModal" hidden role="dialog" aria-modal="true" aria-labelledby="editStopsTitle">
-    <div class="plan-modal-box es-box{{ $canEditStops ? '' : ' es-alert' }}">
+<div class="plan-modal" id="editStopsModal" hidden role="dialog" aria-modal="true" aria-labelledby="editStopsTitle">
+    <div class="plan-modal-box es-box">
+        <div class="es-toolbar">
+        <div class="es-head">
+            <h2 class="plan-modal-title" id="editStopsTitle">{{ __($canEditStops ? 'giya.plan.edit_title' : 'giya.plan.arrange_label') }}</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="esDone">{{ __('giya.plan.edit_done') }}</button>
+        </div>
+        <p class="rate-error es-error" id="esError" role="alert" hidden></p>
+        <div class="ap-arrange" id="apArrange" role="group" aria-label="{{ __('giya.plan.arrange_label') }}">
+            <button type="button" class="btn btn-ghost ap-arrange-btn" data-mode="nearest" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4M15 5h5m-5 6h3m-3 6h1"/></svg>
+                <span>{{ __('giya.plan.arrange_nearest') }}</span>
+            </button>
+            <button type="button" class="btn btn-ghost ap-arrange-btn" data-mode="farthest" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4m3-3h5m-5 6h3m-3 6h1"/></svg>
+                <span>{{ __('giya.plan.arrange_farthest') }}</span>
+            </button>
+        </div>
+        </div>
+        {{-- The list scrolls in its own space below the toolbar, so a stop or a
+             label never ends up half hidden behind the title or the arrange buttons. --}}
+        <div class="es-body">
         @if ($canEditStops)
-            {{-- Title and Done stay at the top, above a phone's keyboard. --}}
-            <div class="es-head">
-                <h2 class="plan-modal-title" id="editStopsTitle">{{ __('giya.plan.edit_title') }}</h2>
-                <button type="button" class="btn btn-primary btn-sm" id="esDone">{{ __('giya.plan.edit_done') }}</button>
-            </div>
-            <p class="plan-modal-sub es-sub">{{ __('giya.plan.edit_sub') }}</p>
-            <p class="rate-error es-error" id="esError" role="alert" hidden></p>
-
             {{-- Search first: its results appear right under it, not below the
                  list where the keyboard would cover them. --}}
             <div class="es-add">
@@ -317,15 +333,8 @@
                 <p class="es-label">{{ __('giya.plan.edit_to_come') }}</p>
                 <ol class="es-list" id="esList"></ol>
             </div>
-        @else
-            <span class="es-alert-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
-            <h2 class="plan-modal-title" id="editStopsTitle">{{ __('giya.plan.edit_premium_title') }}</h2>
-            <p class="plan-modal-sub">{{ __('giya.plan.edit_premium_body') }}</p>
-            <div class="plan-modal-actions">
-                <button type="button" class="btn btn-ghost" id="esDone">{{ __('giya.plan.edit_not_now') }}</button>
-                <a class="btn btn-primary" href="{{ route('upgrade') }}">{{ __('giya.plan.edit_upgrade') }}</a>
-            </div>
         @endif
+        </div>
     </div>
 </div>
 @endif
@@ -361,6 +370,7 @@
             swapIn: @json(__('giya.plan.edit_swap_in')), swapFor: @json(__('giya.plan.edit_swap_for', ['name' => ':name'])),
             none: @json(__('giya.plan.edit_none')), allVisited: @json(__('giya.plan.edit_all_visited')),
             fail: @json(__('giya.plan.edit_fail')),
+            already: @json(__('giya.plan.edit_already')),
         },
     };
 </script>
@@ -376,9 +386,9 @@
  * so it shows real streets and the route follows roads when a routing key is
  * configured.
  */
-const GiyaActive = (function () {
+const GiyaActive = window.GiyaActive = (function () {
     const points = {!! $points->toJson(JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
-    const stops  = {!! $stops->map(fn ($s) => ['id' => $s->id, 'name' => $s->church_name, 'order' => $s->stop_order, 'visited' => (bool) $s->is_visited, 'location' => $s->church?->location ?? 'Cebu'])->values()->toJson(JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
+    const stops = {!! $editStops->toJson(JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
 
     const csrf    = document.querySelector('meta[name="csrf-token"]').content;
     const markUrl = @js(route('plan.stop.visited'));
@@ -830,7 +840,12 @@ const GiyaActive = (function () {
         const next  = cur ? stops[stops.indexOf(cur) + 1] : null;
 
         document.getElementById('visitedCount').textContent  = done;
+        window.GiyaCandles.grow(document.getElementById('candleRow'), total);
         window.GiyaCandles.set(document.getElementById('candleRow'), done);
+        const countParts = @json(__('giya.plan.stops_visited', ['done' => ':done', 'total' => ':total'])).replace(':total', total).split(':done');
+        const countNumber = document.createElement('span');
+        countNumber.id = 'visitedCount'; countNumber.textContent = done;
+        document.querySelector('.ap-count').replaceChildren(countParts[0], countNumber, countParts[1] || '');
         document.getElementById('progressLabel').textContent =
             @json(__('giya.plan.percent_done', ['pct' => ':pct'])).replace(':pct', pct);
 
@@ -1064,6 +1079,19 @@ const GiyaActive = (function () {
     render();
 
     return {
+        getStops: function () { return stops.map(s => ({ ...s, visited: visited.has(s.id) })); },
+        updateStops: function (updated) {
+            stops.splice(0, stops.length, ...updated);
+            visited.clear();
+            stops.forEach(s => { if (s.visited) visited.add(s.id); });
+            points.splice(0, points.length, ...updated.filter(s => s.lat != null && s.lng != null));
+            liveMap.replaceStops(points);
+            distFromHere = false;
+            if (distEl) distEl.hidden = true;
+            if (summaryEl) summaryEl.textContent = '';
+            render();
+            if (!current()) openRate();
+        },
         mark: mark,
         unmark: unmark,
         markCurrent: function () {

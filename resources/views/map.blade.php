@@ -741,6 +741,11 @@ onLocated: function (me) {
 
     function filtered() {
         const normalizedCategory = normalizeCategory(category);
+        // A town search shows all of its churches, regardless of the selected chip.
+        const townQuery = query.trim().toLowerCase();
+        if (townQuery && churches.some(c => (c.town || '').trim().toLowerCase() === townQuery)) {
+            return churches.filter(c => matchesQuery(c)).sort((a, b) => a.name.localeCompare(b.name));
+        }
 
         /* Opened from a church's page: only that church's town, the church
            first, so the map shows where it is among its neighbours. */

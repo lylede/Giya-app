@@ -1099,6 +1099,8 @@ window.GiyaLeaflet = (function () {
                 var state = stateOf(s, currentId);
 
                 if (pins[s.id]) {
+                    pins[s.id].setLatLng([s.lat, s.lng]);
+                    pins[s.id].setZIndexOffset(state === 'current' ? 800 : 0);
                     pins[s.id].setIcon(numberedIcon(s, state));
                     return;
                 }
@@ -1219,7 +1221,7 @@ window.GiyaLeaflet = (function () {
             var corners = [];
 
             if (!all.length) {
-                if (stops.length === 1) map.setView([stops[0].lat, stops[0].lng], 15);
+                if (fit && stops.length === 1) map.setView([stops[0].lat, stops[0].lng], 15);
                 return;
             }
 
@@ -1618,6 +1620,16 @@ window.GiyaLeaflet = (function () {
             untrack: untrack,
             refreshPopup: refreshPopup,
             frameAll: function () { turnOff(); route(true); },
+            replaceStops: function (updated) {
+                stops = updated.filter(function (s) { return s.lat != null && s.lng != null; });
+                Object.keys(pins).forEach(function (id) {
+                    if (!stops.some(function (s) { return String(s.id) === id; })) {
+                        map.removeLayer(pins[id]); delete pins[id];
+                    }
+                });
+                liveFrom = null;
+                liveGeometry = null;
+            },
             refresh: function (visitedIds, currentId) {
                 stops.forEach(function (s) {
                     s.visited = visitedIds.indexOf(s.id) !== -1;

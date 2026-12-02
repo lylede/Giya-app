@@ -129,6 +129,8 @@ class Church extends Model
         return $query->where(fn (Builder $q) => $q
             ->whereRaw('LOWER(name) LIKE ?', [$term])
             ->orWhereRaw("LOWER(COALESCE(location, '')) LIKE ?", [$term])
+            ->orWhereRaw("LOWER(COALESCE(municipality, '')) LIKE ?", [$term])
+            ->orWhereRaw("LOWER(COALESCE(address, '')) LIKE ?", [$term])
             ->orWhereHas('churchCategory', fn ($c) => $c->whereRaw('LOWER(name) LIKE ?', [$term])));
     }
 

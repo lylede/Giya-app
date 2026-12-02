@@ -23,6 +23,7 @@
 
 /* ── Design Tokens ──────────────────────────────────────────── */
 :root {
+  --route-control-foreground: oklch(1 0 0);
   --primary:       #8E3B2F;
   --primary-dark:  #6B2D22;
   --primary-light: #C0705A;
@@ -6857,13 +6858,19 @@ body.has-plan-modal { overflow: hidden; }
 /* ══ Change stops on a trip (giya-edit-stops.js) ══ */
 .es-open { margin-top: 8px; }
 .es-lock { font-size: .8em; opacity: .75; margin-left: 4px; }
-.es-box { width: min(540px, 100%); }
-.es-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  position: sticky; top: 0; z-index: 3; background: var(--surface, #fff);
-  margin: -20px -18px 0; padding: 16px 18px 6px;
+/* The window is a column: the toolbar keeps its own space at the top and the
+   list scrolls beneath it, so nothing ever slides behind the title or the
+   arrange buttons. */
+.es-box { width: min(540px, 100%); display: flex; flex-direction: column; overflow: hidden; }
+.es-toolbar {
+  flex: 0 0 auto; position: static; z-index: 3; background: var(--surface, #fff);
+  margin: -20px -18px 0; padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border-light, #eee);
 }
+.es-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.es-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .es-head .plan-modal-title { margin: 0; }
+.es-head #esDone { flex: 0 0 auto; min-height: 44px; }
 .es-sub { margin-bottom: 8px; }
 .es-error { margin: 0 0 8px; }
 .es-label { font-size: .75rem; font-weight: 700; color: var(--text-muted); margin: 6px 0 6px; }
@@ -6925,7 +6932,7 @@ html[data-theme="dark"] .es-swapping { background: #3A2E22; }
     width: 100%; height: 100%; max-height: none; border-radius: 0;
     padding: 0 14px calc(16px + env(safe-area-inset-bottom));
   }
-  .es-head { top: 0; margin: 0 -14px; padding: max(12px, env(safe-area-inset-top)) 14px 8px; border-bottom: 1px solid var(--border-light, #eee); }
+  .es-toolbar { margin: 0 -14px; padding: max(12px, env(safe-area-inset-top)) 14px 12px; border-bottom: 1px solid var(--border-light, #eee); }
   .es-sub { margin-top: 8px; }
   .es-row { padding: 6px 8px 6px 6px; gap: 6px; }
   .es-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -8736,3 +8743,17 @@ html.has-tour .giya-fab .fab-say { opacity: 0 !important; }
 .dm-side-actions .dm-hint { margin: 0; }
 .dm-icon-btn { width: 34px; padding-left: 0 !important; padding-right: 0 !important; justify-content: center; flex: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) { .dm-photo-veil { transition: none; } }
+
+/* Arrange controls live in the editor, leaving the current-stop panel clear.
+   Compact on purpose: the row must stay a single line under the title. */
+.ap-arrange { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.ap-arrange-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 38px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: .75rem; line-height: 1.2; white-space: normal; color: var(--primary); background: var(--bg-input); }
+.ap-arrange-btn svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ap-arrange-btn:hover, .ap-arrange-btn[aria-pressed="true"] { background: var(--primary); color: var(--route-control-foreground); }
+.ap-arrange-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ap-arrange-btn:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 768px) {
+  .es-box .es-row, .es-box .es-result { border-radius: 8px; }
+  .es-box .es-name { flex-basis: 0; }
+  .es-box .es-pick { margin-left: 0; }
+}
