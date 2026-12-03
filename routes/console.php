@@ -9,3 +9,6 @@ Artisan::command('inspire', function () {
 
 // Trip reminders: the container is always running (docker/start.sh runs schedule:work).
 \Illuminate\Support\Facades\Schedule::command('giya:trip-reminders')->everyFiveMinutes()->withoutOverlapping();
+
+// Fiestas and other dated events, pushed to every devotee with notifications on.
+\Illuminate\Support\Facades\Schedule::command('giya:event-reminders')->everyFiveMinutes()->withoutOverlapping();

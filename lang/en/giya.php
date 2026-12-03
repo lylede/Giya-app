@@ -268,6 +268,14 @@ return [
         'day_body'        => 'Your pilgrimage is today. Tap Start Pilgrimage when you are ready.',
     ],
 
+    /* Push for upcoming fiestas and events (App\Support\EventPushReminders). */
+    'event_reminder' => [
+        'eve_title' => 'Tomorrow: :event',
+        'eve_body'  => ':place - tomorrow, :date:time',
+        'day_title' => 'Today: :event',
+        'day_body'  => ':place - today:time',
+    ],
+
     'hub' => [
         'saved' => 'Saved Itineraries',
         'saved_count' => ':count trips',

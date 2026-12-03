@@ -258,6 +258,14 @@ return [
         'day_body'        => 'Karon ang imong peregrinasyon. I-tap ang Start Pilgrimage kung andam na ka.',
     ],
 
+    /* Push alang sa umaabot nga pista ug kalihokan (App\Support\EventPushReminders). */
+    'event_reminder' => [
+        'eve_title' => 'Ugma: :event',
+        'eve_body'  => ':place - ugma, :date:time',
+        'day_title' => 'Karon: :event',
+        'day_body'  => ':place - karon:time',
+    ],
+
     'hub' => [
         'saved' => 'Mga Natipigan nga Itinerary',
         'saved_count' => ':count ka panaw',

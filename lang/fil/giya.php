@@ -258,6 +258,14 @@ return [
         'day_body'        => 'Ngayon ang peregrinasyon mo. I-tap ang Start Pilgrimage kapag handa ka na.',
     ],
 
+    /* Push para sa paparating na pista at gawain (App\Support\EventPushReminders). */
+    'event_reminder' => [
+        'eve_title' => 'Bukas: :event',
+        'eve_body'  => ':place - bukas, :date:time',
+        'day_title' => 'Ngayon: :event',
+        'day_body'  => ':place - ngayon:time',
+    ],
+
     'hub' => [
         'saved' => 'Mga Naka-save na Itinerary',
         'saved_count' => ':count biyahe',
