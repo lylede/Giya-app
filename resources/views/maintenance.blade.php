@@ -14,7 +14,7 @@
         @font-face { font-family: 'Inter'; src: url('/assets/fonts/inter-700.woff') format('woff'); font-weight: 700; font-display: swap; }
         body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: #EFE8DF; color: #241C18; }
         .wrap { max-width: 460px; margin: 0 auto; padding: 64px 20px 40px; text-align: center; }
-        img { width: 72px; height: 72px; }
+        img { display: block; width: 72px; height: 72px; margin: 0 auto; }
         h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.7rem; margin: 18px 0 10px; }
         p { color: #7A6355; line-height: 1.6; margin: 0 0 16px; overflow-wrap: anywhere; }
         .back { display: inline-block; padding: 8px 14px; border-radius: 999px; background: #FBEFD6; color: #5A3B12; font-weight: 700; font-size: .9rem; }
