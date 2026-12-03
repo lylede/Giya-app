@@ -153,6 +153,25 @@
     .chat-page.is-chatting .chat-bar .btn { padding: 6px 10px; font-size: .8125rem; }
     .chat-page.is-chatting .chat-bar-guide { flex-shrink: 0; }
 
+    /* Phones: "Giya AI Assistant" and its status line sit beside the robot, the
+       back arrow and the history button, so they get a little smaller and may
+       wrap onto a second line instead of being clipped. */
+    @media (max-width: 480px) {
+        .chat-page .chat-bar { gap: 6px; padding-left: 8px; padding-right: 10px; }
+        .chat-page .chat-bar .chat-bar-guide.guide { margin-right: 4px; }
+        .chat-page .chat-bar-title strong,
+        .chat-page.is-chatting .chat-bar-h1 {
+            font-size: .875rem; line-height: 1.2;
+            white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+        }
+        .chat-page .chat-bar-title > span,
+        .chat-page.is-chatting .chat-bar-title > span {
+            font-size: .6875rem; line-height: 1.25; margin-top: 2px;
+            white-space: normal; overflow: visible; text-overflow: clip;
+        }
+        .chat-page .chat-bar .chat-dot { flex-shrink: 0; }
+    }
+
     /* Like Messenger: no avatar beside your own messages, so they get the width. */
     .chat-page.is-chatting .chat-row.is-user .chat-user-icon { display: none; }
 
