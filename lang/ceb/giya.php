@@ -507,6 +507,8 @@ return [
         'delete_warn' => 'Permanente nga mapapas ang imong GIYA account.',
         'delete_what' => 'Mapapas ang imong profile, itinerary, pagbisita, review, chat sa Giya AI, notification ug rekord sa bayad.',
         'delete_premium' => 'Mohunong dayon ang imong Premium ug dili ma-refund.',
+        'delete_premium_until' => 'Mohunong dayon ang imong Premium (hangtod :date) ug dili ma-refund. Kinahanglan ka mobayad pag-usab aron mabawi kini.',
+        'delete_free_kept' => 'Ang libre nga itinerary nga nagamit na nimo magpabilin nga ihap kung mo-sign up ka pag-usab gamit kini nga email.',
         'delete_final' => 'Dili na kini mabawi.',
         'delete_confirm_pw' => 'I-type ang imong password aron makumpirma',
         'delete_btn' => 'Papasa hangtod sa hangtod',

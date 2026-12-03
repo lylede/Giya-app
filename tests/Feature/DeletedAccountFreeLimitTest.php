@@ -62,4 +62,12 @@ class DeletedAccountFreeLimitTest extends TestCase
 
         $this->assertSame(3, DeletedAccountUsage::usedBy('x@example.com'));
     }
+
+    public function test_the_delete_dialog_tells_a_free_user_the_used_itineraries_stay_counted(): void
+    {
+        $u = $this->signUp('warn@example.com');
+
+        $this->actingAs($u)->get(route('profile', ['tab' => 'preferences']))->assertOk()
+            ->assertSee(__('giya.profile.delete_free_kept'));
+    }
 }

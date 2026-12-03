@@ -694,7 +694,11 @@
             <ul style="font-size: 0.8125rem;color:var(--text-muted);margin:0 0 14px;padding-left:18px">
                 <li>{{ __('giya.profile.delete_what') }}</li>
                 @if ($user->is_premium)
-                    <li>{{ __('giya.profile.delete_premium') }}</li>
+                    <li style="color:#D4183D;font-weight:600">{{ $premiumUntil
+                        ? __('giya.profile.delete_premium_until', ['date' => $premiumUntil->format('M j, Y')])
+                        : __('giya.profile.delete_premium') }}</li>
+                @else
+                    <li>{{ __('giya.profile.delete_free_kept') }}</li>
                 @endif
                 <li>{{ __('giya.profile.delete_final') }}</li>
             </ul>

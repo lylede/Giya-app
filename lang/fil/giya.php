@@ -507,6 +507,8 @@ return [
         'delete_warn' => 'Permanenteng mabubura ang iyong GIYA account.',
         'delete_what' => 'Mabubura ang iyong profile, itinerary, pagbisita, review, chat sa Giya AI, notification at rekord ng bayad.',
         'delete_premium' => 'Agad na matatapos ang iyong Premium at hindi ito ire-refund.',
+        'delete_premium_until' => 'Agad na matatapos ang iyong Premium (hanggang :date) at hindi ito ire-refund. Kailangan mong magbayad muli para maibalik ito.',
+        'delete_free_kept' => 'Mananatiling bilang ang mga libreng itinerary na nagamit mo kapag nag-sign up ka ulit gamit ang email na ito.',
         'delete_final' => 'Hindi na ito maibabalik.',
         'delete_confirm_pw' => 'I-type ang iyong password para kumpirmahin',
         'delete_btn' => 'Burahin nang tuluyan',
