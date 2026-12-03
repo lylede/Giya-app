@@ -28,9 +28,10 @@ class SystemController extends Controller
             'since'   => ($since = SiteSetting::read('maintenance_since')) ? Carbon::parse($since) : null,
             'by'      => SiteSetting::read('maintenance_by'),
             'ready'   => Schema::hasTable('site_settings'),
-            // Past runs, newest first; the one in progress is shown above, not here.
+            // Newest first. The run in progress is at the top (marked "On now"), so
+            // the message goes into the history as soon as maintenance is turned on.
             'history' => Schema::hasTable('maintenance_history')
-                ? MaintenanceLog::whereNotNull('ended_at')->orderByDesc('started_at')->limit(20)->get()
+                ? MaintenanceLog::orderByDesc('started_at')->limit(20)->get()
                 : collect(),
         ]);
     }
