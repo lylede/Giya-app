@@ -260,7 +260,7 @@ class ItineraryController extends Controller
            the devotee's, so Visit History is where they can rate them now.
            Someone else's deleted trip stays a plain 404. */
         if ($itinerary->trashed()) {
-            abort_unless($itinerary->user_id === Auth::id(), 404);
+            abort_unless((int) $itinerary->user_id === (int) Auth::id(), 404);
 
             return redirect()->route('profile', ['tab' => 'visits'])
                 ->with('info', __('giya.plan.trip_deleted_rate'));
@@ -512,6 +512,14 @@ class ItineraryController extends Controller
 
     public function destroy(Itinerary $itinerary): RedirectResponse
     {
+        // Deleted already (a second tap, or Back then delete again): just go
+        // to My Itineraries instead of a 404.
+        if ($itinerary->trashed()) {
+            abort_unless((int) $itinerary->user_id === (int) Auth::id(), 404);
+
+            return redirect()->route('plan.index')->with('success', 'Itinerary deleted.');
+        }
+
         Gate::authorize('delete', $itinerary);
 
         // A soft delete, so the stops stay with it. Removing them would gut
