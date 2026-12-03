@@ -92,14 +92,19 @@
 
 <div class="card card-body sys-history">
     <div class="card-title">Maintenance history</div>
-    <p class="dm-hint">Past maintenance, newest first, with the message pilgrims saw.</p>
+    <p class="dm-hint">Every time maintenance is turned on, newest first, with the message pilgrims saw.</p>
 
     @forelse ($history as $run)
         <article class="sys-run">
             <div class="sys-run-when">
                 <i class="bi bi-clock-history"></i>
-                {{ $run->started_at->format('M j, Y g:i A') }} to {{ $run->ended_at->format('M j, Y g:i A') }}
-                <span class="sys-run-len">({{ $run->started_at->diffForHumans($run->ended_at, ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE]) }})</span>
+                @if ($run->ended_at)
+                    {{ $run->started_at->format('M j, Y g:i A') }} to {{ $run->ended_at->format('M j, Y g:i A') }}
+                    <span class="sys-run-len">({{ $run->started_at->diffForHumans($run->ended_at, ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE]) }})</span>
+                @else
+                    {{ $run->started_at->format('M j, Y g:i A') }}
+                    <span class="badge badge-suspended">On now</span>
+                @endif
             </div>
             <div class="sys-run-by">
                 Turned on by {{ $run->started_by ?? 'an admin' }}@if ($run->ended_by), turned off by {{ $run->ended_by }}@endif

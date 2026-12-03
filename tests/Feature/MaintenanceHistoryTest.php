@@ -48,12 +48,12 @@ class MaintenanceHistoryTest extends TestCase
             ->assertSee('Turned on by Lyle');
     }
 
-    public function test_a_run_still_going_is_not_in_the_past_list(): void
+    public function test_turning_it_on_puts_the_message_in_the_history_straight_away(): void
     {
-        MaintenanceLog::create(['started_at' => now(), 'started_by' => 'Lyle', 'message' => 'Right now only']);
+        $this->actingAs($this->admin())->patch(route('admin.system.maintenance'), ['state' => 'on', 'message' => 'Right now only']);
 
         $this->actingAs($this->admin())->get(route('admin.system'))->assertOk()
-            ->assertSee('No past maintenance yet.')
-            ->assertDontSee('Right now only');
+            ->assertSee('On now')
+            ->assertSee('Right now only');
     }
 }
