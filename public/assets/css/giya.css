@@ -5072,7 +5072,12 @@ html[data-theme="dark"] .church-card-name a:hover { color: var(--gold); }
 html[data-theme="dark"] .arrive-toast { background: var(--surface); }
 
 /* ── Admin destination map: fullscreen ───────────────────────── */
-.dm-map-shell { position: relative; flex: 1 1 420px; min-width: 0; }
+/* isolation: Leaflet's panes, markers and the custom map buttons use z-index up
+   to 1000, which on their own would paint over the sticky admin top bar
+   (z-index 100) while scrolling. Giving the map its own stacking context keeps
+   all of that inside the map. The fullscreen rule below still sits above the page. */
+.dm-map-shell { position: relative; flex: 1 1 420px; min-width: 0; isolation: isolate; }
+.leaflet-container, .dm-side { isolation: isolate; }
 .dm-map-shell .dm-map-canvas { width: 100%; }
 
 .dm-map-shell.is-fullscreen {
