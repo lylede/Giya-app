@@ -7397,6 +7397,14 @@ html[data-theme="dark"] .btn-danger:hover, html[data-theme="dark"] .icon-btn.is-
 /* ── Admin: System maintenance ──────────────────────────────── */
 .sys-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .sys-grid { grid-template-columns: minmax(0, 1fr); } }
+.sys-history { margin-top: 16px; }
+.sys-run { padding: 12px 0; border-top: 1px solid var(--border-light); }
+.sys-run:first-of-type { margin-top: 8px; }
+.sys-run-when { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: .875rem; color: var(--text); }
+.sys-run-len { font-weight: 400; color: var(--text-muted); }
+.sys-run-by { font-size: .8125rem; color: var(--text-muted); margin-top: 2px; }
+.sys-run-msg { margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-md, 10px); background: var(--bg-secondary); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.sys-run-empty { margin: 10px 0 0; font-size: .875rem; color: var(--text-muted); }
 .sys-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .sys-since { display: flex; align-items: center; gap: 6px; font-size: .8125rem; color: var(--text-muted); margin: 0 0 14px; }
 .sys-date { max-width: 260px; }
