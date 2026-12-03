@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MaintenanceLog;
 use App\Models\SiteSetting;
 use App\Support\Maintenance;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,10 @@ class SystemController extends Controller
             'since'   => ($since = SiteSetting::read('maintenance_since')) ? Carbon::parse($since) : null,
             'by'      => SiteSetting::read('maintenance_by'),
             'ready'   => Schema::hasTable('site_settings'),
+            // Past runs, newest first; the one in progress is shown above, not here.
+            'history' => Schema::hasTable('maintenance_history')
+                ? MaintenanceLog::whereNotNull('ended_at')->orderByDesc('started_at')->limit(20)->get()
+                : collect(),
         ]);
     }
 
@@ -70,10 +75,42 @@ class SystemController extends Controller
 
         SiteSetting::write($values);
 
+        $this->logHistory($data['state'], $turningOn, $values, $request->user()->name);
+
         return back()->with('success', match (true) {
             $turningOn              => 'Maintenance mode is on. Devotees now see the closed page.',
             $data['state'] === 'on' => 'Maintenance message updated.',
             default                 => 'Maintenance mode is off. GIYA is open again.',
         });
+    }
+
+    /** Keep a record of each run: opened when turned on, updated while on, closed when turned off. */
+    private function logHistory(string $state, bool $turningOn, array $values, string $by): void
+    {
+        if (! Schema::hasTable('maintenance_history')) {
+            return;
+        }
+
+        $message = $values['maintenance_message'];
+        $backBy = $values['maintenance_back_by'];
+
+        if ($turningOn) {
+            MaintenanceLog::whereNull('ended_at')->update(['ended_at' => now()]);   // a stray open run
+            MaintenanceLog::create(['started_at' => now(), 'started_by' => $by, 'message' => $message, 'back_by' => $backBy]);
+
+            return;
+        }
+
+        $open = MaintenanceLog::open();
+
+        if (! $open) {
+            return;
+        }
+
+        if ($state === 'on') {
+            $open->update(['message' => $message, 'back_by' => $backBy]);
+        } else {
+            $open->update(['ended_at' => now(), 'ended_by' => $by]);
+        }
     }
 }

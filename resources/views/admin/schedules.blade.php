@@ -429,7 +429,7 @@
                                 <option value="{{ $language }}">{{ $language }}</option>
                             @endforeach
                         </select>
-                        <p class="dm-hint">Shown as a colour on the church page. Leave "Not set" unless the parish confirms it.</p>
+                        <p class="dm-hint">Shown beside the time on the church page. Leave "Not set" unless the parish confirms it.</p>
                     </div>
                 </div>
 

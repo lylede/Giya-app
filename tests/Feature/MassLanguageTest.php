@@ -68,7 +68,7 @@ class MassLanguageTest extends TestCase
         $this->assertSame(['Monday to Tuesday', 'Wednesday'], array_keys($church->fresh()->massTimetableWithLanguage()));
     }
 
-    public function test_the_church_page_colours_each_time_and_shows_a_key(): void
+    public function test_the_church_page_writes_the_language_after_the_time_with_no_colour_or_key(): void
     {
         $church = $this->church();
         $this->mass($church, '06:00', 'Cebuano');
@@ -76,20 +76,12 @@ class MassLanguageTest extends TestCase
         $this->mass($church, '17:00', null);
 
         $this->actingAs($this->admin())->get(route('churches.show', $church))->assertOk()
-            ->assertSee('church-schedule-time is-cebuano', false)
-            ->assertSee('church-schedule-time is-english', false)
-            ->assertSee('title="English"', false)
-            ->assertSee('church-lang-key', false)
-            ->assertSee('Language not confirmed');
-    }
-
-    public function test_no_key_when_no_language_is_set(): void
-    {
-        $church = $this->church();
-        $this->mass($church, '06:00', null);
-
-        $this->actingAs($this->admin())->get(route('churches.show', $church))->assertOk()
-            ->assertDontSee('church-lang-key', false);
+            ->assertSee('church-schedule-lang', false)
+            ->assertSee(__('giya.church.lang_cebuano'))
+            ->assertSee(__('giya.church.lang_english'))
+            ->assertDontSee('church-schedule-time is-', false)
+            ->assertDontSee('church-lang-key', false)
+            ->assertDontSee('Language not confirmed');
     }
 
     public function test_an_admin_sets_the_language_and_only_known_languages_are_accepted(): void
