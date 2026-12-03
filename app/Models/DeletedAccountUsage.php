@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * How many free itineraries a deleted account had used, found again by a
@@ -16,6 +17,15 @@ class DeletedAccountUsage extends Model
 
     protected $fillable = ['email_hash', 'itineraries_used', 'deleted_at'];
 
+    private static ?bool $ready = null;
+
+    /** False until `php artisan migrate` has added the table and column. */
+    public static function tablesReady(): bool
+    {
+        return self::$ready ??= Schema::hasTable('deleted_account_usage')
+            && Schema::hasColumn('devotees', 'itineraries_carried');
+    }
+
     public static function hash(string $email): string
     {
         return hash_hmac('sha256', mb_strtolower(trim($email)), (string) config('app.key'));
@@ -24,7 +34,7 @@ class DeletedAccountUsage extends Model
     /** Keep the most this email has ever used. */
     public static function remember(string $email, int $used): void
     {
-        if ($used <= 0) {
+        if ($used <= 0 || ! static::tablesReady()) {
             return;
         }
 
@@ -36,6 +46,10 @@ class DeletedAccountUsage extends Model
 
     public static function usedBy(string $email): int
     {
+        if (! static::tablesReady()) {
+            return 0;
+        }
+
         return (int) static::where('email_hash', static::hash($email))->value('itineraries_used');
     }
 }

@@ -54,7 +54,11 @@ class Itinerary extends Model
     public static function countingAgainstFreeLimit(int $userId): int
     {
         // Plus what a deleted account with the same email had already used.
-        $carried = (int) User::whereKey($userId)->value('itineraries_carried');
+        // Guarded so a server that has not run the latest migration yet still
+        // works (it just carries nothing) instead of showing a 500.
+        $carried = DeletedAccountUsage::tablesReady()
+            ? (int) User::whereKey($userId)->value('itineraries_carried')
+            : 0;
 
         return static::withTrashed()->where('user_id', $userId)->count() + $carried;
     }
