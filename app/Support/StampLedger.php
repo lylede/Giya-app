@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Where the stamps on the 7-stamp card come from.
  *
- *   trip   2 stamps for a finished trip of 4 or more churches with the three
- *          visit quests (pray, light a candle, take a photo) done at every
+ *   trip   2 stamps for a finished trip of 4 or more churches with the visit
+ *          quests that count for stamps (by default pray, light a candle,
+ *          take a photo; Admin > Passport > Visit quests) done at every
  *          church. A Visita Iglesia counts the same. One pair a week (Monday
  *          to Sunday), for a trip finished that week.
  *   event  1 stamp for each passport event finished (a scavenger hunt, a
@@ -32,6 +33,7 @@ class StampLedger
 
     public const TRIP_MIN_CHURCHES = 4;
 
+    /** The quests counted by default; the administrator can change them (QuestSetup). */
     public const TRIP_QUESTS = ['pray', 'candle', 'photo'];
 
     public static function ready(): bool
@@ -83,18 +85,22 @@ class StampLedger
         /* A quest counts whether it is on the church's passport page or only in
            the trip's own quest record (QuestCompletion, per stop): the passport
            copy is skipped when the passport tables are missing. */
+        /* What counts for the stamps is the administrator's choice
+           (QuestSetup); a church without a highlight is not asked for one. */
+        $wanted = QuestSetup::stampKeys();
         $have = PassportBadge::where('user_id', $trip->user_id)
-            ->whereIn('church_id', $churchIds)->whereIn('badge', self::TRIP_QUESTS)
+            ->whereIn('church_id', $churchIds)->whereIn('badge', $wanted)
             ->get(['church_id', 'badge'])->map(fn ($r) => ['church_id' => (int) $r->church_id, 'quest' => $r->badge])
             ->concat(\App\Models\QuestCompletion::where('user_id', $trip->user_id)
-                ->whereIn('itinerary_stop_id', $stops->pluck('id'))->whereIn('quest', self::TRIP_QUESTS)
+                ->whereIn('itinerary_stop_id', $stops->pluck('id'))->whereIn('quest', $wanted)
                 ->get(['church_id', 'quest'])->map(fn ($r) => ['church_id' => (int) $r->church_id, 'quest' => $r->quest]))
             ->groupBy('church_id')->map(fn ($rows) => $rows->pluck('quest')->unique()->all());
 
         $missing = [];
         $missingStops = [];   // stop id => [church name, quests left], to link to that stop's quests
         foreach ($stops->unique('church_id') as $stop) {
-            $left = array_values(array_diff(self::TRIP_QUESTS, $have->get((int) $stop->church_id, [])));
+            $need = $stop->church ? QuestSetup::stampKeys($stop->church) : $wanted;
+            $left = array_values(array_diff($need, $have->get((int) $stop->church_id, [])));
             if ($left) {
                 $name = $stop->church?->name ?? '#'.$stop->church_id;
                 $missing[$name] = $left;

@@ -3,7 +3,8 @@
 
 {{--
     One visit quest (QuestController@show): the station prayer, a candle,
-    the church's highlight, or a photo. Its button ticks it and goes back to
+    the church's highlight, a photo, or one of the administrator's own
+    quests (a tap or a photo as proof). Its button ticks it and goes back to
     the stop's quests.
 --}}
 @section('content')
@@ -21,7 +22,7 @@
                 <img src="{{ $church->imagePath() }}" alt="">
                 <div class="vq-hero-text">
                     <span>{{ $label }}@if (count($stations) === 1) · {{ __('giya.quest.station_of', ['n' => $stations[0]]) }}@elseif (count($stations) > 1) · {{ __('giya.quest.stations_of', ['a' => $stations[0], 'b' => end($stations)]) }}@endif</span>
-                    <h1>{{ count($stations) ? __('giya.station.'.$stations[0]) : __('giya.quest.pray_plain') }}</h1>
+                    <h1>{{ count($stations) ? __('giya.station.'.$stations[0]) : \App\Support\QuestSetup::title('pray') }}</h1>
                 </div>
                 @if ($done)<span class="vq-done-tag"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.done') }}</span>@endif
             </header>
@@ -60,8 +61,8 @@
             <div class="vq-card-body vq-candle">
                 <span class="vq-eyebrow">{{ $label }}</span>
                 <div class="vq-candle-art" aria-hidden="true"><span class="vq-flame"></span><span class="vq-wax"></span></div>
-                <h1>{{ __('giya.quest.candle_t') }}</h1>
-                <p class="vq-lead">{{ __('giya.quest.candle_intro') }}</p>
+                <h1>{{ \App\Support\QuestSetup::title('candle') }}</h1>
+                <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn()['candle']['sub'] ?: __('giya.quest.candle_intro') }}</p>
                 <form method="POST" action="{{ $action }}" class="vq-actions">
                     @csrf
                     <label class="vq-label" for="vqNote">{{ __('giya.quest.intention') }}</label>
@@ -110,12 +111,41 @@
         </article>
     @endif
 
+    @if ($extra)
+        {{-- The administrator's own quest: what to do, and a photo or a tap as proof. --}}
+        <article class="vq-card">
+            <div class="vq-card-body">
+                <span class="vq-eyebrow">{{ $label }}@if ($forStamps) · <i class="bi bi-star-fill" aria-hidden="true"></i> {{ __('giya.quest.for_stamps') }}@endif</span>
+                <h1>{{ $extra->title }}</h1>
+                @if ($done)<p class="vq-done-line"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.quest.done') }}</p>@endif
+                <p class="vq-lead">{{ $extra->description ?: __('giya.quest.extra_intro') }}</p>
+                @if ($extra->needs_photo)
+                    <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
+                        @csrf
+                        <label class="vq-photo-pick" for="vqPhoto">
+                            <img id="vqPreview" alt="" hidden>
+                            <span id="vqPickText"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.quest.proof_photo') }}</span>
+                        </label>
+                        <input type="file" id="vqPhoto" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" required>
+                        @error('photo')<p class="vq-error" role="alert">{{ $message }}</p>@enderror
+                        <button type="submit" class="btn btn-primary vq-mark" id="vqPhotoSave" disabled>{{ __('giya.quest.save_photo') }}</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ $action }}" class="vq-actions">
+                        @csrf
+                        <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.did_it') }}</button>
+                    </form>
+                @endif
+            </div>
+        </article>
+    @endif
+
     @if ($quest === 'photo')
         <article class="vq-card">
             <div class="vq-card-body">
                 <span class="vq-eyebrow">{{ $label }}</span>
-                <h1>{{ __('giya.quest.photo_t') }}</h1>
-                <p class="vq-lead">{{ __('giya.quest.photo_intro') }}</p>
+                <h1>{{ \App\Support\QuestSetup::title('photo') }}</h1>
+                <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn()['photo']['sub'] ?: __('giya.quest.photo_intro') }}</p>
                 <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
                     @csrf
                     <label class="vq-photo-pick" for="vqPhoto">

@@ -177,6 +177,39 @@ class PassportAdminController extends Controller
         return $event;
     }
 
+    /* ── Built-in visit quests ───────────────────────────────────────────── */
+
+    /**
+     * Pray, Light a candle, Find the highlight, Take a photo: show or hide,
+     * rename, and whether each counts for the trip's 2 stamps. A name left
+     * blank uses the built-in, translated one.
+     */
+    public function updateBuiltIn(Request $request, string $key): RedirectResponse
+    {
+        abort_unless(in_array($key, \App\Support\QuestSetup::BUILT_IN, true), 404);
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:80'],
+            'sub'   => ['nullable', 'string', 'max:160'],
+        ]);
+        $on = $request->boolean('on');
+
+        // Pilgrims need at least one quest to mark a church visited.
+        $others = collect(\App\Support\QuestSetup::builtIn())->except($key)->where('on', true)->count()
+            + \App\Support\QuestSetup::extras()->count();
+        if (! $on && $others === 0) {
+            return back()->withErrors(['on' => 'Keep at least one quest shown: pilgrims need one to mark a church visited.']);
+        }
+
+        \App\Support\QuestSetup::saveBuiltIn($key, [
+            'on'     => $on,
+            'stamps' => $on && $request->boolean('stamps'),
+            'title'  => trim((string) ($data['title'] ?? '')) ?: null,
+            'sub'    => trim((string) ($data['sub'] ?? '')) ?: null,
+        ]);
+
+        return redirect()->route('admin.passport', ['view' => 'quests'])->with('success', 'Saved "'.\App\Support\QuestSetup::name($key).'".');
+    }
+
     /* ── An event's pilgrims ────────────────────────────────────────────── */
 
     /**
@@ -311,7 +344,7 @@ class PassportAdminController extends Controller
     {
         $quest = $this->fillQuest(new PassportQuest, $request->validate($this->questRules()), $request);
 
-        return redirect()->route('admin.passport', ['view' => 'quests'])->with('success', 'Added "'.$quest->title.'" to every church.');
+        return redirect()->route('admin.passport', ['view' => 'quests'])->with('success', 'Added "'.$quest->title.'". Pilgrims see it at every church on their trips.');
     }
 
     public function updateQuest(Request $request, PassportQuest $quest): RedirectResponse

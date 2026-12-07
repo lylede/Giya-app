@@ -126,8 +126,8 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
         // Visit quests at a stop, then Mark visited and the stamp (QuestController).
         Route::controller(\App\Http\Controllers\QuestController::class)->whereNumber('stop')->group(function () {
             Route::get('/{itinerary}/stops/{stop}/quests', 'index')->name('quests');
-            Route::get('/{itinerary}/stops/{stop}/quests/{quest}', 'show')->whereIn('quest', \App\Support\VisitQuests::KEYS)->name('quests.show');
-            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->whereIn('quest', \App\Support\VisitQuests::KEYS)->middleware('throttle:giya-actions')->name('quests.complete');
+            Route::get('/{itinerary}/stops/{stop}/quests/{quest}', 'show')->where('quest', 'pray|candle|highlight|photo|g[0-9]+')->name('quests.show');
+            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->where('quest', 'pray|candle|highlight|photo|g[0-9]+')->middleware('throttle:giya-actions')->name('quests.complete');
             Route::post('/{itinerary}/stops/{stop}/visit', 'mark')->middleware('throttle:giya-actions')->name('quests.mark');
             Route::get('/{itinerary}/stops/{stop}/stamp', 'stamp')->name('quests.stamp');
         });
@@ -252,6 +252,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::patch('/passport/finished/{completion}/reject', [\App\Http\Controllers\Admin\PassportAdminController::class, 'rejectCompletion'])->name('passport.completions.reject');
     Route::post('/passport/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'giveStamps'])->name('passport.stamps.give');
     Route::patch('/passport/stamps/{stamp}/remove', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removeStamp'])->name('passport.stamps.remove');
+    Route::put('/passport/quests/built-in/{key}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateBuiltIn'])->whereIn('key', \App\Support\QuestSetup::BUILT_IN)->name('passport.quests.builtin');
     Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');
     Route::put('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateQuest'])->name('passport.quests.update');
     Route::delete('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyQuest'])->name('passport.quests.destroy');

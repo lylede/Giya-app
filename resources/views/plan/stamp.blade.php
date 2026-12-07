@@ -48,12 +48,11 @@
                 @endif
             </p>
             @if ($trip['churches'] >= \App\Support\StampLedger::TRIP_MIN_CHURCHES && $trip['missing_stops'])
-                @php $questName = ['pray' => __('giya.quest.pray_plain'), 'candle' => __('giya.quest.candle_t'), 'photo' => __('giya.quest.photo_t')]; @endphp
                 <ul class="rate-missing">
                     @foreach ($trip['missing_stops'] as $stopId => $m)
                         <li><a href="{{ route('plan.quests', ['itinerary' => $itinerary->id, 'stop' => $stopId]) }}">
                             <b>{{ $m['name'] }}</b>
-                            <span>{{ collect($m['left'])->map(fn ($q) => $questName[$q] ?? $q)->implode(', ') }}</span>
+                            <span>{{ collect($m['left'])->map(fn ($q) => \App\Support\QuestSetup::name($q))->implode(', ') }}</span>
                             <i class="bi bi-chevron-right" aria-hidden="true"></i>
                         </a></li>
                     @endforeach

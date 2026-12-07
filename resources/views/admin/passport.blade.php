@@ -7,7 +7,7 @@
 
 <nav class="sm-tabs" aria-label="Passport views">
     <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events @if ($eventsWaiting)<b class="sm-tab-count" title="Finished, waiting for you">{{ $eventsWaiting }}</b>@endif</a>
-    <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Quests for every church</a>
+    <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Visit quests</a>
     <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos @if ($massWaiting)<b class="sm-tab-count">{{ $massWaiting }}</b>@endif</a>
     <a href="{{ route('admin.passport', ['view' => 'stamps']) }}" @class(['sm-tab', 'is-on' => $tab === 'stamps'])><i class="bi bi-giya-tally"></i> Stamps</a>
 </nav>
@@ -231,22 +231,83 @@
         @endif
     </div>
 @else
+    @php
+        $builtIn = \App\Support\QuestSetup::builtIn();
+        $stampKeys = \App\Support\QuestSetup::stampKeys();
+        $defaults = [
+            'pray'      => ['Say a prayer', 'Our Father, Hail Mary and Glory Be. On a Visita Iglesia: that church\'s Stations of the Cross.', 'journal-text'],
+            'candle'    => ['Light a candle', 'Offer an intention for someone.', 'giya-candle'],
+            'highlight' => ['Find the highlight', 'Only at churches with a highlight (Destinations, a church, Highlights).', 'search'],
+            'photo'     => ['Take a photo', 'Saved to the pilgrim\'s passport. Needs a photo.', 'camera-fill'],
+        ];
+    @endphp
     <div class="card adm-panel">
         <div class="pl-head">
             <div>
-                <h2 class="dm-panel-title">Quests for every church</h2>
-                <p class="pl-sub">These appear on every church's passport page, after the standard four (Say a prayer, Light a candle, Find the highlight, Take a photo). A required one must be done before any church's stamp. A single church's own badges are in Destinations, Passport tab.</p>
+                <h2 class="dm-panel-title">Visit quests</h2>
+                <p class="pl-sub">What pilgrims do at every church of a trip, on the Visit quests screen. One quest done lets them mark the church visited. A trip of {{ \App\Support\StampLedger::TRIP_MIN_CHURCHES }} or more churches gives its {{ \App\Support\StampLedger::PER_TRIP }} stamps when every quest marked <b>For stamps</b> is done at each church.</p>
+            </div>
+        </div>
+
+        {{-- What a trip needs for its stamps, in one line. --}}
+        <div class="vqa-summary">
+            <i class="bi bi-star-fill" aria-hidden="true"></i>
+            <div>
+                <b>For a trip's {{ \App\Support\StampLedger::PER_TRIP }} stamps, at every church:</b>
+                @if ($stampKeys)
+                    <span>{{ collect($stampKeys)->map(fn ($k) => \App\Support\QuestSetup::name($k))->join(', ', ' and ') }}</span>
+                @else
+                    <span class="vqa-warn">Nothing is marked For stamps, so visiting {{ \App\Support\StampLedger::TRIP_MIN_CHURCHES }} churches is enough. Mark at least one quest For stamps.</span>
+                @endif
+            </div>
+        </div>
+        @error('on')<p class="field-error">{{ $message }}</p>@enderror
+
+        <h3 class="vqa-h">Built-in quests</h3>
+        <div class="adm-scroller">
+            <div>
+                <table class="giya-table">
+                    <thead><tr><th>Quest</th><th>Shown</th><th>For stamps</th><th class="pl-actions-head">Edit</th></tr></thead>
+                    <tbody>
+                        @foreach ($builtIn as $key => $q)
+                            @php
+                                $payload = ['key' => $key, 'title' => $q['title'], 'sub' => $q['sub'], 'on' => $q['on'], 'stamps' => $q['stamps'],
+                                    'default' => $defaults[$key][0], 'defaultSub' => $defaults[$key][1], 'url' => route('admin.passport.quests.builtin', $key)];
+                            @endphp
+                            <tr @class(['is-muted' => ! $q['on']])>
+                                <td>
+                                    <div class="vqa-name"><i class="bi bi-{{ $defaults[$key][2] }}" aria-hidden="true"></i>
+                                        <div><div class="cell-strong">{{ $q['title'] ?: $defaults[$key][0] }}</div>
+                                        <div class="cell-small cell-muted">{{ $q['sub'] ?: $defaults[$key][1] }}</div></div>
+                                    </div>
+                                </td>
+                                <td><span @class(['badge', 'badge-green' => $q['on'], 'badge-brown' => ! $q['on']])>{{ $q['on'] ? 'Shown' : 'Hidden' }}</span></td>
+                                <td>@if ($q['on'] && $q['stamps'])<span class="badge badge-gold"><i class="bi bi-star-fill"></i> For stamps</span>@else<span class="cell-small cell-muted">No</span>@endif</td>
+                                <td><div class="d-flex justify-content-end">
+                                    <button type="button" class="icon-btn" title="Edit" aria-label="Edit {{ $q['title'] ?: $defaults[$key][0] }}" data-builtin="{{ json_encode($payload) }}"><i class="bi bi-pencil-square"></i></button>
+                                </div></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="pl-head vqa-own-head">
+            <div>
+                <h3 class="vqa-h">Your quests</h3>
+                <p class="pl-sub">Shown after the built-in ones at every church, for example Greet the parish priest. They also appear on each church's passport page.</p>
             </div>
             <button type="button" class="btn btn-primary" data-quest="null"><i class="bi bi-plus-lg"></i> Add quest</button>
         </div>
 
         @if ($quests->isEmpty())
-            <x-empty-state icon="giya-spires" title="No quests for every church yet" desc="For example: Greet the parish priest, or Read the church's history plaque." />
+            <x-empty-state icon="giya-spires" title="No quests of your own yet" desc="For example: Greet the parish priest, or Read the church's history plaque." />
         @else
             <div class="adm-scroller">
                 <div>
                     <table class="giya-table">
-                        <thead><tr><th>Quest</th><th>Proof</th><th>For the stamp</th><th>Shown</th><th class="pl-actions-head">Actions</th></tr></thead>
+                        <thead><tr><th>Quest</th><th>Proof</th><th>Shown</th><th>For stamps</th><th class="pl-actions-head">Actions</th></tr></thead>
                         <tbody>
                             @foreach ($quests as $q)
                                 @php
@@ -257,13 +318,13 @@
                                 <tr @class(['is-muted' => ! $q->is_active])>
                                     <td><div class="cell-strong">{{ $q->title }}</div>@if ($q->description)<div class="cell-small cell-muted">{{ $q->description }}</div>@endif</td>
                                     <td class="cell-small">{{ $q->needs_photo ? 'A photo' : 'A tap at the church' }}</td>
-                                    <td><span @class(['badge', 'badge-green' => $q->is_required, 'badge-brown' => ! $q->is_required])>{{ $q->is_required ? 'Required' : 'Optional' }}</span></td>
-                                    <td class="cell-small">{{ $q->is_active ? 'Yes' : 'Hidden' }}</td>
+                                    <td><span @class(['badge', 'badge-green' => $q->is_active, 'badge-brown' => ! $q->is_active])>{{ $q->is_active ? 'Shown' : 'Hidden' }}</span></td>
+                                    <td>@if ($q->is_active && $q->is_required)<span class="badge badge-gold"><i class="bi bi-star-fill"></i> For stamps</span>@else<span class="cell-small cell-muted">No</span>@endif</td>
                                     <td>
                                         <div class="d-flex gap-1 justify-content-end">
                                             <button type="button" class="icon-btn" title="Edit" aria-label="Edit {{ $q->title }}" data-quest="{{ json_encode($payload) }}"><i class="bi bi-pencil-square"></i></button>
                                             <form method="POST" action="{{ route('admin.passport.quests.destroy', $q) }}"
-                                                  data-confirm-title="Remove {{ $q->title }}?" data-confirm="It leaves every church's page. Stamps already given stay." data-confirm-ok="Remove">
+                                                  data-confirm-title="Remove {{ $q->title }}?" data-confirm="It leaves every church. What pilgrims already did stays in their history." data-confirm-ok="Remove">
                                                 @csrf @method('DELETE')
                                                 <button type="submit" class="icon-btn is-danger" title="Remove"><i class="bi bi-trash3"></i></button>
                                             </form>
@@ -278,6 +339,36 @@
         @endif
     </div>
 @endif
+
+{{-- Edit a built-in quest. --}}
+<div class="modal" id="builtinModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content dm-form-modal">
+            <div class="modal-title"><i class="bi bi-pencil-square"></i> <span id="biTitle">Edit quest</span></div>
+            <form method="POST" id="biForm">
+                @csrf @method('PUT')
+                <div class="field">
+                    <label class="dm-label" for="biName">Name</label>
+                    <input id="biName" name="title" class="giya-input" maxlength="80">
+                    <small class="dm-hint" id="biNameHint">Leave empty for the built-in name, shown in English, Cebuano or Filipino.</small>
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="biSub">What the pilgrim does</label>
+                    <input id="biSub" name="sub" class="giya-input" maxlength="160">
+                    <small class="dm-hint">A name or text you write here shows in every language.</small>
+                </div>
+                <div class="dm-bg-checks">
+                    <label><input type="checkbox" name="on" value="1" id="biOn"> Show it at every church</label>
+                    <label><input type="checkbox" name="stamps" value="1" id="biStamps"> For stamps: needed at every church for the trip's {{ \App\Support\StampLedger::PER_TRIP }} stamps</label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline is-grow" data-modal-close>Cancel</button>
+                    <button type="submit" class="btn btn-primary is-grow">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 {{-- Add or edit an event. --}}
 <div class="modal" id="eventModal" tabindex="-1" aria-hidden="true">
@@ -396,6 +487,7 @@
     <div class="modal-dialog">
         <div class="modal-content dm-form-modal">
             <div class="modal-title"><i class="bi bi-giya-spires"></i> <span id="qTitle">Add quest</span></div>
+            <p class="dm-hint vqa-modal-note">Pilgrims see it on the Visit quests screen at every church of their trips.</p>
             <form method="POST" id="qForm" action="{{ route('admin.passport.quests.store') }}" data-store="{{ route('admin.passport.quests.store') }}">
                 @csrf
                 <input type="hidden" name="_method" id="qMethod" value="POST">
@@ -408,9 +500,9 @@
                     <textarea id="qDesc" name="description" class="giya-input" rows="2" maxlength="1000"></textarea>
                 </div>
                 <div class="dm-bg-checks">
-                    <label><input type="checkbox" name="needs_photo" value="1" id="qPhoto"> Needs a photo as proof</label>
-                    <label><input type="checkbox" name="is_required" value="1" id="qRequired"> Required for every church's stamp</label>
-                    <label><input type="checkbox" name="is_active" value="1" id="qActive" checked> Show it</label>
+                    <label><input type="checkbox" name="needs_photo" value="1" id="qPhoto"> Needs a photo as proof (otherwise a tap at the church)</label>
+                    <label><input type="checkbox" name="is_required" value="1" id="qRequired"> For stamps: needed at every church for the trip's {{ \App\Support\StampLedger::PER_TRIP }} stamps</label>
+                    <label><input type="checkbox" name="is_active" value="1" id="qActive" checked> Show it at every church</label>
                 </div>
                 <div class="field dm-hl-order">
                     <label class="dm-label" for="qOrder">Order</label>
@@ -579,7 +671,28 @@
         GiyaUI.Modal.open('questModal');
     }
 
+    /* ── Built-in quests ── */
+    function openBuiltIn(x) {
+        const f = el('biForm');
+        f.action = x.url;
+        el('biTitle').textContent = 'Edit ' + (x.title || x.default);
+        el('biName').value = x.title || '';
+        el('biName').placeholder = x.default;
+        el('biSub').value = x.sub || '';
+        el('biSub').placeholder = x.defaultSub;
+        el('biOn').checked = !!x.on;
+        el('biStamps').checked = !!x.stamps;
+        el('biStamps').disabled = !x.on;
+        GiyaUI.Modal.open('builtinModal');
+    }
+    if (el('biOn')) el('biOn').addEventListener('change', function () {
+        el('biStamps').disabled = !this.checked;
+        if (!this.checked) el('biStamps').checked = false;
+    });
+
     document.addEventListener('click', function (e) {
+        const bi = e.target.closest('[data-builtin]');
+        if (bi) { openBuiltIn(JSON.parse(bi.dataset.builtin)); return; }
         const p = e.target.closest('[data-preset]');
         if (p) { openEvent(null, p.dataset.preset); return; }
         const b = e.target.closest('[data-event]');

@@ -9338,3 +9338,23 @@ html[data-theme="dark"] .vq-visited-mark { color: #8BD3A5; background: rgba(139,
 .vq-stamp-wrap.is-pair { display: flex; justify-content: center; gap: 0; margin-bottom: 8px; }
 .vq-stamp-wrap.is-pair .earned-seal + .earned-seal { margin-left: -14px; }
 .vq-stamp-card .rate-missing { text-align: left; margin: 0 0 16px; }
+
+/* Visit quests: the ones that count for the trip's stamps. */
+.vq-stamp-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(215, 169, 74, .18); color: #8A5A0B; font-size: .6875rem; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+html[data-theme="dark"] .vq-stamp-tag { color: var(--gold-light); background: rgba(215, 169, 74, .14); }
+.vq-stamp-tag .bi { font-size: .625rem; }
+.vq-stamps-hint { margin: 10px 2px 0; font-size: .75rem; color: var(--text-muted); line-height: 1.5; }
+.vq-stamps-hint .bi { color: var(--gold); margin-right: 3px; }
+.vq-done-line { margin: 0 0 8px; color: #2F7A4A; font-weight: 700; font-size: .875rem; }
+html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
+
+/* Admin > Passport > Visit quests. */
+.vqa-summary { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: rgba(215, 169, 74, .12); border: 1px solid rgba(215, 169, 74, .35); font-size: .8125rem; line-height: 1.5; }
+.vqa-summary > .bi { color: var(--gold); margin-top: 2px; }
+.vqa-summary b { display: block; }
+.vqa-warn { color: var(--danger, #B42318); }
+.vqa-h { margin: 6px 0 8px; font-size: .9375rem; font-weight: 700; }
+.vqa-own-head { margin-top: 22px; }
+.vqa-name { display: flex; gap: 10px; align-items: flex-start; }
+.vqa-name > .bi { color: var(--primary); margin-top: 3px; }
+.vqa-modal-note { margin: -4px 0 12px; }

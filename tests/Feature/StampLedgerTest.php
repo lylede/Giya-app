@@ -223,4 +223,67 @@ class StampLedgerTest extends TestCase
         $this->assertStringContainsString(__('giya.plan.complete_btn'), $html);
         $this->assertStringContainsString('id="rateModal"', $html);
     }
+
+    private function adminUser(): User
+    {
+        return User::firstOrCreate(['email' => 'admin@example.com'], ['name' => 'Admin', 'password_hash' => bcrypt('x'),
+            'role' => 'admin', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    /** An admin's own quest shows at every church, and "For stamps" makes the trip wait for it. */
+    public function test_an_admin_quest_shows_on_visit_quests_and_can_count_for_stamps(): void
+    {
+        $this->actingAs($this->adminUser())->post(route('admin.passport.quests.store'), [
+            'title' => 'Greet the parish priest', 'is_required' => '1', 'is_active' => '1',
+        ])->assertRedirect();
+        $quest = \App\Models\PassportQuest::sole();
+
+        $trip = $this->trip(4);   // pray, candle, photo done everywhere
+        $stop = $trip->stops()->first();
+        $this->actingAs($this->user)->get(route('plan.quests', [$trip, $stop]))->assertOk()
+            ->assertSee('Greet the parish priest')->assertSee(__('giya.quest.for_stamps'));
+
+        StampLedger::sync($this->user);
+        $this->assertSame(0, CardStamp::count(), 'The priest is still to greet at every church.');
+
+        foreach ($trip->stops()->get() as $s) {
+            $this->actingAs($this->user)->get(route('plan.quests.show', [$trip, $s, $quest->key()]))->assertOk()->assertSee(__('giya.quest.did_it'));
+            $this->actingAs($this->user)->post(route('plan.quests.complete', [$trip, $s, $quest->key()]))->assertRedirect();
+        }
+        $this->assertSame(2, CardStamp::where('source', 'trip')->count());
+    }
+
+    /** A built-in quest can be renamed, hidden, or no longer counted for stamps. */
+    public function test_an_admin_renames_hides_and_uncounts_a_built_in_quest(): void
+    {
+        $admin = $this->adminUser();
+        $this->actingAs($admin)->put(route('admin.passport.quests.builtin', 'candle'),
+            ['title' => 'Light a votive candle', 'on' => '1'])->assertRedirect();   // no "stamps": not counted
+        $this->actingAs($admin)->put(route('admin.passport.quests.builtin', 'photo'), ['on' => '0'])->assertRedirect();
+
+        $this->assertSame(['pray'], \App\Support\QuestSetup::stampKeys());
+
+        $trip = $this->trip(4, quests: false);   // only pray done
+        $stop = $trip->stops()->first();
+        $html = $this->actingAs($this->user)->get(route('plan.quests', [$trip, $stop]))->assertOk()->getContent();
+        $this->assertStringContainsString('Light a votive candle', $html);
+        $this->assertStringNotContainsString(route('plan.quests.show', [$trip, $stop, 'photo']), $html, 'The photo quest is hidden.');
+        $this->actingAs($this->user)->get(route('plan.quests.show', [$trip, $stop, 'photo']))->assertNotFound();
+
+        StampLedger::sync($this->user);
+        $this->assertSame(2, CardStamp::where('source', 'trip')->count(), 'Only the prayer counts now.');
+
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'quests']))->assertOk()
+            ->assertSee('Light a votive candle')->assertSee('For stamps');
+    }
+
+    public function test_the_last_shown_quest_cannot_be_hidden(): void
+    {
+        $admin = $this->adminUser();
+        foreach (['candle', 'highlight', 'photo'] as $k) {
+            $this->actingAs($admin)->put(route('admin.passport.quests.builtin', $k), ['on' => '0']);
+        }
+        $this->actingAs($admin)->put(route('admin.passport.quests.builtin', 'pray'), ['on' => '0'])->assertSessionHasErrors('on');
+        $this->assertTrue(\App\Support\QuestSetup::builtIn()['pray']['on']);
+    }
 }

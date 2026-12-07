@@ -8,26 +8,12 @@
 --}}
 @section('content')
 @php
-    $questIcon = ['pray' => 'journal-text', 'candle' => 'giya-candle', 'highlight' => 'search', 'photo' => 'camera-fill'];
+    // Names, icons and which quests count for the trip's stamps come from
+    // the administrator's setup (QuestSetup).
     $highlight = $church->highlights->first();
-    $questTitle = function ($key) use ($stations, $highlight) {
-        return match ($key) {
-            'pray' => count($stations) === 0 ? __('giya.quest.pray_plain')
-                : (count($stations) === 1 ? __('giya.quest.pray_one', ['a' => $stations[0]])
-                : __('giya.quest.pray_two', ['a' => $stations[0], 'b' => end($stations)])),
-            'candle' => __('giya.quest.candle_t'),
-            'highlight' => __('giya.quest.highlight_t'),
-            'photo' => __('giya.quest.photo_t'),
-        };
-    };
-    $questSub = function ($key) use ($stations, $highlight) {
-        return match ($key) {
-            'pray' => count($stations) ? __('giya.quest.pray_sub_visita') : __('giya.quest.pray_sub_plain'),
-            'candle' => __('giya.quest.candle_sub'),
-            'highlight' => $highlight?->title,
-            'photo' => __('giya.quest.photo_sub'),
-        };
-    };
+    $questTitle = fn ($key) => \App\Support\QuestSetup::title($key, $stations);
+    $questSub = fn ($key) => \App\Support\QuestSetup::sub($key, $stations, $highlight?->title);
+    $anyForStamps = collect($quests)->contains('stamps', true);
     $pct = count($quests) ? round($done / count($quests) * 100) : 0;
 @endphp
 <div class="vq-page">
@@ -60,11 +46,11 @@
                         <a @class(['vq-item', 'is-done' => $q['done'], 'is-next' => ! $q['done'] && $loop->index === collect($quests)->search(fn ($x) => ! $x['done'])])
                            href="{{ route('plan.quests.show', ['itinerary' => $itinerary->id, 'stop' => $stop->id, 'quest' => $q['key']]) }}">
                             <span class="vq-item-icon" aria-hidden="true">
-                                <i class="bi bi-{{ $q['done'] ? 'check-lg' : $questIcon[$q['key']] }}"></i>
+                                <i class="bi bi-{{ $q['done'] ? 'check-lg' : \App\Support\QuestSetup::icon($q['key']) }}"></i>
                             </span>
                             <span class="vq-item-text">
-                                <b>{{ $questTitle($q['key']) }}</b>
-                                <small>{{ $questSub($q['key']) }}</small>
+                                <b>{{ $questTitle($q['key']) }}@if ($q['stamps'] ?? false) <span class="vq-stamp-tag"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ __('giya.quest.for_stamps') }}</span>@endif</b>
+                                @if ($questSub($q['key']))<small>{{ $questSub($q['key']) }}</small>@endif
                             </span>
                             @if ($q['done'])
                                 <span class="vq-item-done">{{ __('giya.quest.done') }}</span>
@@ -75,6 +61,9 @@
                     </li>
                 @endforeach
             </ul>
+            @if ($anyForStamps)
+                <p class="vq-stamps-hint"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ trans_choice('giya.quest.stamps_hint', \App\Support\StampLedger::PER_TRIP, ['count' => \App\Support\StampLedger::PER_TRIP]) }}</p>
+            @endif
 
             <div class="vq-foot">
                 @if ($stop->is_visited)

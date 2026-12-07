@@ -58,7 +58,7 @@ class QuestController extends Controller
     public function show(Itinerary $itinerary, int $stop, string $quest): View
     {
         $stop = $this->stopOf($itinerary, $stop);
-        abort_unless(in_array($quest, VisitQuests::KEYS, true), 404);
+        abort_unless(\App\Support\QuestSetup::isShown($quest), 404);
 
         $highlight = $stop->church->highlights->first();
         abort_if($quest === 'highlight' && ! $highlight, 404);
@@ -76,17 +76,20 @@ class QuestController extends Controller
             'stations'  => VisitQuests::stations($stop),
             'highlight' => $highlight,
             'others'    => $stop->church->highlights->slice(1)->values(),
+            'extra'     => \App\Support\QuestSetup::extra($quest),
+            'forStamps' => in_array($quest, \App\Support\QuestSetup::stampKeys($stop->church), true),
         ]);
     }
 
     public function complete(Request $request, Itinerary $itinerary, int $stop, string $quest): RedirectResponse
     {
         $stop = $this->stopOf($itinerary, $stop);
-        abort_unless(in_array($quest, VisitQuests::KEYS, true), 404);
+        abort_unless(\App\Support\QuestSetup::isShown($quest), 404);
+        $needsPhoto = \App\Support\QuestSetup::needsPhoto($quest);
 
         $data = $request->validate([
             'note'  => ['nullable', 'string', 'max:200'],
-            'photo' => [$quest === 'photo' ? 'required' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
+            'photo' => [$needsPhoto ? 'required' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
         ]);
 
         $highlightId = null;
@@ -96,7 +99,7 @@ class QuestController extends Controller
         }
 
         $photo = null;
-        if ($quest === 'photo') {
+        if ($needsPhoto) {
             try {
                 $photo = $this->savePhoto(PhotoShrink::forUpload($request->file('photo')), $stop);
             } catch (\RuntimeException $e) {

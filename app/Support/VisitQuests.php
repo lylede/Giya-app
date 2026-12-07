@@ -19,7 +19,9 @@ use App\Models\QuestCompletion;
  *              where the church has one
  *   photo      take a photo, kept in their Pilgrim Passport
  *
- * At least MIN_TO_MARK of them must be done before the stop can be marked.
+ * Administrators hide, rename or add quests, and choose which count for the
+ * trip's 2 stamps (QuestSetup). At least MIN_TO_MARK of them must be done
+ * before the stop can be marked.
  */
 class VisitQuests
 {
@@ -38,13 +40,18 @@ class VisitQuests
     {
         $done = self::doneKeys($stop, $userId);
         $hasHighlight = $stop->church && $stop->church->highlights()->exists();
+        $forStamps = QuestSetup::stampKeys($stop->church);
 
         $out = [];
-        foreach (self::KEYS as $key) {
-            if ($key === 'highlight' && ! $hasHighlight) {
+        foreach (QuestSetup::builtIn() as $key => $q) {
+            if (! $q['on'] || ($key === 'highlight' && ! $hasHighlight)) {
                 continue;
             }
-            $out[] = ['key' => $key, 'done' => in_array($key, $done, true)];
+            $out[] = ['key' => $key, 'done' => in_array($key, $done, true), 'stamps' => in_array($key, $forStamps, true)];
+        }
+        // The administrator's own quests, after the built-in ones.
+        foreach (QuestSetup::extras() as $extra) {
+            $out[] = ['key' => $extra->key(), 'done' => in_array($extra->key(), $done, true), 'stamps' => in_array($extra->key(), $forStamps, true)];
         }
 
         return $out;
