@@ -1097,6 +1097,7 @@ return [
 
     // Visit quests, the stamp and the Pilgrim Passport (panel revision).
     'quest' => [
+        'photo_failed' => 'The photo could not be saved. Check your connection and try again.',
         'visited_chip' => 'Visited',
         'stations_of' => 'Stations :a and :b of 14',
         'open_btn' => 'Start visit quests',
@@ -1147,7 +1148,7 @@ return [
         'photo_intro' => 'Take a photo of the church, or of what moved you here. Only you see it, in your Passport.',
         'choose_photo' => 'Take or choose a photo',
         'save_photo' => 'Save the photo',
-        'photo_rules' => 'JPG, PNG or WebP, up to 6 MB.',
+        'photo_rules' => 'JPG, PNG or WebP. Big photos are made smaller for you.',
     ],
     'stamp' => [
         'title' => 'Stamp collected',

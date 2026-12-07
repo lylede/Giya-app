@@ -26,7 +26,7 @@ class ChurchHighlightController extends Controller
             'description'   => ['nullable', 'string', 'max:1500'],
             'where_to_look' => ['nullable', 'string', 'max:255'],
             'sort_order'    => ['nullable', 'integer', 'min:0', 'max:999'],
-            'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
             'remove_photo'  => ['nullable', 'boolean'],
         ];
     }
@@ -36,7 +36,13 @@ class ChurchHighlightController extends Controller
         $data = $request->validate($this->rules());
 
         $highlight = new ChurchHighlight(['church_id' => $church->id]);
-        $this->fill($highlight, $data, $request);
+        try {
+            $this->fill($highlight, $data, $request);
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'The photo could not be uploaded. Try a smaller one, or save without a photo.');
+        }
         $highlight->save();
 
         return $this->back($church, 'Added "'.$highlight->title.'" to '.$church->name.'.');
@@ -46,7 +52,13 @@ class ChurchHighlightController extends Controller
     {
         $data = $request->validate($this->rules());
 
-        $this->fill($highlight, $data, $request);
+        try {
+            $this->fill($highlight, $data, $request);
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return back()->with('error', 'The photo could not be uploaded. Try a smaller one, or save without a photo.');
+        }
         $highlight->save();
 
         return $this->back($highlight->church, 'Saved "'.$highlight->title.'".');
@@ -70,7 +82,7 @@ class ChurchHighlightController extends Controller
 
         if ($request->hasFile('photo')) {
             $this->forgetPhoto($highlight->image_url);
-            $highlight->image_url = $this->savePhoto($request->file('photo'), $highlight);
+            $highlight->image_url = $this->savePhoto(\App\Support\PhotoShrink::forUpload($request->file('photo')), $highlight);
         } elseif ($request->boolean('remove_photo')) {
             $this->forgetPhoto($highlight->image_url);
             $highlight->image_url = null;

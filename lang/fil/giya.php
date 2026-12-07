@@ -1087,6 +1087,7 @@ return [
 
     // Visit quests, the stamp and the Pilgrim Passport (panel revision).
     'quest' => [
+        'photo_failed' => 'Hindi ma-save ang litrato. Tingnan ang koneksyon mo at subukan muli.',
         'visited_chip' => 'Nadalaw na',
         'stations_of' => 'Istasyon :a at :b sa 14',
         'open_btn' => 'Simulan ang mga quest ng pagdalaw',
@@ -1137,7 +1138,7 @@ return [
         'photo_intro' => 'Kunan ng litrato ang simbahan, o ang nakaantig sa iyo rito. Ikaw lang ang makakakita, sa Passport mo.',
         'choose_photo' => 'Kumuha o pumili ng litrato',
         'save_photo' => 'I-save ang litrato',
-        'photo_rules' => 'JPG, PNG o WebP, hanggang 6 MB.',
+        'photo_rules' => 'JPG, PNG o WebP. Pinaliliit para sa iyo ang malalaking litrato.',
     ],
     'stamp' => [
         'title' => 'Nakuha ang tatak',

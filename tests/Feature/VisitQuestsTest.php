@@ -171,6 +171,42 @@ class VisitQuestsTest extends TestCase
         @unlink(public_path(ltrim($photo, '/')));
     }
 
+    public function test_a_big_camera_photo_is_made_small_before_it_is_stored(): void
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped('GD is needed for a fake photo.');
+        }
+        [$stop] = $this->trip();
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), [
+            'photo' => UploadedFile::fake()->image('camera.png', 4000, 3000),
+        ])->assertRedirect($this->url('plan.quests', $stop));
+
+        $file = public_path(ltrim(QuestCompletion::sole()->photo_url, '/'));
+        [$w, $h, $type] = getimagesize($file);
+        $this->assertSame([1600, 1200, IMAGETYPE_JPEG], [$w, $h, $type]);
+        @unlink($file);
+    }
+
+    public function test_storage_refusing_the_photo_shows_a_message_not_an_error_page(): void
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped('GD is needed for a fake photo.');
+        }
+        config(['services.supabase.url' => 'https://abcdefgh.supabase.co', 'services.supabase.key' => 'test-key']);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('{"statusCode":"413","error":"Payload too large"}', 400)]);
+        [$stop] = $this->trip();
+
+        $this->actingAs($this->user)->from($this->url('plan.quests.show', $stop, ['quest' => 'photo']))
+            ->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), [
+                'photo' => UploadedFile::fake()->image('camera.jpg', 800, 600),
+            ])
+            ->assertRedirect($this->url('plan.quests.show', $stop, ['quest' => 'photo']))
+            ->assertSessionHasErrors(['photo' => __('giya.quest.photo_failed')]);
+
+        $this->assertSame(0, QuestCompletion::count());
+    }
+
     public function test_someone_else_cannot_open_or_tick_your_quests(): void
     {
         [$stop] = $this->trip();

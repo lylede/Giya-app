@@ -6,6 +6,7 @@ use App\Models\ChurchHighlight;
 use App\Models\Itinerary;
 use App\Models\ItineraryStop;
 use App\Models\QuestCompletion;
+use App\Support\PhotoShrink;
 use App\Support\PilgrimPassport;
 use App\Support\Uploads;
 use App\Support\VisitQuests;
@@ -84,7 +85,7 @@ class QuestController extends Controller
 
         $data = $request->validate([
             'note'  => ['nullable', 'string', 'max:200'],
-            'photo' => [$quest === 'photo' ? 'required' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
+            'photo' => [$quest === 'photo' ? 'required' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
         ]);
 
         $highlightId = null;
@@ -95,7 +96,15 @@ class QuestController extends Controller
 
         $photo = null;
         if ($quest === 'photo') {
-            $photo = $this->savePhoto($request->file('photo'), $stop);
+            try {
+                $photo = $this->savePhoto(PhotoShrink::forUpload($request->file('photo')), $stop);
+            } catch (\RuntimeException $e) {
+                // Storage refused it or could not be reached (logged in Uploads):
+                // a message on the quest, not an error page.
+                report($e);
+
+                return back()->withInput()->withErrors(['photo' => __('giya.quest.photo_failed')]);
+            }
         }
 
         QuestCompletion::updateOrCreate(
