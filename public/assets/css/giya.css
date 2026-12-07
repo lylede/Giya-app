@@ -9360,3 +9360,41 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .vqa-modal-note { margin: -4px 0 12px; }
 .stampcard-more { color: var(--sc-ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .stampcard-more:hover { text-decoration: underline; }
+
+/* ── Small screens and large text (patch 234) ───────────────────────────── */
+
+/* Full-width buttons wrap a long church name instead of running off the screen. */
+.vq-mark, .btn-w-full { white-space: normal; text-align: center; line-height: 1.3; padding-top: 10px; padding-bottom: 10px; overflow-wrap: anywhere; }
+.btn { max-width: 100%; }
+
+/* Prayer ticks: each chip as wide as its words, wrapping to a new row when the
+   screen or the text size needs it, never breaking "Our Father" in two. */
+.vq-ticks { display: flex; flex-wrap: wrap; }
+.vq-tick { flex: 1 1 auto; min-width: 0; }
+.vq-tick span { white-space: nowrap; padding: 6px 12px; }
+
+/* Stamp card on a phone: two rows of three, the reward to the right of both.
+     1 2 3
+           7
+     4 5 6                                                                  */
+@media (max-width: 600px) {
+  .stampcard-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr);
+    grid-template-rows: auto auto;
+    gap: 10px 8px;
+    align-items: start;
+  }
+  .stampcard-row > :nth-child(1) { grid-area: 1 / 1; }
+  .stampcard-row > :nth-child(2) { grid-area: 1 / 2; }
+  .stampcard-row > :nth-child(3) { grid-area: 1 / 3; }
+  .stampcard-row > :nth-child(4) { grid-area: 2 / 1; }
+  .stampcard-row > :nth-child(5) { grid-area: 2 / 2; }
+  .stampcard-row > :nth-child(6) { grid-area: 2 / 3; }
+  .stampcard-row > .is-reward { grid-column: 4; grid-row: 1 / span 2; align-self: center; padding-left: 8px; border-left: 1px dashed var(--sc-line); }
+  .stampcard-circle { max-width: 64px; }
+  .stampcard-slot.is-reward .stampcard-circle { max-width: 60px; }
+  .stampcard-slot.is-reward .stampcard-circle .bi { font-size: 1.3rem; }
+  .stampcard-label.is-reward { font-size: .6875rem; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  .stampcard-head { align-items: flex-start; }
+  .stampcard-head > div { min-width: 0; }
+}
