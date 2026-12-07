@@ -12,7 +12,7 @@ class PassportEvent extends Model
 {
     protected $table = 'passport_events';
 
-    protected $fillable = ['title', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active', 'stamps'];
+    protected $fillable = ['title', 'kind', 'municipality', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active', 'stamps'];
 
     protected function casts(): array
     {
@@ -65,5 +65,16 @@ class PassportEvent extends Model
             'premium_month' => 30,
             default         => 0,
         };
+    }
+
+    public function isFeast(): bool
+    {
+        return $this->kind === 'feast';
+    }
+
+    /** An event with a photo task is checked by an administrator before its stamps. */
+    public function needsReview(): bool
+    {
+        return $this->tasks->contains(fn ($t) => (bool) $t->needs_photo);
     }
 }

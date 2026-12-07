@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Schema;
  *          to Sunday), for a trip finished that week.
  *   event  1 stamp for each passport event finished (a scavenger hunt, a
  *          selfie with the priest).
+ *   admin  stamps an administrator gave by hand, with a reason
  *   mass   1 stamp a weekend for a check-in at Mass, Saturday evening or
  *          Sunday, with a photo as proof (MassCheckInController). An admin
  *          can remove a fake one.
@@ -188,7 +189,7 @@ class StampLedger
         }
 
         $have = CardStamp::where('user_id', $user->id)->where('source', 'event')->pluck('source_id');
-        PassportEventCompletion::where('user_id', $user->id)->whereNotIn('event_id', $have)->get()
+        PassportEventCompletion::approved()->where('user_id', $user->id)->whereNotIn('event_id', $have)->get()
             ->each(fn ($c) => self::addEvent($user, $c->event_id));
     }
 
@@ -228,14 +229,41 @@ class StampLedger
     }
 
     /** An admin removes a stamp whose proof was not real. */
-    public static function revoke(CardStamp $stamp, string $reason): void
+    public static function revoke(CardStamp $stamp, string $reason, ?int $adminId = null): void
     {
-        $stamp->update(['revoked_at' => now(), 'revoked_reason' => $reason, 'reviewed_at' => now()]);
+        $stamp->update(['revoked_at' => now(), 'revoked_reason' => $reason, 'reviewed_at' => now(), 'changed_by' => $adminId]);
 
-        Notification::notify($stamp->user_id, __('giya.ledger.revoked_title'), [
+        Notification::notify($stamp->user_id, __($stamp->source === 'mass' ? 'giya.ledger.revoked_title' : 'giya.ledger.removed_title'), [
             'type'    => 'system',
             'message' => __('giya.ledger.revoked_body', ['reason' => $reason]),
-            'url'     => route('profile'),
+            'url'     => route('profile', ['tab' => 'overview']).'#stampHistory',
         ]);
+    }
+
+    /**
+     * An administrator gives stamps by hand (a correction, a parish event run
+     * offline), with the reason the pilgrim sees in their stamp history.
+     */
+    public static function addByAdmin(User $user, int $count, string $note, ?int $adminId = null): int
+    {
+        $count = max(1, min(7, $count));
+        $next = (int) CardStamp::where('user_id', $user->id)->where('source', 'admin')->max('source_id') + 1;
+
+        foreach (range(1, $count) as $seq) {
+            CardStamp::create([
+                'user_id' => $user->id, 'source' => 'admin', 'source_id' => $next, 'seq' => $seq,
+                'period' => self::weekKey(), 'earned_at' => now(), 'note' => $note, 'changed_by' => $adminId,
+                'reviewed_at' => now(),
+            ]);
+        }
+
+        StampCard::grant($user);
+        Notification::notify($user->id, trans_choice('giya.ledger.added_title', $count, ['count' => $count]), [
+            'type'    => 'system',
+            'message' => $note,
+            'url'     => route('profile', ['tab' => 'overview']).'#stampHistory',
+        ]);
+
+        return $count;
     }
 }

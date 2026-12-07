@@ -1329,6 +1329,17 @@ return [
         'trip_no_min' => 'Walay tatak sa card alang niini nga biyahe: kinahanglan og :min o labaw pa ka simbahan nga nahuman ang 3 ka quest.',
         'trip_no_quests' => '{1} Wala pay tatak sa card: 1 ka simbahan ang kulang pa sa 3 ka quest.|[2,*] Wala pay tatak sa card: :count ka simbahan ang kulang pa sa 3 ka quest.',
         'trip_week_used' => 'Nakuha na nimo ang 2 ka tatak sa biyahe karong semanaha. Sunod semana, laing biyahe makakuha og 2 pa.',
+        'kind_feast' => 'Pista',
+        'kind_admin' => 'Gihatag sa GIYA',
+        'history' => 'Kasaysayan sa tatak',
+        'history_empty' => 'Makita dinhi ang matag tatak nga imong makuha.',
+        'removed' => 'Gikuha: :reason',
+        'submissions' => 'Naghulat ug gibalik',
+        'sub_event_wait' => 'Mga litrato nga naghulat sa pagsusi',
+        'sub_event_no' => 'Gibalik: :note',
+        'sub_story_wait' => 'Istorya sa biyahe nga naghulat sa pag-aprobar',
+        'sub_story_no' => 'Wala maaprobahan ang istorya sa biyahe. Mahimo nimo kining usbon ug ipadala pag-usab.',
+        'history_more' => 'Ipakita ang tanang :count',
     ],
 
     'events' => [
@@ -1353,6 +1364,14 @@ return [
         'note_reward' => 'Anaa na ang stamp sa kalihokan sa imong passport, ug nakadawat ka og :reward.',
         'new_title' => 'Bag-ong kalihokan: :event',
         'new_body' => 'Ablihi ang imong passport aron moapil. Hangtod kini :date.',
+        'rejected_title' => 'Palihug buhata pag-usab: :event',
+        'sent_review' => 'Nahuman na ang tanang buluhaton. Susihon sa administrator ang imong mga litrato, unya ihatag ang imong mga tatak.',
+        'waiting_title' => 'Naghulat sa pagsusi',
+        'waiting_body' => '{1} Gisusi sa administrator ang imong mga litrato. Moabot ang imong tatak kung maaprobahan.|[2,*] Gisusi sa administrator ang imong mga litrato. Moabot ang imong :count ka tatak kung maaprobahan.',
+        'rejected_label' => 'Gibalik',
+        'rejected_how' => 'Buhata pag-usab ang buluhaton sa ubos, ug ipadala kini pag-usab sa administrator.',
+        'redo' => 'Buhata pag-usab',
+        'feast_of' => 'Pista sa :town',
     ],
 
     'ach' => [
@@ -1394,6 +1413,10 @@ return [
         'seal_trip' => 'Biyahe',
         'seal_event' => 'Kalihokan',
         'seal_mass' => 'Misa',
+        'src_admin' => 'Gihatag sa GIYA',
+        'seal_admin' => 'GIYA',
+        'removed_title' => 'Gikuha ang usa ka tatak',
+        'added_title' => '{1} Gihatagan ka sa GIYA og tatak|[2,*] Gihatagan ka sa GIYA og :count ka tatak',
     ],
 
     'mass' => [

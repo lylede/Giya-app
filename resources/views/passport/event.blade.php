@@ -9,10 +9,15 @@
 <div class="pb-wrap">
     <a class="vq-back" href="{{ route('profile').'#passport' }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.book.back') }}</a>
 
-    <article @class(['pb-page', 'is-event', 'is-approved' => $finished])>
+    @php
+        // Pending: photos waiting for an administrator. Rejected: redo a task to send again.
+        $state = $finished ? ($finished->status ?? 'Approved') : null;
+        $approved = $state === 'Approved';
+    @endphp
+    <article @class(['pb-page', 'is-event', 'is-approved' => $approved])>
         <header class="pb-head is-event">
             <div class="pb-head-text">
-                <span class="pb-kicker">{{ __('giya.events.kicker') }}</span>
+                <span class="pb-kicker">{{ $event->isFeast() && $event->municipality ? __('giya.events.feast_of', ['town' => $event->municipality]) : __('giya.events.kicker') }}</span>
                 <h1>{{ $event->title }}</h1>
                 <p>
                     {{ $event->church ? $event->church->name : __('giya.events.any_church') }}
@@ -24,7 +29,7 @@
             </div>
             <div @class(['pb-seal-spot', 'is-new' => $justDone])>
                 @include('passport.seal', ['title' => $event->title, 'place' => $event->church->name ?? __('giya.events.any_place'),
-                    'date' => $finished?->completed_at, 'glyph' => 'star', 'size' => 132, 'id' => 'ev'.$event->id])
+                    'date' => $approved ? $finished->completed_at : null, 'glyph' => 'star', 'size' => 132, 'id' => 'ev'.$event->id])
             </div>
         </header>
 
@@ -33,9 +38,16 @@
         @endif
 
         <div class="pb-status">
-            @if ($finished)
+            @if ($state === 'Approved')
                 <b>{{ __('giya.events.finished') }}</b>
-                <span>{{ __('giya.book.approved_on', ['date' => $finished->completed_at->translatedFormat('F j, Y')]) }}</span>
+                <span>{{ __('giya.book.approved_on', ['date' => ($finished->reviewed_at ?? $finished->completed_at)->translatedFormat('F j, Y')]) }}</span>
+            @elseif ($state === 'Pending')
+                <b class="pb-status-wait"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ __('giya.events.waiting_title') }}</b>
+                <span>{{ trans_choice('giya.events.waiting_body', $event->stamps ?? 1, ['count' => $event->stamps ?? 1]) }}</span>
+            @elseif ($state === 'Rejected')
+                <b class="pb-status-no"><i class="bi bi-x-circle" aria-hidden="true"></i> {{ __('giya.events.rejected_label') }}</b>
+                @if ($finished->review_note)<span class="pb-review-note">{{ $finished->review_note }}</span>@endif
+                <span>{{ __('giya.events.rejected_how') }}</span>
             @else
                 <b>{{ __('giya.events.got_of', ['got' => $got, 'need' => $need]) }}</b>
                 <span>{{ $event->isRunning() ? __('giya.events.how') : __('giya.events.not_running') }}</span>
@@ -59,6 +71,9 @@
                     </div>
                     @if ($t['done'])
                         @if ($t['done']->photo())<img class="pb-badge-photo" src="{{ $t['done']->photo() }}" alt="{{ $t['task']->title }}" loading="lazy">@endif
+                        @if ($state === 'Rejected' && $event->isRunning())
+                            <a class="btn btn-ghost btn-sm" href="{{ route('passport.event.task', [$event, $t['task']]) }}">{{ __('giya.events.redo') }}</a>
+                        @endif
                     @elseif ($event->isRunning())
                         <a class="btn btn-primary btn-sm" href="{{ route('passport.event.task', [$event, $t['task']]) }}">{{ __('giya.book.collect') }}</a>
                     @endif

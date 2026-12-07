@@ -13,7 +13,7 @@ class CardStamp extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'source', 'source_id', 'seq', 'period', 'church_id', 'photo_url', 'earned_at', 'revoked_at', 'revoked_reason', 'schedule_id', 'reviewed_at'];
+    protected $fillable = ['user_id', 'source', 'source_id', 'seq', 'period', 'church_id', 'photo_url', 'earned_at', 'revoked_at', 'revoked_reason', 'schedule_id', 'reviewed_at', 'note', 'changed_by'];
 
     protected function casts(): array
     {
@@ -75,11 +75,23 @@ class CardStamp extends Model
             $event = PassportEvent::with('church')->find($this->source_id);
 
             return [
-                'kind'  => 'event',
+                'kind'  => $event?->isFeast() ? 'feast' : 'event',
                 'title' => $event?->title ?? __('giya.ledger.src_event'),
-                'place' => $event?->church?->name ?? __('giya.events.any_place'),
+                'place' => $event?->isFeast() && $event->municipality
+                    ? __('giya.events.feast_of', ['town' => $event->municipality])
+                    : ($event?->church?->name ?? __('giya.events.any_place')),
                 'glyph' => 'star',
                 'url'   => $event ? route('passport.event', $event) : null,
+            ];
+        }
+
+        if ($this->source === 'admin') {
+            return [
+                'kind'  => 'admin',
+                'title' => $this->note ?: __('giya.ledger.src_admin'),
+                'place' => 'GIYA',
+                'glyph' => 'star',
+                'url'   => null,
             ];
         }
 

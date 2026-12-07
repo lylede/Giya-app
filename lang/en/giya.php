@@ -1339,6 +1339,17 @@ return [
         'trip_no_min' => 'No card stamps for this trip: it needs :min or more churches with all 3 quests.',
         'trip_no_quests' => '{1} No card stamps yet: 1 church still needs all 3 quests.|[2,*] No card stamps yet: :count churches still need all 3 quests.',
         'trip_week_used' => 'You already got this week\'s 2 trip stamps. Next week, another trip can earn 2 more.',
+        'kind_feast' => 'Feast day',
+        'kind_admin' => 'Given by GIYA',
+        'history' => 'Stamp history',
+        'history_empty' => 'Each stamp you earn is listed here.',
+        'removed' => 'Removed: :reason',
+        'submissions' => 'Waiting and sent back',
+        'sub_event_wait' => 'Photos waiting for review',
+        'sub_event_no' => 'Sent back: :note',
+        'sub_story_wait' => 'Trip story waiting for approval',
+        'sub_story_no' => 'Trip story not approved. You can edit it and send it again.',
+        'history_more' => 'Show all :count',
     ],
 
     'events' => [
@@ -1363,6 +1374,14 @@ return [
         'note_reward' => 'The event stamp is in your passport, and you received :reward.',
         'new_title' => 'New event: :event',
         'new_body' => 'Open your passport to join. It runs until :date.',
+        'rejected_title' => 'Please redo: :event',
+        'sent_review' => 'Every task is done. An administrator checks your photos, then your stamps are given.',
+        'waiting_title' => 'Waiting for review',
+        'waiting_body' => '{1} An administrator is checking your photos. Your stamp comes once they approve.|[2,*] An administrator is checking your photos. Your :count stamps come once they approve.',
+        'rejected_label' => 'Sent back',
+        'rejected_how' => 'Redo the task below, and it goes to the administrator again.',
+        'redo' => 'Redo',
+        'feast_of' => 'Feast day of :town',
     ],
 
     'ach' => [
@@ -1404,6 +1423,10 @@ return [
         'seal_trip' => 'Trip',
         'seal_event' => 'Event',
         'seal_mass' => 'Mass',
+        'src_admin' => 'Given by GIYA',
+        'seal_admin' => 'GIYA',
+        'removed_title' => 'A stamp was removed',
+        'added_title' => '{1} GIYA gave you a stamp|[2,*] GIYA gave you :count stamps',
     ],
 
     'mass' => [

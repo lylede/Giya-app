@@ -1329,6 +1329,17 @@ return [
         'trip_no_min' => 'Walang tatak sa card para sa biyaheng ito: kailangan ng :min o higit pang simbahan na tapos ang 3 quest.',
         'trip_no_quests' => '{1} Wala pang tatak sa card: 1 simbahan ang kulang pa sa 3 quest.|[2,*] Wala pang tatak sa card: :count simbahan ang kulang pa sa 3 quest.',
         'trip_week_used' => 'Nakuha mo na ang 2 tatak sa biyahe ngayong linggo. Sa susunod na linggo, ibang biyahe ang makakakuha ng 2 pa.',
+        'kind_feast' => 'Pista',
+        'kind_admin' => 'Ibinigay ng GIYA',
+        'history' => 'Kasaysayan ng tatak',
+        'history_empty' => 'Makikita rito ang bawat tatak na makukuha mo.',
+        'removed' => 'Inalis: :reason',
+        'submissions' => 'Naghihintay at ibinalik',
+        'sub_event_wait' => 'Mga litratong naghihintay ng pagsusuri',
+        'sub_event_no' => 'Ibinalik: :note',
+        'sub_story_wait' => 'Kuwento ng biyahe na naghihintay ng pag-apruba',
+        'sub_story_no' => 'Hindi naaprubahan ang kuwento ng biyahe. Maaari mo itong baguhin at ipadala muli.',
+        'history_more' => 'Ipakita ang lahat ng :count',
     ],
 
     'events' => [
@@ -1353,6 +1364,14 @@ return [
         'note_reward' => 'Nasa passport mo na ang stamp ng event, at natanggap mo ang :reward.',
         'new_title' => 'Bagong event: :event',
         'new_body' => 'Buksan ang iyong passport para sumali. Hanggang :date ito.',
+        'rejected_title' => 'Pakiulit: :event',
+        'sent_review' => 'Tapos na ang lahat ng gawain. Susuriin ng administrator ang iyong mga litrato, saka ibibigay ang iyong mga tatak.',
+        'waiting_title' => 'Naghihintay ng pagsusuri',
+        'waiting_body' => '{1} Sinusuri ng administrator ang iyong mga litrato. Darating ang iyong tatak kapag naaprubahan.|[2,*] Sinusuri ng administrator ang iyong mga litrato. Darating ang iyong :count na tatak kapag naaprubahan.',
+        'rejected_label' => 'Ibinalik',
+        'rejected_how' => 'Ulitin ang gawain sa ibaba, at ipapadala ito muli sa administrator.',
+        'redo' => 'Ulitin',
+        'feast_of' => 'Pista ng :town',
     ],
 
     'ach' => [
@@ -1394,6 +1413,10 @@ return [
         'seal_trip' => 'Biyahe',
         'seal_event' => 'Kaganapan',
         'seal_mass' => 'Misa',
+        'src_admin' => 'Ibinigay ng GIYA',
+        'seal_admin' => 'GIYA',
+        'removed_title' => 'May tatak na inalis',
+        'added_title' => '{1} Binigyan ka ng GIYA ng tatak|[2,*] Binigyan ka ng GIYA ng :count na tatak',
     ],
 
     'mass' => [

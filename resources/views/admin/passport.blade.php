@@ -6,18 +6,98 @@
 @section('content')
 
 <nav class="sm-tabs" aria-label="Passport views">
-    <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events</a>
+    <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events @if ($eventsWaiting)<b class="sm-tab-count" title="Finished, waiting for you">{{ $eventsWaiting }}</b>@endif</a>
     <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Quests for every church</a>
     <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos @if ($massWaiting)<b class="sm-tab-count">{{ $massWaiting }}</b>@endif</a>
+    <a href="{{ route('admin.passport', ['view' => 'stamps']) }}" @class(['sm-tab', 'is-on' => $tab === 'stamps'])><i class="bi bi-giya-tally"></i> Stamps</a>
 </nav>
 
 <div class="stat-row">
-    <x-stat-tile icon="giya-spires" label="Church stamps given" :value="$summary['stamps']" tone="primary" />
+    <x-stat-tile icon="giya-tally" label="Card stamps given" :value="$summary['stamps']" tone="primary" />
     <x-stat-tile icon="giya-candle" label="Events running" :value="$summary['running']" tone="gold" />
-    <x-stat-tile icon="giya-tally" label="Events finished by pilgrims" :value="$summary['done']" tone="green" />
+    <x-stat-tile icon="giya-pilgrim" label="Events approved" :value="$summary['done']" tone="green" />
+    <x-stat-tile icon="camera-fill" label="Photos waiting for you" :value="$summary['waiting']" tone="gold" />
 </div>
 
-@if ($tab === 'mass')
+@if ($tab === 'stamps')
+    <div class="card adm-panel">
+        <div class="pl-head">
+            <div>
+                <h2 class="dm-panel-title">Stamps</h2>
+                <p class="pl-sub">Every stamp on pilgrims' 7-stamp cards. Give stamps by hand (a correction, a parish activity done offline) or remove one. Either way, write why: the pilgrim sees it in their stamp history and in the bell.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('admin.passport.stamps.give') }}" class="st-give">
+            @csrf
+            <div class="field">
+                <label class="dm-label" for="stEmail">Pilgrim's email</label>
+                <input id="stEmail" type="email" name="email" class="giya-input" required value="{{ old('email', request('q') && str_contains(request('q'), '@') ? request('q') : '') }}" placeholder="pilgrim@example.com">
+            </div>
+            <div class="field">
+                <label class="dm-label" for="stCount">Stamps</label>
+                <input id="stCount" type="number" name="count" class="giya-input" min="1" max="7" value="{{ old('count', 1) }}" required>
+            </div>
+            <div class="field is-note">
+                <label class="dm-label" for="stNote">Why</label>
+                <input id="stNote" name="note" class="giya-input" maxlength="300" required value="{{ old('note') }}" placeholder="Joined the parish Visita on foot, Apr 2">
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Give stamps</button>
+            @if ($errors->hasAny(['email', 'count', 'note']))<p class="field-error">{{ $errors->first() }}</p>@endif
+        </form>
+
+        <form method="GET" action="{{ route('admin.passport') }}" class="st-filter">
+            <input type="hidden" name="view" value="stamps">
+            <input type="search" name="q" class="giya-input is-compact" value="{{ request('q') }}" placeholder="Search a pilgrim by name or email" aria-label="Search a pilgrim">
+            <select name="source" class="giya-input is-compact" aria-label="Kind of stamp" onchange="this.form.submit()">
+                <option value="">Every kind</option>
+                @foreach (['trip' => 'Trips', 'event' => 'Events', 'mass' => 'Sunday Mass', 'admin' => 'Given by hand'] as $k => $l)
+                    <option value="{{ $k }}" @selected(request('source') === $k)>{{ $l }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        </form>
+
+        @if (! $stamps || $stamps->isEmpty())
+            <x-empty-state icon="giya-tally" title="No stamps found" desc="Stamps appear here as pilgrims finish trips and events and check in at Mass." />
+        @else
+            <div class="adm-scroller mt-3">
+                <div>
+                    <table class="giya-table">
+                        <thead><tr><th>Pilgrim</th><th>For</th><th>When</th><th>Note</th><th class="pl-actions-head">Remove</th></tr></thead>
+                        <tbody>
+                            @foreach ($stamps as $st)
+                                @php $w = $st->what(); @endphp
+                                <tr @class(['is-muted' => $st->revoked_at])>
+                                    <td><div class="cell-strong">{{ $st->user->name ?? 'Deleted user' }}</div><div class="cell-small cell-muted">{{ $st->user->email ?? '' }}</div></td>
+                                    <td>
+                                        <span class="st-src">{{ __('giya.ledger.src_'.$st->source) }}</span>
+                                        <div class="cell-small cell-muted">{{ $st->source === 'mass' ? $w['place'] : $w['title'] }}@if ($st->seq > 1) (stamp {{ $st->seq }})@endif</div>
+                                    </td>
+                                    <td class="cell-small">{{ $st->earned_at?->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</td>
+                                    <td class="cell-small">
+                                        @if ($st->revoked_at)<span class="st-removed">Removed {{ $st->revoked_at->format('M j') }}: {{ $st->revoked_reason }}</span>
+                                        @else{{ $st->note }}@endif
+                                    </td>
+                                    <td>
+                                        @unless ($st->revoked_at)
+                                            <form method="POST" action="{{ route('admin.passport.stamps.remove', $st) }}" class="st-remove">
+                                                @csrf @method('PATCH')
+                                                <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why" aria-label="Why remove this stamp">
+                                                <button type="submit" class="icon-btn is-danger" title="Remove stamp" aria-label="Remove stamp"><i class="bi bi-trash3"></i></button>
+                                            </form>
+                                        @endunless
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="mt-3"><x-pagination :paginator="$stamps" /></div>
+        @endif
+    </div>
+@elseif ($tab === 'mass')
     <div class="card adm-panel">
         <div class="pl-head">
             <div>
@@ -82,11 +162,12 @@
         <div class="pl-head">
             <div>
                 <h2 class="dm-panel-title">Events</h2>
-                <p class="pl-sub">A photo scavenger hunt, a selfie with the priest: tasks done at a church within the dates. Finishing every task gives the event stamp, a note in the bell, and the reward if you set one.</p>
+                <p class="pl-sub">A photo scavenger hunt, a selfie with the priest, a town's feast day: tasks done at a church within the dates. When an event has a photo task, you check the photos on its Pilgrims page before the stamps are given. Without one, finishing every task gives the stamps at once.</p>
             </div>
             <div class="pe-new">
                 <button type="button" class="btn btn-outline" data-preset="hunt"><i class="bi bi-camera-fill"></i> Scavenger hunt</button>
                 <button type="button" class="btn btn-outline" data-preset="selfie"><i class="bi bi-giya-pilgrim"></i> Selfie with the priest</button>
+                <button type="button" class="btn btn-outline" data-preset="feast"><i class="bi bi-giya-candle"></i> Feast day</button>
                 <button type="button" class="btn btn-primary" data-preset="blank"><i class="bi bi-plus-lg"></i> New event</button>
             </div>
         </div>
@@ -98,7 +179,7 @@
                 <div>
                     <table class="giya-table">
                         <thead>
-                            <tr><th>Event</th><th>Where</th><th>Dates</th><th>Tasks</th><th>Stamps</th><th>Reward</th><th>Finished</th><th>Status</th><th class="pl-actions-head">Actions</th></tr>
+                            <tr><th>Event</th><th>Where</th><th>Dates</th><th>Tasks</th><th>Stamps</th><th>Reward</th><th>Pilgrims</th><th>Status</th><th class="pl-actions-head">Actions</th></tr>
                         </thead>
                         <tbody>
                             @foreach ($events as $e)
@@ -107,7 +188,7 @@
                                         : ($e->isRunning() ? ['Running', 'badge-green']
                                         : ($e->starts_on->isFuture() ? ['Upcoming', 'badge-gold'] : ['Ended', 'badge-brown']));
                                     $payload = [
-                                        'id' => $e->id, 'title' => $e->title, 'description' => $e->description,
+                                        'id' => $e->id, 'title' => $e->title, 'kind' => $e->kind, 'municipality' => $e->municipality, 'description' => $e->description,
                                         'starts_on' => $e->starts_on->toDateString(), 'ends_on' => $e->ends_on->toDateString(),
                                         'church_id' => $e->church_id, 'reward_type' => $e->reward_type, 'reward_value' => $e->reward_value,
                                         'is_active' => $e->is_active, 'stamps' => $e->stamps, 'url' => route('admin.passport.events.update', $e),
@@ -115,16 +196,20 @@
                                     ];
                                 @endphp
                                 <tr @class(['is-muted' => ! $e->is_active])>
-                                    <td><div class="cell-strong">{{ $e->title }}</div>@if ($e->description)<div class="cell-small cell-muted">{{ \Illuminate\Support\Str::limit($e->description, 70) }}</div>@endif</td>
+                                    <td><div class="cell-strong">{{ $e->title }}</div>@if ($e->isFeast())<span class="badge badge-gold">Feast day of {{ $e->municipality }}</span>@endif @if ($e->description)<div class="cell-small cell-muted">{{ \Illuminate\Support\Str::limit($e->description, 70) }}</div>@endif</td>
                                     <td class="cell-muted">{{ $e->church->name ?? 'Any church' }}</td>
                                     <td class="cell-small">{{ $e->starts_on->format('M j') }} to {{ $e->ends_on->format('M j, Y') }}</td>
                                     <td class="cell-small">{{ $e->tasks->count() }}</td>
                                     <td class="cell-small">{{ $e->stamps }}</td>
                                     <td class="cell-small">{{ $e->rewardLabel() ?? 'Stamps only' }}</td>
-                                    <td class="cell-small">{{ $e->finished_count }}</td>
+                                    <td class="cell-small">
+                                        <a href="{{ route('admin.passport.events.pilgrims', $e) }}" class="pl-link">{{ $e->finished_count }} approved</a>
+                                        @if ($e->waiting_count)<div><a href="{{ route('admin.passport.events.pilgrims', [$e, 'show' => 'waiting']) }}" class="badge badge-gold">{{ $e->waiting_count }} waiting</a></div>@endif
+                                    </td>
                                     <td><span class="badge {{ $status[1] }}">{{ $status[0] }}</span></td>
                                     <td>
                                         <div class="d-flex gap-1 justify-content-end">
+                                            <a class="icon-btn" title="Pilgrims" aria-label="Pilgrims taking part in {{ $e->title }}" href="{{ route('admin.passport.events.pilgrims', $e) }}"><i class="bi bi-giya-pilgrim"></i></a>
                                             <button type="button" class="icon-btn" title="Edit" aria-label="Edit {{ $e->title }}" data-event="{{ json_encode($payload) }}">
                                                 <i class="bi bi-pencil-square"></i>
                                             </button>
@@ -206,6 +291,22 @@
                     <div class="field is-full">
                         <label class="dm-label" for="evName">Name</label>
                         <input id="evName" name="title" class="giya-input" maxlength="120" required placeholder="Sinulog photo scavenger hunt">
+                    </div>
+                </div>
+                <div class="dm-row">
+                    <div class="field">
+                        <label class="dm-label" for="evKind">Kind</label>
+                        <select id="evKind" name="kind" class="giya-input">
+                            <option value="event">Event (scavenger hunt, selfie, anything)</option>
+                            <option value="feast">Municipal feast day</option>
+                        </select>
+                    </div>
+                    <div class="field" id="evTownField" hidden>
+                        <label class="dm-label" for="evTown">Town</label>
+                        <input id="evTown" name="municipality" class="giya-input" list="evTowns" maxlength="120" autocomplete="off" placeholder="Start typing, e.g. Carcar City">
+                        <datalist id="evTowns">
+                            @foreach (\App\Http\Controllers\Admin\ChurchController::TOWNS as $town)<option value="{{ $town }}"></option>@endforeach
+                        </datalist>
                     </div>
                 </div>
                 <div class="dm-row">
@@ -359,6 +460,9 @@
             tasks: [{ title: 'The church bell', needs_photo: true }, { title: 'The oldest image or statue', needs_photo: true }, { title: 'The holy water font', needs_photo: true }] },
         selfie: { title: 'Selfie with the priest', description: 'After Mass, greet the priest and take a selfie together.',
             tasks: [{ title: 'Selfie with the priest', description: 'Ask kindly after Mass.', needs_photo: true }] },
+        feast: { kind: 'feast', title: 'Feast day of ', description: 'Celebrate the town\'s patron saint: light a candle, pray, and take a photo with the patron\'s image.', stamps: 2,
+            tasks: [{ title: 'Light a candle at the church', needs_photo: false }, { title: 'Say a prayer for the patron saint', needs_photo: false },
+                    { title: 'Photo with the patron saint\'s image or a priest', description: 'Ask the parish first before photographing a priest.', needs_photo: true }] },
         blank: { title: '', description: '', tasks: [{ title: '', needs_photo: true }] },
     };
 
@@ -377,7 +481,10 @@
         el('evReward').value = e && e.reward_type ? e.reward_type : '';
         el('evRewardValue').value = e ? e.reward_value : 3;
         el('evActive').checked = e ? !!e.is_active : true;
-        el('evStamps').value = e ? (e.stamps || 1) : 1;
+        el('evStamps').value = e ? (e.stamps || 1) : (p.stamps || 1);
+        el('evKind').value = p.kind || 'event';
+        el('evTown').value = e && e.municipality ? e.municipality : '';
+        syncKind();
         el('evAnnounce').checked = !e;
         list.innerHTML = '';
         (p.tasks || []).forEach(addTask);
@@ -425,6 +532,19 @@
             if (!el('evChurchName').checkValidity()) { e.preventDefault(); el('evChurchName').reportValidity(); }
         });
     }
+
+    /* A feast day belongs to a town. */
+    function syncKind() {
+        const feast = el('evKind').value === 'feast';
+        el('evTownField').hidden = !feast;
+        el('evTown').required = feast;
+    }
+    if (el('evKind')) el('evKind').addEventListener('change', syncKind);
+    // "Feast day of" fills in with the town picked.
+    if (el('evTown')) el('evTown').addEventListener('change', function () {
+        const name = el('evName');
+        if (this.value && /^Feast day of\s*$/i.test(name.value.trim() + ' ')) name.value = 'Feast day of ' + this.value;
+    });
 
     function syncReward() {
         const t = el('evReward').value;

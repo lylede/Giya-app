@@ -66,6 +66,24 @@ class ProfileController extends Controller
                     ->latest('updated_at')->limit(3)->get()
                     ->map(fn ($t) => ['trip' => $t, 'status' => \App\Support\StampLedger::tripStatus($t)]),
                 // Events running now (a scavenger hunt, a selfie with the priest) and those finished.
+                // Every card stamp, removed ones too, newest first: the stamp history.
+                'history'    => \App\Support\StampLedger::ready()
+                    ? \App\Models\CardStamp::with('church')->where('user_id', $user->id)->latest('earned_at')->latest('id')->limit(60)->get()
+                    : collect(),
+                // What is waiting for an administrator, or was sent back.
+                'submissions' => collect()
+                    ->concat(\App\Support\PassportEvents::ready()
+                        ? \App\Models\PassportEventCompletion::with('event')->where('user_id', $user->id)
+                            ->whereIn('status', ['Pending', 'Rejected'])->latest('completed_at')->get()->filter(fn ($c) => $c->event)
+                            ->map(fn ($c) => ['kind' => 'event', 'state' => $c->status, 'title' => $c->event->title, 'note' => $c->review_note,
+                                'url' => route('passport.event', $c->event), 'at' => $c->completed_at])
+                        : [])
+                    ->concat(\Illuminate\Support\Facades\Schema::hasTable('trip_stories')
+                        ? \App\Models\TripStory::where('user_id', $user->id)->whereIn('status', ['Pending', 'Rejected'])->latest('updated_at')->get()
+                            ->map(fn ($st) => ['kind' => 'story', 'state' => $st->status, 'title' => $st->title, 'note' => null,
+                                'url' => route('plan.story', $st->itinerary_id), 'at' => $st->updated_at])
+                        : [])
+                    ->values(),
                 'events'     => \App\Support\PassportEvents::running($user),
                 'eventsDone' => \App\Support\PassportEvents::finished($user),
                 'photos' => \App\Support\PassportBook::ready()

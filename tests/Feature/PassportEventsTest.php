@@ -120,10 +120,24 @@ class PassportEventsTest extends TestCase
             $this->here + ['photo' => UploadedFile::fake()->image('bell.jpg', 600, 600)])->assertSessionHasNoErrors();
         $this->assertSame(0, PassportEventCompletion::count());
 
+        // It has a photo task, so finishing it waits for an administrator.
         $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $hello]), $this->here)
-            ->assertSessionHas('event_done', true);
+            ->assertSessionHas('event_done', false)->assertSessionHas('success', __('giya.events.sent_review'));
 
-        $this->assertSame(1, PassportEventCompletion::count());
+        $done = PassportEventCompletion::sole();
+        $this->assertSame('Pending', $done->status);
+        $this->assertSame(0, StampReward::where('event_id', $event->id)->count(), 'No reward before approval.');
+        $this->assertSame(0, \App\Models\CardStamp::count(), 'No stamp before approval.');
+        $this->actingAs($this->user)->get(route('passport.event', $event))->assertSee(__('giya.events.waiting_title'));
+        $this->actingAs($this->user)->get(route('profile'))->assertSee(__('giya.book.sub_event_wait'));
+
+        // The administrator sees the photo on the event's pilgrims page and approves.
+        $this->actingAs($this->admin)->get(route('admin.passport.events.pilgrims', $event))->assertOk()
+            ->assertSee($this->user->email)->assertSee('Waiting for you');
+        $this->actingAs($this->admin)->patch(route('admin.passport.completions.approve', $done))->assertRedirect();
+
+        $this->assertSame('Approved', $done->fresh()->status);
+        $this->assertSame(1, \App\Models\CardStamp::where('source', 'event')->count());
         $this->assertSame(3, StampReward::where('event_id', $event->id)->value('value'));
         $this->assertSame(6, \App\Models\Itinerary::limitFor($this->user->id), 'Three more free itineraries.');
         $this->assertSame(1, Notification::where('user_id', $this->user->id)
@@ -217,5 +231,70 @@ class PassportEventsTest extends TestCase
 
         $this->assertSame(3, \App\Models\CardStamp::where('source', 'event')->where('source_id', $event->id)->count());
         $this->assertSame(3, \App\Support\StampCard::for($this->user)['total']);
+    }
+
+    public function test_a_rejected_event_comes_back_with_a_note_and_can_be_sent_again(): void
+    {
+        $event = $this->hunt();
+        [$bell, $hello] = $event->tasks->all();
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $bell]),
+            $this->here + ['photo' => UploadedFile::fake()->image('bell.jpg', 600, 600)]);
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $hello]), $this->here);
+        $done = PassportEventCompletion::sole();
+
+        $this->actingAs($this->admin)->patch(route('admin.passport.completions.reject', $done), ['note' => 'The bell photo is too dark.'])->assertRedirect();
+        $this->assertSame('Rejected', $done->fresh()->status);
+        $this->assertSame(0, \App\Models\CardStamp::count());
+        $this->assertSame(1, Notification::where('user_id', $this->user->id)->where('message', 'The bell photo is too dark.')->count());
+        $this->actingAs($this->user)->get(route('passport.event', $event))->assertSee('The bell photo is too dark.')->assertSee(__('giya.events.redo'));
+
+        // Redoing the photo sends it again.
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $bell]),
+            $this->here + ['photo' => UploadedFile::fake()->image('bell2.jpg', 600, 600)]);
+        $this->assertSame('Pending', $done->fresh()->status);
+    }
+
+    public function test_an_event_without_photo_tasks_gives_its_stamps_at_once(): void
+    {
+        $event = $this->hunt(['tasks' => [['title' => 'Say hello to the sacristan', 'needs_photo' => '0']], 'stamps' => 2]);
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $event->tasks[0]]), $this->here)
+            ->assertSessionHas('event_done', true);
+
+        $this->assertSame('Approved', PassportEventCompletion::sole()->status);
+        $this->assertSame(2, \App\Models\CardStamp::where('source', 'event')->count());
+    }
+
+    public function test_a_feast_day_needs_its_town_and_shows_it(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.passport.events.store'), [
+            'title' => 'Feast of Sta. Catalina', 'kind' => 'feast', 'starts_on' => today()->toDateString(), 'ends_on' => today()->toDateString(),
+            'is_active' => '1', 'stamps' => 3, 'tasks' => [['title' => 'Light a candle', 'needs_photo' => '0']],
+        ])->assertSessionHasErrors('municipality');
+
+        $event = $this->hunt(['kind' => 'feast', 'municipality' => 'Carcar City', 'title' => 'Feast of Sta. Catalina', 'stamps' => 3]);
+        $this->assertTrue($event->isFeast());
+        $this->actingAs($this->user)->get(route('passport.event', $event))->assertSee(__('giya.events.feast_of', ['town' => 'Carcar City']));
+        $this->actingAs($this->admin)->get(route('admin.passport'))->assertSee('Feast day of Carcar City');
+    }
+
+    public function test_an_admin_gives_and_removes_stamps_and_the_pilgrim_sees_why(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.passport.stamps.give'),
+            ['email' => $this->user->email, 'count' => 2, 'note' => 'Parish Visita on foot'])->assertRedirect();
+
+        $this->assertSame(2, \App\Models\CardStamp::kept()->where('source', 'admin')->count());
+        $this->assertSame(2, \App\Support\StampCard::for($this->user)['total']);
+
+        $stamp = \App\Models\CardStamp::where('source', 'admin')->first();
+        $this->actingAs($this->admin)->get(route('admin.passport', ['view' => 'stamps']))->assertOk()->assertSee('Parish Visita on foot');
+        $this->actingAs($this->admin)->patch(route('admin.passport.stamps.remove', $stamp), ['reason' => 'Given twice by mistake'])->assertRedirect();
+
+        $this->assertSame(1, \App\Models\CardStamp::kept()->count());
+        $this->actingAs($this->user)->get(route('profile'))->assertOk()
+            ->assertSee(__('giya.book.history'))->assertSee('Parish Visita on foot')
+            ->assertSee(__('giya.book.removed', ['reason' => 'Given twice by mistake']));
+
+        $this->actingAs($this->admin)->post(route('admin.passport.stamps.give'), ['email' => 'nobody@example.com', 'count' => 1, 'note' => 'x'])
+            ->assertSessionHasErrors('email');
     }
 }

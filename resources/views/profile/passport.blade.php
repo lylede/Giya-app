@@ -48,9 +48,9 @@
             ]);
         }
         foreach ($passport['events'] as $e) {
-            if ($e['finished']) continue;
+            if ($e['finished']) continue;   // waiting or sent back: listed under "Waiting and sent back"
             $items->push([
-                'kind'   => 'event',
+                'kind'   => $e['event']->isFeast() ? 'feast' : 'event',
                 'url'    => route('passport.event', $e['event']),
                 'name'   => $e['event']->title,
                 'earned' => null,
@@ -63,8 +63,8 @@
         $earnedCount = $passport['ledger']->count();
         $items = $items->whereNotNull('earned')->sortByDesc(fn ($i) => $i['earned']->timestamp)
             ->concat($items->whereNull('earned'))->values();
-        $icon = ['trip' => 'giya-route', 'visita' => 'giya-route', 'event' => 'star-fill', 'mass' => 'giya-spires'];
-        $kindLabel = ['trip' => 'giya.book.kind_trip', 'visita' => 'giya.book.kind_visita', 'event' => 'giya.book.kind_event', 'mass' => 'giya.book.kind_mass'];
+        $icon = ['trip' => 'giya-route', 'visita' => 'giya-route', 'event' => 'star-fill', 'feast' => 'giya-candle', 'mass' => 'giya-spires', 'admin' => 'gift'];
+        $kindLabel = ['trip' => 'giya.book.kind_trip', 'visita' => 'giya.book.kind_visita', 'event' => 'giya.book.kind_event', 'feast' => 'giya.book.kind_feast', 'mass' => 'giya.book.kind_mass', 'admin' => 'giya.book.kind_admin'];
     @endphp
 
     <section class="pp-section" aria-labelledby="ppStamps">
@@ -100,6 +100,64 @@
                     </li>
                 @endforeach
             </ul>
+        @endif
+    </section>
+
+    {{-- What is waiting for an administrator, or came back with a note. --}}
+    @if ($passport['submissions']->isNotEmpty())
+        <section class="pp-section" aria-labelledby="ppSubs">
+            <h3 class="pp-h" id="ppSubs">{{ __('giya.book.submissions') }}</h3>
+            <ul class="sh-list">
+                @foreach ($passport['submissions'] as $sub)
+                    <li @class(['sh-row', 'is-no' => $sub['state'] === 'Rejected'])>
+                        <span class="sh-icon" aria-hidden="true"><i class="bi {{ $sub['state'] === 'Rejected' ? 'bi-arrow-counterclockwise' : 'bi-hourglass-split' }}"></i></span>
+                        <a class="sh-text" href="{{ $sub['url'] }}">
+                            <b>{{ $sub['title'] }}</b>
+                            <span>
+                                @if ($sub['kind'] === 'event')
+                                    {{ $sub['state'] === 'Pending' ? __('giya.book.sub_event_wait') : __('giya.book.sub_event_no', ['note' => $sub['note'] ?: __('giya.events.rejected_how')]) }}
+                                @else
+                                    {{ $sub['state'] === 'Pending' ? __('giya.book.sub_story_wait') : __('giya.book.sub_story_no') }}
+                                @endif
+                            </span>
+                        </a>
+                        <i class="bi bi-chevron-right sh-go" aria-hidden="true"></i>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- Every card stamp, newest first: earned, given by hand, or removed (with why). --}}
+    <section class="pp-section" aria-labelledby="stampHistory" id="stampHistoryBox">
+        <div class="pp-h-row">
+            <h3 class="pp-h" id="stampHistory">{{ __('giya.book.history') }}</h3>
+            @if ($passport['history']->isNotEmpty())
+                <span class="pp-h-note">{{ trans_choice('giya.book.trip_stamps', $passport['history']->whereNull('revoked_at')->count(), ['count' => $passport['history']->whereNull('revoked_at')->count()]) }}</span>
+            @endif
+        </div>
+        @if ($passport['history']->isEmpty())
+            <p class="pp-empty">{{ __('giya.book.history_empty') }}</p>
+        @else
+            <ul class="sh-list">
+                @foreach ($passport['history'] as $n => $h)
+                    @php $w = $h->what(); @endphp
+                    <li @class(['sh-row', 'is-removed' => $h->revoked_at, 'is-extra' => $n >= 8])>
+                        <span class="sh-icon" aria-hidden="true"><i class="bi bi-{{ $icon[$w['kind']] ?? 'star-fill' }}"></i></span>
+                        <span class="sh-text">
+                            <b>{{ $h->source === 'mass' ? $w['place'] : $w['title'] }}</b>
+                            <span>
+                                {{ __($kindLabel[$w['kind']] ?? 'giya.book.kind_event') }}, {{ $h->earned_at?->translatedFormat('M j, Y') }}
+                            </span>
+                            @if ($h->revoked_at)<span class="sh-why">{{ __('giya.book.removed', ['reason' => $h->revoked_reason]) }}</span>@endif
+                        </span>
+                        <span class="sh-amount">{{ $h->revoked_at ? '0' : '+1' }}</span>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($passport['history']->count() > 8)
+                <button type="button" class="pp-more" onclick="this.previousElementSibling.classList.add('is-all'); this.remove()">{{ __('giya.book.history_more', ['count' => $passport['history']->count()]) }}</button>
+            @endif
         @endif
     </section>
 

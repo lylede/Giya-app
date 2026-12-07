@@ -26,7 +26,7 @@ class PassportEventController extends Controller
         $p = PassportEvents::progress(Auth::user(), $event);
 
         // The stamp is shown here, so the "You earned this stamp" window need not.
-        if ($p['finished'] && ! $p['finished']->seen_at) {
+        if ($p['finished'] && $p['finished']->isApproved() && ! $p['finished']->seen_at) {
             $p['finished']->update(['seen_at' => now()]);
         }
 
@@ -91,8 +91,9 @@ class PassportEventController extends Controller
         $done = PassportEvents::collect($user, $task, $church, $photo);
 
         return redirect()->route('passport.event', $event)
-            ->with('event_done', (bool) $done)
-            ->with('success', $done ? __('giya.events.done_toast') : __('giya.book.badge_toast', ['badge' => $task->title]));
+            ->with('event_done', (bool) $done && $done->isApproved())
+            ->with('success', ! $done ? __('giya.book.badge_toast', ['badge' => $task->title])
+                : ($done->isApproved() ? __('giya.events.done_toast') : __('giya.events.sent_review')));
     }
 
     private function savePhoto($file, PassportEvent $event): string

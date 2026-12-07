@@ -9272,3 +9272,61 @@ html[data-theme="dark"] .stampcard-seal .pb-seal { color: var(--gold-light); }
 .stampcard-circle { max-width: 76px; }
 .stampcard-seal { width: 118%; margin: -9%; }
 @media (max-width: 480px) { .stampcard-circle { max-width: 56px; } }
+
+/* Event page: waiting for review, or turned down with a note. */
+.pb-status-wait { color: #8A5A0B; }
+.pb-status-no { color: var(--danger, #B42318); }
+html[data-theme="dark"] .pb-status-wait { color: var(--gold-light); }
+.pb-review-note { display: block; margin: 2px 0; padding: 8px 10px; border-radius: 8px; background: rgba(180, 35, 24, .07); color: var(--text); font-style: italic; }
+
+/* Admin > Passport > an event's pilgrims. */
+.pp-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 12px; font-size: .8125rem; font-weight: 700; color: var(--primary); text-decoration: none; }
+.sm-tabs.is-inline { margin: 0; }
+.ep-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ep-row { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: 10px 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface, #fff); }
+.ep-row.is-waiting { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+.ep-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ep-who b { font-size: .875rem; }
+.ep-who > span:not(.badge) { font-size: .75rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.ep-who .badge { align-self: flex-start; margin-top: 2px; }
+.ep-note { font-size: .75rem; color: var(--text-muted); font-style: italic; }
+.ep-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.ep-tasks li { width: 96px; display: flex; flex-direction: column; gap: 4px; }
+.ep-tasks img, .ep-tick { width: 96px; height: 72px; border-radius: 8px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--bg-input, #F5EFE6); color: var(--text-muted); font-size: 1.25rem; }
+.ep-tasks li.is-done .ep-tick { color: #2F7A4A; }
+.ep-tasks small { font-size: .6875rem; line-height: 1.3; color: var(--text); }
+.ep-tasks small span { color: var(--text-muted); }
+.ep-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 640px) { .ep-row { grid-template-columns: 1fr; } }
+
+/* Admin > Passport > Stamps. */
+.st-give { display: grid; grid-template-columns: minmax(180px, 1.4fr) 90px minmax(180px, 2fr) auto; gap: 8px; align-items: end; margin: 0 0 16px; }
+.st-give .field { margin: 0; }
+@media (max-width: 760px) { .st-give { grid-template-columns: 1fr 1fr; } .st-give .is-note, .st-give button { grid-column: 1 / -1; } }
+.st-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-src { display: inline-flex; align-items: center; gap: 5px; font-size: .75rem; font-weight: 700; }
+.st-removed { color: var(--danger, #B42318); font-size: .75rem; }
+.st-remove { display: flex; gap: 6px; }
+.st-remove .giya-input { min-width: 150px; }
+.pl-link { color: var(--primary); font-weight: 700; text-decoration: none; }
+.pl-link:hover { text-decoration: underline; }
+
+/* Profile: stamp history, and what is waiting or sent back. */
+.sh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sh-list:not(.is-all) .sh-row.is-extra { display: none; }
+.sh-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #FBF6EC; border: 1px solid rgba(142, 59, 47, .12); }
+html[data-theme="dark"] .sh-row { background: #2A211B; border-color: rgba(231, 165, 143, .14); }
+.sh-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #F3E3C2; color: #8A5A0B; }
+html[data-theme="dark"] .sh-icon { background: #3A2E1E; color: var(--gold-light); }
+.sh-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--text); text-decoration: none; }
+.sh-text b { font-size: .8125rem; }
+.sh-text span { font-size: .75rem; color: var(--text-muted); }
+.sh-text .sh-why { color: var(--danger, #B42318); }
+.sh-amount { font-weight: 800; font-size: .875rem; color: #2F7A4A; font-variant-numeric: tabular-nums; }
+.sh-row.is-removed { opacity: .75; }
+.sh-row.is-removed .sh-amount { color: var(--text-muted); text-decoration: line-through; }
+.sh-row.is-removed b { text-decoration: line-through; }
+.sh-row.is-no { border-color: rgba(180, 35, 24, .3); }
+.sh-row.is-no .sh-icon { background: rgba(180, 35, 24, .1); color: var(--danger, #B42318); }
+.sh-go { color: var(--primary); }
+.pp-more { margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--primary); font-weight: 700; font-size: .8125rem; cursor: pointer; }

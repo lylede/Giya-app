@@ -12,7 +12,7 @@
         try {
             $stamps = \App\Models\ChurchStamp::with('church')->where('user_id', auth()->id())->whereNull('seen_at')->get();
             $events = \App\Support\PassportEvents::ready()
-                ? \App\Models\PassportEventCompletion::with('event.church')->where('user_id', auth()->id())->whereNull('seen_at')->get()
+                ? \App\Models\PassportEventCompletion::with('event.church')->approved()->where('user_id', auth()->id())->whereNull('seen_at')->get()
                 : collect();
 
             foreach ($stamps as $s) {
