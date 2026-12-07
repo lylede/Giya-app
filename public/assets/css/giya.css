@@ -9225,3 +9225,4 @@ html[data-theme="dark"] .story-card { background: #2A211B; border-color: rgba(23
 .review-photo img { display: block; width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
 .review-photo-actions { display: flex; gap: 8px; align-items: center; }
 .review-church { margin: -6px 0 14px; font-size: .9375rem; font-weight: 700; color: var(--primary); }
+.dm-hint.is-error { color: var(--primary); font-weight: 700; }

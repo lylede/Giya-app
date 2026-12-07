@@ -31,10 +31,12 @@
                         <option value="{{ $k }}" @selected(request('show', 'waiting') === $k)>{{ $l }}</option>
                     @endforeach
                 </select>
-                <select name="church" class="giya-input is-compact" aria-label="Church" onchange="this.form.submit()">
-                    <option value="">Every church</option>
-                    @foreach ($churches as $c)<option value="{{ $c->id }}" @selected(request()->integer('church') === $c->id)>{{ $c->name }}</option>@endforeach
-                </select>
+                {{-- Type to search for a church; empty shows every church. --}}
+                @php $picked = $churches->firstWhere('id', request()->integer('church')); @endphp
+                <input type="hidden" name="church" id="mpChurch" value="{{ $picked?->id }}">
+                <input id="mpChurchName" class="giya-input is-compact" list="evChurches" autocomplete="off" aria-label="Church"
+                       placeholder="Every church. Type to search"
+                       value="{{ $picked ? $picked->name.' ('.\App\Services\RoutePlanner::townName((string) ($picked->municipality ?: $picked->location)).')' : '' }}">
             </form>
         </div>
         @if (! $masses || $masses->isEmpty())
@@ -229,11 +231,18 @@
                         <small class="dm-hint">On the 7-stamp card, for finishing every task.</small>
                     </div>
                     <div class="field">
-                        <label class="dm-label" for="evChurch">Where</label>
-                        <select id="evChurch" name="church_id" class="giya-input">
-                            <option value="">Any church</option>
-                            @foreach ($churches as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach
-                        </select>
+                        {{-- Type to search: too many churches for a dropdown. The
+                             town is in each name, as two parishes can share one. --}}
+                        <label class="dm-label" for="evChurchName">Where</label>
+                        <input id="evChurchName" class="giya-input" list="evChurches" autocomplete="off"
+                               placeholder="Any church. Type to search for one">
+                        <input type="hidden" name="church_id" id="evChurch">
+                        <datalist id="evChurches">
+                            @foreach ($churches as $c)
+                                <option value="{{ $c->name }} ({{ \App\Services\RoutePlanner::townName((string) ($c->municipality ?: $c->location)) }})" data-id="{{ $c->id }}"></option>
+                            @endforeach
+                        </datalist>
+                        <small class="dm-hint" id="evChurchHint">Leave empty for any church.</small>
                     </div>
                 </div>
                 <div class="dm-row">
@@ -363,6 +372,8 @@
         el('evStart').value = e ? e.starts_on : today;
         el('evEnd').value = e ? e.ends_on : inDays(14);
         el('evChurch').value = e && e.church_id ? e.church_id : '';
+        el('evChurchName').value = e && e.church_id ? (CHURCH_NAME[e.church_id] || '') : '';
+        syncChurch();
         el('evReward').value = e && e.reward_type ? e.reward_type : '';
         el('evRewardValue').value = e ? e.reward_value : 3;
         el('evActive').checked = e ? !!e.is_active : true;
@@ -373,6 +384,46 @@
         syncReward();
         GiyaUI.Modal.open('eventModal');
         setTimeout(() => el('evName').focus(), 60);
+    }
+
+    /* Mass photos: pick a church by typing; empty shows every church. */
+    if (el('mpChurchName')) {
+        el('mpChurchName').addEventListener('change', function () {
+            const typed = this.value.trim().toLowerCase();
+            const id = typed === '' ? '' : (CHURCH_ID_ALL[typed] || null);
+            if (id === null) return;   // not a church in the list yet
+            el('mpChurch').value = id;
+            this.form.submit();
+        });
+    }
+
+    /* Where: the typed name must be one of the churches, or empty for any. */
+    const CHURCH_ID = {}, CHURCH_NAME = {};
+    const CHURCH_ID_ALL = CHURCH_ID;
+    document.querySelectorAll('#evChurches option').forEach(function (o) {
+        CHURCH_ID[o.value.toLowerCase()] = o.dataset.id;
+        CHURCH_NAME[o.dataset.id] = o.value;
+    });
+    // While typing, only the id follows; the warning waits until they leave the box.
+    function syncChurch(e) {
+        const box = el('evChurchName');
+        const typed = box.value.trim();
+        const id = CHURCH_ID[typed.toLowerCase()] || '';
+        el('evChurch').value = id;
+        const bad = typed !== '' && !id && !(e && e.type === 'input');
+        box.setCustomValidity(bad ? 'Choose a church from the list, or leave it empty for any church.' : '');
+        el('evChurchHint').textContent = bad ? 'Choose a church from the list, or leave it empty for any church.'
+            : (id ? 'Only at this church.' : 'Leave empty for any church.');
+        el('evChurchHint').classList.toggle('is-error', bad);
+    }
+    if (el('evChurchName')) {
+        el('evChurchName').addEventListener('input', syncChurch);
+        el('evChurchName').addEventListener('change', syncChurch);
+        el('evChurchName').addEventListener('blur', syncChurch);
+        el('evForm').addEventListener('submit', function (e) {
+            syncChurch();
+            if (!el('evChurchName').checkValidity()) { e.preventDefault(); el('evChurchName').reportValidity(); }
+        });
     }
 
     function syncReward() {

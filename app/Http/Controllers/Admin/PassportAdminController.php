@@ -46,7 +46,7 @@ class PassportAdminController extends Controller
                 : null,
             'massWaiting' => \App\Support\StampLedger::ready()
                 ? \App\Models\CardStamp::where('source', 'mass')->whereNull('reviewed_at')->whereNull('revoked_at')->count() : 0,
-            'churches' => Church::active()->orderBy('name')->get(['id', 'name']),
+            'churches' => Church::active()->orderBy('name')->get(['id', 'name', 'municipality', 'location']),
             'summary'  => [
                 'stamps'  => ChurchStamp::count(),
                 'running' => PassportEvent::running()->count(),
