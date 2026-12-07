@@ -92,12 +92,21 @@ class ProfileController extends Controller
                 'eventsDone' => \App\Support\PassportEvents::finished($user),
                 'photos' => \App\Support\PassportBook::ready()
                     ? \App\Models\PassportBadge::with('church')->where('user_id', $user->id)
-                        ->whereNotNull('photo_url')->latest('completed_at')->limit(12)->get()
+                        ->whereNotNull('photo_url')->latest('completed_at')->limit(60)->get()
                     : collect(),
             ],
         ]);
     }
 
+
+    /** A pilgrim removes one of their visit photos; the quest stays done. */
+    public function removePhoto(\App\Models\PassportBadge $photo): RedirectResponse
+    {
+        abort_unless($photo->user_id === Auth::id(), 404);
+        \App\Support\VisitPhotos::remove($photo);
+
+        return redirect()->route('profile', ['tab' => 'stamps'])->withFragment('ppPhotos')->with('success', __('giya.photos.removed_own'));
+    }
 
     public function update(Request $request): RedirectResponse
     {

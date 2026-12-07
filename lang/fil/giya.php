@@ -1510,4 +1510,14 @@ return [
         'card' => 'Card :n',
         'no' => 'Sertipiko blg. :no',
     ],
+
+    'photos' => [
+        'count' => '{1} 1 litrato|[2,*] :count na litrato',
+        'remove' => 'Alisin ang litrato',
+        'remove_q' => 'Alisin ang litratong ito?',
+        'remove_body' => 'Mawawala ito sa Aking mga tatak at sa iyong mga kuwento ng biyahe, at hindi na maibabalik. Tapos pa rin ang quest.',
+        'removed_own' => 'Naalis ang litrato. Tapos pa rin ang quest.',
+        'removed_title' => 'May litrato ng pagdalaw na inalis',
+        'removed_body' => 'Inalis ng GIYA ang iyong litrato sa :church: :reason. Tapos pa rin ang quest.',
+    ],
 ];

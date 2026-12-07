@@ -75,6 +75,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::get('/profile',            [ProfileController::class, 'index'])->name('profile');
     // My stamps has its own tab on the profile; this is its address.
     Route::get('/profile/stamps', fn () => redirect()->route('profile', ['tab' => 'stamps']))->name('profile.stamps');
+    Route::delete('/profile/photos/{photo}', [ProfileController::class, 'removePhoto'])->whereNumber('photo')->name('profile.photos.remove');
     Route::get('/rewards/{reward}/certificate', [\App\Http\Controllers\CertificateController::class, 'show'])->whereNumber('reward')->name('rewards.certificate');
     Route::patch('/profile',          [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile',         [ProfileController::class, 'destroy'])->middleware('throttle:5,1')->name('profile.destroy');
@@ -254,6 +255,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::patch('/passport/finished/{completion}/approve', [\App\Http\Controllers\Admin\PassportAdminController::class, 'approveCompletion'])->name('passport.completions.approve');
     Route::patch('/passport/finished/{completion}/reject', [\App\Http\Controllers\Admin\PassportAdminController::class, 'rejectCompletion'])->name('passport.completions.reject');
     Route::post('/passport/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'giveStamps'])->name('passport.stamps.give');
+    Route::delete('/passport/photos/{photo}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removePhoto'])->whereNumber('photo')->name('passport.photos.remove');
     Route::patch('/passport/stamps/{stamp}/remove', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removeStamp'])->name('passport.stamps.remove');
     Route::put('/passport/quests/built-in/{key}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateBuiltIn'])->whereIn('key', \App\Support\QuestSetup::BUILT_IN)->name('passport.quests.builtin');
     Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');

@@ -9,6 +9,7 @@
     <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events @if ($eventsWaiting)<b class="sm-tab-count" title="Finished, waiting for you">{{ $eventsWaiting }}</b>@endif</a>
     <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Visit quests</a>
     <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos @if ($massWaiting)<b class="sm-tab-count">{{ $massWaiting }}</b>@endif</a>
+    <a href="{{ route('admin.passport', ['view' => 'photos']) }}" @class(['sm-tab', 'is-on' => $tab === 'photos'])><i class="bi bi-camera-fill"></i> Visit photos</a>
     <a href="{{ route('admin.passport', ['view' => 'stamps']) }}" @class(['sm-tab', 'is-on' => $tab === 'stamps'])><i class="bi bi-giya-tally"></i> Stamps</a>
 </nav>
 
@@ -19,7 +20,52 @@
     <x-stat-tile icon="camera-fill" label="Photos waiting for you" :value="$summary['waiting']" tone="gold" />
 </div>
 
-@if ($tab === 'stamps')
+@if ($tab === 'photos')
+    <div class="card adm-panel">
+        <div class="pl-head">
+            <div>
+                <h2 class="dm-panel-title">Visit photos</h2>
+                <p class="pl-sub">Photos pilgrims take for their quests and Faith Quest tasks. They show in the pilgrim's My stamps, and on their trip stories once a story is approved. Remove one that should not be shown: write why, and the pilgrim sees it. The quest stays done.</p>
+            </div>
+        </div>
+
+        <form method="GET" action="{{ route('admin.passport') }}" class="st-filter" id="vpFilter">
+            <input type="hidden" name="view" value="photos">
+            <input type="search" name="q" class="giya-input is-compact" value="{{ request('q') }}" placeholder="Search a pilgrim by name or email" aria-label="Search a pilgrim">
+            <input type="hidden" name="church" id="vpChurch" value="{{ request('church') }}">
+            @php $picked = $churches->firstWhere('id', (int) request('church')); @endphp
+            <input class="giya-input is-compact" id="vpChurchName" list="vpChurches" autocomplete="off" placeholder="Any church"
+                   value="{{ $picked ? $picked->name.($picked->municipality ? ' ('.$picked->municipality.')' : '') : '' }}" aria-label="Church">
+            <datalist id="vpChurches">
+                @foreach ($churches as $c)<option value="{{ $c->name }}{{ $c->municipality ? ' ('.$c->municipality.')' : '' }}" data-id="{{ $c->id }}"></option>@endforeach
+            </datalist>
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        </form>
+
+        @if (! $photos || $photos->isEmpty())
+            <x-empty-state icon="camera-fill" title="No visit photos found" desc="Photos appear here as pilgrims do their photo quests." />
+        @else
+            <ul class="vp-grid">
+                @foreach ($photos as $ph)
+                    <li class="vp-item">
+                        <a href="{{ $ph->photo() }}" target="_blank" rel="noopener"><img src="{{ $ph->photo() }}" alt="Photo by {{ $ph->user->name ?? 'a pilgrim' }} at {{ $ph->church->name ?? 'a church' }}" loading="lazy"></a>
+                        <div class="vp-meta">
+                            <b>{{ $ph->church->name ?? 'Church removed' }}</b>
+                            <span>{{ \App\Support\VisitPhotos::label($ph) }}</span>
+                            <span>{{ $ph->user->name ?? 'Deleted user' }} · {{ $ph->completed_at?->format('M j, Y') }}</span>
+                        </div>
+                        <form method="POST" action="{{ route('admin.passport.photos.remove', $ph) }}" class="vp-remove">
+                            @csrf @method('DELETE')
+                            <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why remove it" aria-label="Why remove this photo">
+                            <button type="submit" class="icon-btn is-danger" title="Remove photo" aria-label="Remove photo"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="mt-3"><x-pagination :paginator="$photos" /></div>
+        @endif
+    </div>
+@elseif ($tab === 'stamps')
     <div class="card adm-panel">
         <div class="pl-head">
             <div>
@@ -669,6 +715,18 @@
         el('qActive').checked = x ? !!x.is_active : true;
         el('qOrder').value = x ? x.sort_order : 0;
         GiyaUI.Modal.open('questModal');
+    }
+
+    /* Visit photos: pick a church by typing its name. */
+    const vpName = el('vpChurchName');
+    if (vpName) {
+        const ids = {};
+        document.querySelectorAll('#vpChurches option').forEach(o => { ids[o.value.toLowerCase()] = o.dataset.id; });
+        vpName.addEventListener('change', function () {
+            const id = ids[this.value.trim().toLowerCase()];
+            el('vpChurch').value = this.value.trim() ? (id || '') : '';
+            if (id || !this.value.trim()) el('vpFilter').submit();
+        });
     }
 
     /* ── Built-in quests ── */

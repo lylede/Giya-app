@@ -1520,4 +1520,14 @@ return [
         'card' => 'Card :n',
         'no' => 'Certificate no. :no',
     ],
+
+    'photos' => [
+        'count' => '{1} 1 photo|[2,*] :count photos',
+        'remove' => 'Remove photo',
+        'remove_q' => 'Remove this photo?',
+        'remove_body' => 'It leaves My stamps and your trip stories, and cannot be brought back. The quest stays done.',
+        'removed_own' => 'Photo removed. The quest stays done.',
+        'removed_title' => 'A visit photo was removed',
+        'removed_body' => 'Your photo at :church was removed by GIYA: :reason. The quest stays done.',
+    ],
 ];

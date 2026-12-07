@@ -1510,4 +1510,14 @@ return [
         'card' => 'Card :n',
         'no' => 'Sertipiko no. :no',
     ],
+
+    'photos' => [
+        'count' => '{1} 1 ka litrato|[2,*] :count ka litrato',
+        'remove' => 'Tangtanga ang litrato',
+        'remove_q' => 'Tangtangon ba kini nga litrato?',
+        'remove_body' => 'Mawala kini sa Akong mga tatak ug sa imong mga istorya sa biyahe, ug dili na mabalik. Nahuman gihapon ang quest.',
+        'removed_own' => 'Natangtang ang litrato. Nahuman gihapon ang quest.',
+        'removed_title' => 'Gitangtang ang usa ka litrato sa pagduaw',
+        'removed_body' => 'Gitangtang sa GIYA ang imong litrato sa :church: :reason. Nahuman gihapon ang quest.',
+    ],
 ];

@@ -186,12 +186,27 @@
 
     @if ($passport['photos']->isNotEmpty())
         <section class="pp-section" aria-labelledby="ppPhotos">
-            <h3 class="pp-h" id="ppPhotos">{{ __('giya.passport.photos') }}</h3>
-            <ul class="pp-photos">
-                @foreach ($passport['photos'] as $p)
-                    <li><img src="{{ $p->photo() }}" alt="{{ $p->church?->name }}" loading="lazy"><span>{{ $p->church?->name }}</span></li>
+            <div class="pp-h-row">
+                <h3 class="pp-h" id="ppPhotos">{{ __('giya.passport.photos') }}</h3>
+                <span class="pp-h-note">{{ trans_choice('giya.photos.count', $passport['photos']->count(), ['count' => $passport['photos']->count()]) }}</span>
+            </div>
+            {{-- The pilgrim's own photos: open one full size, or remove it (the quest stays done). --}}
+            <ul class="pp-photos" id="ppPhotoList">
+                @foreach ($passport['photos'] as $n => $p)
+                    <li @class(['is-extra' => $n >= 12])>
+                        <a href="{{ $p->photo() }}" target="_blank" rel="noopener"><img src="{{ $p->photo() }}" alt="{{ $p->church?->name }}" loading="lazy"></a>
+                        <span>{{ $p->church?->name }}</span>
+                        <form method="POST" action="{{ route('profile.photos.remove', $p) }}" class="pp-photo-del"
+                              data-confirm-title="{{ __('giya.photos.remove_q') }}" data-confirm="{{ __('giya.photos.remove_body') }}" data-confirm-ok="{{ __('giya.photos.remove') }}">
+                            @csrf @method('DELETE')
+                            <button type="submit" aria-label="{{ __('giya.photos.remove') }}: {{ $p->church?->name }}" title="{{ __('giya.photos.remove') }}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+                        </form>
+                    </li>
                 @endforeach
             </ul>
+            @if ($passport['photos']->count() > 12)
+                <button type="button" class="pp-more" onclick="document.getElementById('ppPhotoList').classList.add('is-all'); this.remove()">{{ __('giya.book.history_more', ['count' => $passport['photos']->count()]) }}</button>
+            @endif
         </section>
     @endif
 </div>

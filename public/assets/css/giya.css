@@ -9424,3 +9424,21 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .profile-title .bi { font-size: .6875rem; }
 .sh-row.is-reward .btn { flex-shrink: 0; }
 .sh-note { font-size: .75rem; color: var(--text-muted); text-align: right; }
+
+/* My stamps: a pilgrim's visit photos, each with a remove button. */
+.pp-photos li { position: relative; }
+.pp-photos li.is-extra { display: none; }
+.pp-photos.is-all li.is-extra { display: flex; }
+.pp-photo-del { position: absolute; top: 6px; right: 6px; margin: 0; }
+.pp-photo-del button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(28, 20, 16, .72); color: #fff; display: grid; place-items: center; cursor: pointer; font-size: .8125rem; }
+.pp-photo-del button:hover, .pp-photo-del button:focus-visible { background: var(--danger, #B42318); }
+
+/* Admin > Faith Quests > Visit photos. */
+.vp-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.vp-item { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; background: var(--surface, #fff); }
+.vp-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.vp-meta { padding: 8px 10px 0; display: flex; flex-direction: column; gap: 2px; font-size: .75rem; min-width: 0; }
+.vp-meta b { font-size: .8125rem; overflow-wrap: anywhere; }
+.vp-meta span { color: var(--text-muted); overflow-wrap: anywhere; }
+.vp-remove { display: flex; gap: 6px; padding: 8px 10px 10px; margin-top: auto; }
+.vp-remove .giya-input { min-width: 0; flex: 1; }

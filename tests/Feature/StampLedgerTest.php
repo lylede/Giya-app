@@ -286,4 +286,36 @@ class StampLedgerTest extends TestCase
         $this->actingAs($admin)->put(route('admin.passport.quests.builtin', 'pray'), ['on' => '0'])->assertSessionHasErrors('on');
         $this->assertTrue(\App\Support\QuestSetup::builtIn()['pray']['on']);
     }
+
+    /** A pilgrim removes their own visit photo; an admin removes one with a reason. */
+    public function test_visit_photos_can_be_removed_by_the_pilgrim_and_an_admin(): void
+    {
+        $trip = $this->trip(2);
+        $stops = $trip->stops()->get();
+        $make = fn ($stop) => \App\Models\PassportBadge::updateOrCreate(
+            ['user_id' => $this->user->id, 'church_id' => $stop->church_id, 'badge' => 'photo'],
+            ['photo_url' => '/uploads/x'.$stop->id.'.jpg', 'completed_at' => now()]);
+        [$mine, $flagged] = [$make($stops[0]), $make($stops[1])];
+
+        $this->actingAs($this->user)->get(route('profile', ['tab' => 'stamps']))->assertOk()
+            ->assertSee(route('profile.photos.remove', $mine), false);
+
+        // Someone else's photo is not theirs to remove.
+        $other = User::create(['name' => 'Other', 'email' => 'o@example.com', 'password_hash' => bcrypt('x'), 'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($other)->delete(route('profile.photos.remove', $mine))->assertNotFound();
+
+        $this->actingAs($this->user)->delete(route('profile.photos.remove', $mine))->assertRedirect();
+        $this->assertNull($mine->fresh()->photo_url);
+        $this->assertTrue($mine->fresh()->exists, 'The quest stays done.');
+
+        $admin = $this->adminUser();
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'photos']))->assertOk()
+            ->assertSee(route('admin.passport.photos.remove', $flagged), false)
+            ->assertDontSee(route('admin.passport.photos.remove', $mine), false);
+        $this->actingAs($admin)->delete(route('admin.passport.photos.remove', $flagged), ['reason' => 'Shows another person'])->assertRedirect();
+
+        $this->assertNull($flagged->fresh()->photo_url);
+        $this->assertSame(1, \App\Models\Notification::where('user_id', $this->user->id)->where('title', __('giya.photos.removed_title'))->count());
+        $this->actingAs($this->user)->delete(route('admin.passport.photos.remove', $flagged), ['reason' => 'x'])->assertStatus(403);
+    }
 }

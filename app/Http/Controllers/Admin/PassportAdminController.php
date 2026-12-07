@@ -33,7 +33,7 @@ class PassportAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('view'), ['quests', 'mass', 'stamps'], true) ? $request->query('view') : 'events';
+        $tab = in_array($request->query('view'), ['quests', 'mass', 'stamps', 'photos'], true) ? $request->query('view') : 'events';
         $ledger = \App\Support\StampLedger::ready();
 
         return view('admin.passport', [
@@ -63,6 +63,14 @@ class PassportAdminController extends Controller
                     ->latest('earned_at')->latest('id')->paginate(30)->withQueryString()
                 : null,
             'eventsWaiting' => PassportEventCompletion::where('status', 'Pending')->count(),
+            // Visit photos, newest first: search by pilgrim, filter by church.
+            'photos'   => $tab === 'photos'
+                ? \App\Models\PassportBadge::with(['church:id,name', 'user:id,name,email'])->whereNotNull('photo_url')
+                    ->when(trim((string) $request->query('q')), fn ($q, $term) => $q->whereHas('user', fn ($u) => $u
+                        ->where('email', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')))
+                    ->when((int) $request->query('church'), fn ($q, $id) => $q->where('church_id', $id))
+                    ->latest('completed_at')->latest('id')->paginate(24)->withQueryString()
+                : null,
             'churches' => Church::active()->orderBy('name')->get(['id', 'name', 'municipality', 'location']),
             'summary'  => [
                 'stamps'  => $ledger ? \App\Models\CardStamp::kept()->count() : 0,
@@ -274,6 +282,18 @@ class PassportAdminController extends Controller
         PassportEvents::reject($completion, $data['note'], auth()->id());
 
         return back()->with('success', 'Sent back to '.($completion->user->name ?? 'the pilgrim').' with your note.');
+    }
+
+    /* ── Visit photos ────────────────────────────────────────────────────── */
+
+    /** Remove a visit photo that should not be shown; the pilgrim is told why. */
+    public function removePhoto(Request $request, \App\Models\PassportBadge $photo): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']], ['reason.required' => 'Write why, the pilgrim sees it.']);
+        abort_unless($photo->photo_url, 404);
+        \App\Support\VisitPhotos::remove($photo, $data['reason'], auth()->id());
+
+        return back()->with('success', 'Photo removed. '.($photo->user->name ?? 'The pilgrim').' was told why.');
     }
 
     /* ── Stamps by hand ─────────────────────────────────────────────────── */
