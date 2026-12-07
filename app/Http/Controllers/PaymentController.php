@@ -50,6 +50,8 @@ class PaymentController extends Controller
                 ->orderBy('price')
                 ->get(),
             'user'    => Auth::user(),
+            // From a full stamp card, taken off at checkout.
+            'discount' => \App\Models\StampReward::openDiscount(Auth::id()),
             // Whether Maya is reachable at all. The page says only that
             // payment is unavailable - which key is missing is our problem,
             // not something to print on a devotee's screen.
@@ -94,19 +96,29 @@ class PaymentController extends Controller
         // counter that a retry could land on twice.
         $reference = 'GIYA-'.now()->format('ymd').'-'.strtoupper(Str::random(10));
 
+        // A full stamp card may have given a discount; the price still comes from the plan.
+        $discount = \App\Models\StampReward::openDiscount($user->id);
+        $amount = $discount
+            ? max(1, round((float) $plan->price * (100 - $discount->value) / 100, 2))
+            : $plan->price;
+
         $transaction = Transaction::create([
             'user_id'      => $user->id,
             'plan_type_id' => $plan->id,
-            'amount'       => $plan->price,
+            'amount'       => $amount,
             'currency'     => $plan->currency,
             'method'       => 'Maya',
             'provider'     => 'maya',
             'status'       => 'Pending',
             'reference_no' => $reference,
-            'notes'        => 'Maya Checkout started.',
+            'notes'        => $discount
+                ? 'Maya Checkout started. Stamp card discount '.$discount->value.'%.'
+                : 'Maya Checkout started.',
             'created_at'   => now(),
             'updated_at'   => now(),
         ]);
+
+        $discount?->update(['transaction_id' => $transaction->id]);
 
         try {
             $checkout = $maya->createCheckout($transaction, [

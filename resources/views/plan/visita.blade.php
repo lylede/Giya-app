@@ -15,7 +15,7 @@
     @if ($atLimit)
         <div class="alert alert-warning">
             <i class="bi bi-lock-fill"></i>
-            <span>You have reached the free limit of {{ \App\Http\Controllers\ItineraryController::FREE_LIMIT }} saved itineraries.
+            <span>You have reached the free limit of {{ \App\Models\Itinerary::limitFor(auth()->id()) }} saved itineraries.
                   <a href="{{ route('upgrade') }}" style="font-weight:700;color:inherit;text-decoration:underline">{{ __('giya.plan.go_premium') }}</a> {{ __('giya.plan.premium_short') }}</span>
         </div>
     @endif

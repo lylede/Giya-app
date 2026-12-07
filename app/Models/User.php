@@ -180,6 +180,11 @@ class User extends Authenticatable
     /** A paid, unexpired transaction makes the devotee premium. */
     public function getIsPremiumAttribute(): bool
     {
+        // A full stamp card can give a week or a month of Premium too.
+        if (StampReward::premiumUntil($this->id)) {
+            return true;
+        }
+
         return $this->transactions()
             ->where('status', 'Paid')
             ->whereHas('subscriptionPlan', fn ($q) => $q->where('is_active', true))

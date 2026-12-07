@@ -85,6 +85,8 @@ class VisitController extends Controller
             return $visit;
         });
 
+        \App\Support\StampCard::grant(Auth::user());
+
         return response()->json([
             'ok'       => true,
             'visit_id' => $visit->id,

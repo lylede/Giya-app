@@ -622,6 +622,8 @@ return [
         'save_fail_net' => 'Hindi na-save - suriin ang iyong koneksyon',
         'comment_needed' => 'Isulat muna ang iyong komento.',
         'comment_thanks' => 'Salamat. Lalabas ang iyong komento kapag inaprubahan na ng administrador.',
+        'ach_weeks' => '{1} 1 linggong sunod-sunod|[2,*] :count linggong sunod-sunod',
+        'ach_card' => 'Napuno ang card',
     ],
 
     'upgrade' => [
@@ -1205,5 +1207,28 @@ return [
         '12' => 'Namatay si Hesus sa krus',
         '13' => 'Ibinaba si Hesus mula sa krus',
         '14' => 'Inilibing si Hesus',
+    ],
+
+    'stamps' => [
+        'title' => 'Stamp card ng peregrino',
+        'how' => 'Isang stamp sa bawat linggong bumisita ka sa simbahan.',
+        'card_n' => 'Ika-:n na card',
+        'reward' => 'Gantimpala:',
+        'week_of' => 'Linggo ng :date',
+        'stamp_aria' => 'Stamp :n, linggo ng :date',
+        'empty_aria' => 'Stamp :n, wala pa',
+        'stamped_week' => 'Naka-stamp na ang linggong ito. Kita tayo sa susunod na linggo.',
+        'need_week' => 'Bumisita sa kahit anong simbahan hanggang :day para ma-stamp ang linggong ito.',
+        'full' => 'Puno na ang card. Natanggap mo ang :reward.',
+        'streak' => '{1} 1 linggong sunod-sunod|[2,*] :count linggong sunod-sunod',
+        'filled' => '{1} 1 card ang napuno|[2,*] :count card ang napuno',
+        'r_itinerary' => '{1} 1 dagdag na libreng itinerary|[2,*] :count dagdag na libreng itinerary',
+        'r_discount' => ':pct% diskwento sa Premium',
+        'r_week' => '1 linggong Premium',
+        'r_month' => '1 buwang Premium',
+        'note_title' => 'Puno na ang stamp card :n',
+        'note_body' => 'Ang gantimpala mo: :reward. Nagsimula na ang bagong card.',
+        'discount_title' => 'Bigay ng stamp card mo ang :pct% diskwento',
+        'discount_sub' => 'Ibabawas ito sa susunod mong bayad sa Premium.',
     ],
 ];

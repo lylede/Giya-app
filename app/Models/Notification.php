@@ -72,7 +72,7 @@ class Notification extends Model
     {
         return [
             'schedule'  => 'calendar-event-fill',
-            'feedback'  => 'star-fill',
+            'feedback'  => 'giya-comment',
             'itinerary' => 'signpost-fill',
             'system'    => 'info-circle',
         ][$this->type] ?? 'bell-fill';

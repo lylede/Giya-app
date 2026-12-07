@@ -315,6 +315,17 @@ class Notifier
     }
 
     /** One devotee's bell note, also sent to their phone. */
+    /** A stamp card was filled and its reward given. */
+    public static function stampReward(\App\Models\StampReward $reward): void
+    {
+        self::notifyOne($reward->user_id, __('giya.stamps.note_title', ['n' => $reward->card_number]), [
+            'type'       => 'system',
+            'message'    => __('giya.stamps.note_body', ['reward' => $reward->label()]),
+            'url'        => route('profile'),
+            'dedupe_key' => 'stamp-card:'.$reward->user_id.':'.$reward->card_number,
+        ]);
+    }
+
     private static function notifyOne(int $userId, string $title, array $options): void
     {
         Notification::notify($userId, $title, $options);

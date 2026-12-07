@@ -62,6 +62,8 @@
 
     {{-- ── Overview ── --}}
     <section class="profile-panel @if($activeTab !== 'overview') d-none @endif" id="panel-overview">
+        @include('profile.stamp-card', ['stampCard' => $stampCard])
+
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px" class="profile-grid">
 
             <div class="card card-body">
@@ -95,7 +97,7 @@
                     and reasonably concludes nothing was recorded.
                 --}}
                 @php
-                    $freeLimit = \App\Http\Controllers\ItineraryController::FREE_LIMIT;
+                    $freeLimit = \App\Models\Itinerary::limitFor($user->id);   // stamp cards can add more
                     $used      = $itinerariesUsed;   // deleted ones included
                     $left      = max(0, $freeLimit - $used);
                     $atLimit   = $used >= $freeLimit;
@@ -171,28 +173,32 @@
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);
                             grid-template-rows:repeat(2,minmax(74px,132px));
                             gap:10px;flex:1;min-height:0;align-content:space-evenly">
+                    @php $best = $stampCard['best']; @endphp
                     @foreach ([
                         /*
-                           Drawn for these badges rather than picked from a
-                           general-purpose set, so each one says what it is for
-                           instead of standing in for it: one footprint for the
-                           first church, three spires for five, a votive candle
-                           for devotion, the seven churches as seven lights,
-                           the road ahead for distance walked, and Magellan's
-                           Cross - which is in Cebu, a few minutes from the
-                           Basilica - for having seen fifteen.
+                           Two for getting started (the first church, and the
+                           seven of a Visita Iglesia), then four for coming
+                           back: weeks in a row with a church visit, and a
+                           filled stamp card. A locked streak shows how far
+                           along it is.
                         */
-                        ['giya-footprint', __('giya.profile.ach_first'),    $user->total_churches_visited >= 1],
-                        ['giya-spires',    __('giya.profile.ach_hopper'),   $user->total_churches_visited >= 5],
-                        ['giya-candle',    __('giya.profile.ach_devoted'),  $user->total_pilgrimages >= 3],
-                        ['giya-seven',     __('giya.plan.visita'),          $user->total_churches_visited >= 7],
-                        ['giya-road',      __('giya.profile.ach_traveler'), $user->total_km_walked >= 50],
-                        ['giya-magellan',  __('giya.profile.ach_explorer'), $user->total_churches_visited >= 15],
-                    ] as [$icon, $name, $earned])
+                        ['giya-footprint', __('giya.profile.ach_first'), $user->total_churches_visited >= 1, null],
+                        ['giya-seven',     __('giya.plan.visita'),       $user->total_churches_visited >= 7, null],
+                        ['giya-candle',    trans_choice('giya.profile.ach_weeks', 4, ['count' => 4]),   $best >= 4,  [$best, 4]],
+                        ['giya-road',      trans_choice('giya.profile.ach_weeks', 8, ['count' => 8]),   $best >= 8,  [$best, 8]],
+                        ['giya-magellan',  trans_choice('giya.profile.ach_weeks', 12, ['count' => 12]), $best >= 12, [$best, 12]],
+                        ['giya-tally',     __('giya.profile.ach_card'), $stampCard['completed'] >= 1, [$stampCard['total'] % 7 ?: ($stampCard['completed'] ? 7 : 0), 7]],
+                    ] as [$icon, $name, $earned, $progress])
                         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 6px;border-radius:12px;text-align:center;border:1.5px solid var(--border);{{ $earned ? 'background:rgba(215,169,74,0.09);border-color:rgba(215,169,74,0.35)' : 'background:var(--bg);opacity:.45' }}">
                             <i class="bi bi-{{ $icon }}" style="font-size: 1.25rem;color:{{ $earned ? 'var(--gold)' : 'var(--text-muted)' }}"></i>
                             <span style="font-size: .75rem;font-weight:700;color:var(--text);line-height:1.25">{{ $name }}</span>
-                            @unless ($earned)<i class="bi bi-lock-fill" style="font-size: 0.5625rem;color:var(--text-muted)"></i>@endunless
+                            @unless ($earned)
+                                @if ($progress)
+                                    <span class="ach-progress">{{ min($progress[0], $progress[1]) }}/{{ $progress[1] }}</span>
+                                @else
+                                    <i class="bi bi-lock-fill" style="font-size: 0.5625rem;color:var(--text-muted)"></i>
+                                @endif
+                            @endunless
                         </div>
                     @endforeach
                 </div>

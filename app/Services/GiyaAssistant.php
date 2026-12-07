@@ -152,7 +152,7 @@ class GiyaAssistant
                 'ok'       => true,
                 'reason'   => 'itinerary_limit',
                 'mood'     => 'sorry',
-                'reply'    => Text::withoutLongDashes(__('giya.chat.itinerary_limit', ['limit' => \App\Http\Controllers\ItineraryController::FREE_LIMIT])),
+                'reply'    => Text::withoutLongDashes(__('giya.chat.itinerary_limit', ['limit' => \App\Models\Itinerary::limitFor(\Illuminate\Support\Facades\Auth::id())])),
                 'plan_url' => route('upgrade', [], false),
             ];
         }
@@ -885,7 +885,7 @@ For this question recommend ONLY churches from this list, nearest first, with th
         $me = $this->aboutDevotee();
 
         $limit = $this->atItineraryLimit
-            ? "\nFREE LIMIT: This devotee has used all ".\App\Http\Controllers\ItineraryController::FREE_LIMIT.' free itineraries '
+            ? "\nFREE LIMIT: This devotee has used all ".\App\Models\Itinerary::limitFor(\Illuminate\Support\Facades\Auth::id()).' free itineraries '
               .'and is not on Premium. Still answer questions about churches, Mass times, history and directions fully. '
               .'But if they ask you to plan, build or suggest a trip, route, itinerary or Visita Iglesia, do NOT draw one up '
               .'and do NOT list churches as a route: say kindly that they have used their free itineraries, that Premium '

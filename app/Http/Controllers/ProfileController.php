@@ -24,8 +24,13 @@ class ProfileController extends Controller
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
+        // In case a visit was recorded somewhere that did not hand out its reward.
+        \App\Support\StampCard::grant($user);
+
         return view('profile', [
             'user'        => $user,
+            // The pilgrim stamp card at the top of Overview.
+            'stampCard'   => \App\Support\StampCard::for($user),
             // When their Premium runs out, so the overview can say so rather
             // than only that they have it. Null for a free account.
             'premiumUntil' => Transaction::premiumExpiryByUser([$user->id])[$user->id] ?? null,

@@ -8352,6 +8352,27 @@ html[data-theme="dark"] .lchart-dot { border-color: #2E241E; }
 /* ── Admin: Plans & prices ──────────────────────────────────── */
 .pl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .pl-sub, .pl-foot { margin: 4px 0 0; font-size: .8125rem; color: var(--text-muted); max-width: 62ch; }
+
+/* ── Admin: stamp card reward ── */
+.sc-options { border: 0; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.sc-option { position: relative; cursor: pointer; }
+.sc-option input { position: absolute; opacity: 0; pointer-events: none; }
+.sc-option-box { display: flex; gap: 10px; align-items: flex-start; height: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface, #fff); transition: border-color .12s ease, background .12s ease; }
+.sc-option-box .bi { font-size: 1.125rem; color: var(--gold); margin-top: 2px; }
+.sc-option-box b { display: block; font-size: .8125rem; color: var(--text); }
+.sc-option-box small { display: block; font-size: .75rem; color: var(--text-muted); line-height: 1.45; margin-top: 2px; }
+.sc-option input:checked + .sc-option-box { border-color: var(--primary); background: rgba(142, 59, 47, .06); }
+.sc-option input:focus-visible + .sc-option-box { outline: 3px solid var(--gold); outline-offset: 2px; }
+.sc-value { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: .8125rem; color: var(--text); font-weight: 600; }
+.sc-value input { width: 90px; }
+.sc-pct { display: inline-flex; align-items: center; gap: 6px; }
+.sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border-light); }
+.sc-now { font-size: .8125rem; color: var(--text-muted); }
+.sc-now b { color: var(--text); }
+.stamp-discount-note { display: flex; gap: 14px; align-items: center; margin-bottom: 24px; border-color: rgba(215, 169, 74, .45); background: rgba(215, 169, 74, .08); }
+.stamp-discount-note > .bi { font-size: 1.5rem; color: var(--gold); }
+.stamp-discount-title { font-weight: 700; color: var(--text); }
+.stamp-discount-sub { font-size: .8125rem; color: var(--text-muted); }
 .pl-foot { margin-top: 14px; }
 .pl-actions-head { text-align: right; }
 .giya-table tr.is-muted td { opacity: .62; }
@@ -8909,3 +8930,74 @@ html[data-theme="dark"] .vq-stamp { color: var(--gold-light); }
 .dm-hl-act form { margin: 0; }
 .dm-hl-row { display: grid; grid-template-columns: 1fr 96px; gap: 10px; }
 .dm-hl-remove { display: flex; gap: 8px; align-items: center; font-size: .8125rem; margin: 4px 0 8px; }
+
+/* ── Profile: pilgrim stamp card (like a café loyalty card) ───────────── */
+.stampcard {
+  --sc-paper: #F8F0E1;
+  --sc-ink: #8E3B2F;
+  --sc-line: rgba(74, 48, 36, .32);
+  position: relative;
+  margin-bottom: 16px;
+  padding: 18px 20px 16px;
+  border-radius: 18px;
+  background: var(--sc-paper);
+  border: 1px solid rgba(142, 59, 47, .14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 6px 18px rgba(74, 48, 36, .08);
+  color: #3B2A22;
+}
+[data-theme="dark"] .stampcard {
+  --sc-paper: #2B221C;
+  --sc-ink: #E7A58F;
+  --sc-line: rgba(240, 220, 200, .28);
+  border-color: rgba(231, 165, 143, .18);
+  box-shadow: none;
+  color: #F2E6DA;
+}
+.stampcard-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.stampcard-head img { flex-shrink: 0; }
+.stampcard-title { margin: 0; font-family: var(--font-title); font-size: 1.25rem; line-height: 1.15; color: inherit; }
+.stampcard-how { margin: 2px 0 0; font-size: .75rem; opacity: .72; }
+.stampcard-no { margin-left: auto; align-self: flex-start; font-size: .75rem; font-weight: 700; color: var(--sc-ink); white-space: nowrap; }
+
+.stampcard-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.stampcard-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.stampcard-circle {
+  display: grid; place-items: center;
+  width: 100%; max-width: 56px; aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--sc-line);
+}
+.stampcard-slot.is-next .stampcard-circle { border-style: dashed; border-color: var(--gold); }
+.stampcard-slot.is-reward .stampcard-circle { border-color: var(--gold); background: rgba(215, 169, 74, .1); }
+.stampcard-slot.is-reward .stampcard-circle .bi { font-size: 1.35rem; color: var(--gold); }
+/* An inked stamp: a ring in the ink colour and the church pressed in it. */
+.stampcard-slot.is-stamped .stampcard-circle {
+  border-color: var(--sc-ink);
+  background: radial-gradient(circle, rgba(142, 59, 47, .1) 0 58%, transparent 60%);
+  box-shadow: inset 0 0 0 3px var(--sc-paper), inset 0 0 0 4.5px var(--sc-ink);
+}
+.stampcard-slot.is-stamped .stampcard-circle .bi { font-size: 1.45rem; color: var(--sc-ink); opacity: .9; }
+.stampcard-label { font-size: .75rem; font-weight: 700; opacity: .75; text-align: center; }
+.stampcard-label.is-reward { font-size: .625rem; line-height: 1.3; color: var(--sc-ink); opacity: 1; overflow-wrap: anywhere; }
+
+.stampcard-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+  margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--sc-line);
+  font-size: .75rem;
+}
+.stampcard-status { opacity: .8; }
+.stampcard-status.is-done { opacity: 1; font-weight: 700; color: #2F7A4A; }
+[data-theme="dark"] .stampcard-status.is-done { color: #8BD3A5; }
+.stampcard-facts { display: inline-flex; flex-wrap: wrap; gap: 14px; font-weight: 700; }
+.stampcard-facts .bi { color: var(--sc-ink); margin-right: 3px; }
+
+@media (max-width: 480px) {
+  .stampcard { padding: 16px 14px 14px; }
+  .stampcard-row { gap: 5px; }
+  .stampcard-slot.is-stamped .stampcard-circle .bi { font-size: 1.1rem; }
+  .stampcard-slot.is-reward .stampcard-circle .bi { font-size: 1.05rem; }
+  .stampcard-label.is-reward { font-size: .5625rem; }
+}
+
+/* Achievement progress on a locked streak badge. */
+.ach-progress { font-size: .625rem; font-weight: 700; color: var(--text-muted); }

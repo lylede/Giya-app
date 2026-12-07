@@ -138,7 +138,7 @@ class ItineraryController extends Controller
             // Deleted ones are not in the list above but still spend a slot,
             // so the meter is counted separately rather than from the list.
             'used'        => Itinerary::countingAgainstFreeLimit(Auth::id()),
-            'limit'       => self::FREE_LIMIT,
+            'limit'       => Itinerary::limitFor(Auth::id()),
             'atLimit'     => $this->atLimit(),
             // Premium has no allowance, so it gets no meter: the Profile page
             // already showed "Unlimited itineraries", this page still showed
@@ -151,7 +151,7 @@ class ItineraryController extends Controller
     {
         if ($this->atLimit()) {
             return back()->with('error',
-                'You have reached the free limit of ' . self::FREE_LIMIT . ' itineraries. Upgrade to create more.');
+                'You have reached the free limit of ' . Itinerary::limitFor(Auth::id()) . ' itineraries. Upgrade to create more.');
         }
 
         $data = $request->validate([
@@ -237,7 +237,7 @@ class ItineraryController extends Controller
 
         if (! $itinerary) {
             return back()->with('error',
-                'You have reached the free limit of ' . self::FREE_LIMIT . ' itineraries. Upgrade to create more.');
+                'You have reached the free limit of ' . Itinerary::limitFor(Auth::id()) . ' itineraries. Upgrade to create more.');
         }
 
         /* A trip for a later date does not start now: it waits under Upcoming
@@ -444,6 +444,18 @@ class ItineraryController extends Controller
      */
     public static function recordVisit(ItineraryStop $stop): bool
     {
+        $last = self::recordVisitRow($stop);
+
+        // A new week with a visit is a new stamp; a full card gives its reward.
+        if ($user = Auth::user()) {
+            \App\Support\StampCard::grant($user);
+        }
+
+        return $last;
+    }
+
+    private static function recordVisitRow(ItineraryStop $stop): bool
+    {
         return DB::transaction(function () use ($stop) {
             $stop->update(['is_visited' => true, 'visited_at' => now()]);
 
@@ -547,7 +559,7 @@ class ItineraryController extends Controller
             'success',
             Auth::user()->is_premium
                 ? 'Itinerary deleted.'
-                : 'Itinerary deleted. It still counts towards your '.self::FREE_LIMIT.' free itineraries.'
+                : 'Itinerary deleted. It still counts towards your '.Itinerary::limitFor(Auth::id()).' free itineraries.'
         );
     }
 

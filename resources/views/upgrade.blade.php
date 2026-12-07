@@ -16,6 +16,16 @@
         {{ __('giya.upgrade.lead', ['limit' => \App\Http\Controllers\ItineraryController::FREE_LIMIT]) }}
     </p>
 
+    @if ($discount && ! $user->is_premium)
+        <div class="card card-body stamp-discount-note">
+            <i class="bi bi-giya-seven" aria-hidden="true"></i>
+            <div>
+                <div class="stamp-discount-title">{{ __('giya.stamps.discount_title', ['pct' => $discount->value]) }}</div>
+                <div class="stamp-discount-sub">{{ __('giya.stamps.discount_sub') }}</div>
+            </div>
+        </div>
+    @endif
+
     @if ($user->is_premium)
         <div class="card card-body" style="display:flex;gap:14px;align-items:center;margin-bottom:32px;
                     border-color:rgba(215,169,74,.45);background:rgba(215,169,74,.08)">
@@ -76,9 +86,16 @@
                 </div>
 
                 <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px">
-                    <span style="font-size:2rem;font-weight:700;color:var(--text)">
-                        ₱{{ number_format((float) $plan->price, 0) }}
-                    </span>
+                    @if ($discount && ! $user->is_premium)
+                        <span style="font-size:2rem;font-weight:700;color:var(--text)">
+                            ₱{{ number_format(max(1, round((float) $plan->price * (100 - $discount->value) / 100, 2)), 0) }}
+                        </span>
+                        <s style="font-size:.9375rem;color:var(--text-muted)">₱{{ number_format((float) $plan->price, 0) }}</s>
+                    @else
+                        <span style="font-size:2rem;font-weight:700;color:var(--text)">
+                            ₱{{ number_format((float) $plan->price, 0) }}
+                        </span>
+                    @endif
                     <span style="font-size:.8125rem;color:var(--text-muted)">
                         @php
                             $per = match (true) {

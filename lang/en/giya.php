@@ -632,6 +632,8 @@ return [
         'save_fail_net' => 'Could not save - check your connection',
         'comment_needed' => 'Write your comment first.',
         'comment_thanks' => 'Thank you. Your comment will show once an administrator approves it.',
+        'ach_weeks' => '{1} 1 week in a row|[2,*] :count weeks in a row',
+        'ach_card' => 'Card filled',
     ],
 
     'upgrade' => [
@@ -1215,5 +1217,28 @@ return [
         '12' => 'Jesus dies on the cross',
         '13' => 'Jesus is taken down from the cross',
         '14' => 'Jesus is laid in the tomb',
+    ],
+
+    'stamps' => [
+        'title' => 'Pilgrim stamp card',
+        'how' => 'One stamp for every week you visit a church.',
+        'card_n' => 'Card :n',
+        'reward' => 'Reward:',
+        'week_of' => 'Week of :date',
+        'stamp_aria' => 'Stamp :n, week of :date',
+        'empty_aria' => 'Stamp :n, not yet',
+        'stamped_week' => 'This week is stamped. See you next week.',
+        'need_week' => 'Visit any church by :day to stamp this week.',
+        'full' => 'Card full. You received :reward.',
+        'streak' => '{1} 1 week in a row|[2,*] :count weeks in a row',
+        'filled' => '{1} 1 card filled|[2,*] :count cards filled',
+        'r_itinerary' => '{1} 1 extra free itinerary|[2,*] :count extra free itineraries',
+        'r_discount' => ':pct% off Premium',
+        'r_week' => '1 week of Premium',
+        'r_month' => '1 month of Premium',
+        'note_title' => 'Stamp card :n is full',
+        'note_body' => 'Your reward: :reward. A new card has started.',
+        'discount_title' => 'Your stamp card gives you :pct% off',
+        'discount_sub' => 'It comes off your next Premium payment at checkout.',
     ],
 ];

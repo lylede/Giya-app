@@ -76,8 +76,14 @@ class Itinerary extends Model
             return false;
         }
 
-        return static::countingAgainstFreeLimit($user->id)
-            >= \App\Http\Controllers\ItineraryController::FREE_LIMIT;
+        return static::countingAgainstFreeLimit($user->id) >= static::limitFor($user->id);
+    }
+
+    /** The free allowance, plus any extra itineraries earned on stamp cards. */
+    public static function limitFor(?int $userId): int
+    {
+        return \App\Http\Controllers\ItineraryController::FREE_LIMIT
+            + ($userId ? StampReward::extraItineraries($userId) : 0);
     }
 
     public function user(): BelongsTo

@@ -121,6 +121,11 @@ class Transaction extends Model
            them - the webhook and the return from checkout - and whichever
            arrives first is the one that settles the row. Guarded by the
            status, so a Failed transaction congratulates nobody. */
+        // A stamp card discount is spent once the payment it went to goes through.
+        if ($this->status === 'Paid' && StampReward::ready()) {
+            StampReward::where('transaction_id', $this->id)->whereNull('used_at')->update(['used_at' => now()]);
+        }
+
         if ($this->status === 'Paid') {
             Notifier::subscriptionPaid($this);
         }
@@ -166,6 +171,22 @@ class Transaction extends Model
             // Someone who bought twice keeps the later of the two.
             if (! isset($expiry[$transaction->user_id]) || $until->gt($expiry[$transaction->user_id])) {
                 $expiry[$transaction->user_id] = $until;
+            }
+        }
+
+        // Premium from a full stamp card (App\Support\StampCard) counts the same way.
+        if (StampReward::ready()) {
+            $rewards = StampReward::query()
+                ->when($userIds !== null, fn ($q) => $q->whereIn('user_id', $userIds))
+                ->whereIn('type', ['premium_week', 'premium_month'])
+                ->where('expires_at', '>', now())
+                ->pluck('user_id')->unique();
+
+            foreach ($rewards as $userId) {
+                $until = StampReward::premiumUntil($userId);
+                if ($until && (! isset($expiry[$userId]) || $until->gt($expiry[$userId]))) {
+                    $expiry[$userId] = $until;
+                }
             }
         }
 
