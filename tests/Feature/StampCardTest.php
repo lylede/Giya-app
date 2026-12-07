@@ -360,4 +360,17 @@ class StampCardTest extends TestCase
     {
         $this->actingAs($this->user)->get(route('profile'))->assertDontSee(__('giya.parish.title'));
     }
+
+    /** Only six achievements show; the rest wait behind Show more. */
+    public function test_only_six_achievements_show_before_show_more(): void
+    {
+        $html = $this->actingAs($this->user)->get(route('profile'))->assertOk()->getContent();
+        $list = substr($html, strpos($html, 'id="achList"'));
+        $list = substr($list, 0, strpos($list, '</ul>'));
+
+        $all = substr_count($list, '<li class="pp-badge');
+        $this->assertGreaterThan(6, $all);
+        $this->assertSame(6, $all - substr_count($list, 'is-extra'));
+        $this->assertStringContainsString(__('giya.ach.show_all', ['n' => $all - 6]), $html);
+    }
 }

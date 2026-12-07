@@ -1401,7 +1401,7 @@ return [
 
     'ach' => [
         'count' => ':n of :total earned',
-        'show_all' => 'Show all (:n more)',
+        'show_all' => 'Show more (:n)',
         'show_less' => 'Show fewer',
     ],
 

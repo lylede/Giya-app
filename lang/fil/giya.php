@@ -1391,7 +1391,7 @@ return [
 
     'ach' => [
         'count' => ':n sa :total ang nakuha',
-        'show_all' => 'Ipakita lahat (:n pa)',
+        'show_all' => 'Ipakita pa (:n)',
         'show_less' => 'Ipakita ang mas kaunti',
     ],
 
