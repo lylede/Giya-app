@@ -307,8 +307,8 @@
                 @csrf
                 <input type="hidden" name="from" value="sheet">
                 <p class="rate-ask">{{ __('giya.story.sheet_ask') }}</p>
-                @if ($tripStory)
-                    <p class="rate-story-status">{{ __('giya.story.status_'.strtolower($tripStory->status)) }}</p>
+                @if ($tripStory && $tripStory->status === 'Rejected')
+                    <p class="rate-story-status">{{ __('giya.story.status_rejected') }}</p>
                 @endif
                 <label class="visually-hidden" for="tsTitle">{{ __('giya.story.title_label') }}</label>
                 <input id="tsTitle" name="title" class="giya-input" maxlength="120" required value="{{ old('title', $tripStory->title ?? $itinerary->name) }}">
@@ -317,7 +317,6 @@
                           placeholder="{{ __('giya.story.body_ph') }}">{{ old('body', $tripStory->body ?? '') }}</textarea>
                 @error('title')<span class="field-error">{{ $message }}</span>@enderror
                 @error('body')<span class="field-error">{{ $message }}</span>@enderror
-                <p class="rate-story-note">{{ __('giya.story.sheet_note') }}</p>
                 <div class="plan-modal-actions">
                     <button type="button" class="btn btn-ghost" data-rate-later>{{ __('giya.plan.rate_later') }}</button>
                     <button type="submit" class="btn btn-primary"><i class="bi bi-pencil-square"></i> {{ $tripStory ? __('giya.story.update') : __('giya.story.share') }}</button>

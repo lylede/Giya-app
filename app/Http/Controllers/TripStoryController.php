@@ -45,10 +45,11 @@ class TripStoryController extends Controller
             'body'  => ['required', 'string', 'min:10', 'max:4000'],
         ], ['body.min' => __('giya.story.too_short')]);
 
-        // An edit goes back to the admin, so what is public was always reviewed.
+        // Shared at once (and counts for the story badges); an administrator
+        // can edit or remove it afterwards in Feedback > Trip stories.
         TripStory::updateOrCreate(
             ['user_id' => Auth::id(), 'itinerary_id' => $trip->id],
-            $data + ['status' => 'Pending']
+            $data + ['status' => 'Approved']
         );
 
         // From the end-of-trip sheet: back to the trip, with the sheet open on its thank-you.

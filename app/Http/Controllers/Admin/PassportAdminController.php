@@ -40,7 +40,8 @@ class PassportAdminController extends Controller
             'tab'      => $tab,
             'events'   => PassportEvent::with('church', 'tasks')
                 ->withCount(['completions as finished_count' => fn ($q) => $q->where('status', 'Approved'),
-                    'completions as waiting_count' => fn ($q) => $q->where('status', 'Pending')])
+                    'completions as waiting_count' => fn ($q) => $q->where(fn ($w) => $w->where('status', 'Pending')
+                        ->orWhere(fn ($w) => $w->where('status', 'Approved')->whereNull('reviewed_at')))])
                 ->orderByDesc('starts_on')->orderByDesc('id')->get(),
             'quests'   => PassportQuest::orderBy('sort_order')->orderBy('id')->get(),
             // Sunday Mass check-ins with their photo, newest first.
@@ -62,7 +63,7 @@ class PassportAdminController extends Controller
                     ->when($request->query('source'), fn ($q, $src) => $q->where('source', $src))
                     ->latest('earned_at')->latest('id')->paginate(30)->withQueryString()
                 : null,
-            'eventsWaiting' => PassportEventCompletion::where('status', 'Pending')->count(),
+            'eventsWaiting' => PassportEvents::toCheck()->count(),
             // Visit photos, newest first: search by pilgrim, filter by church.
             'photos'   => $tab === 'photos'
                 ? \App\Models\PassportBadge::with(['church:id,name', 'user:id,name,email'])->whereNotNull('photo_url')
@@ -74,7 +75,7 @@ class PassportAdminController extends Controller
             'churches' => Church::active()->orderBy('name')->get(['id', 'name', 'municipality', 'location']),
             'summary'  => [
                 'stamps'  => $ledger ? \App\Models\CardStamp::kept()->count() : 0,
-                'waiting' => PassportEventCompletion::where('status', 'Pending')->count()
+                'waiting' => PassportEvents::toCheck()->count()
                     + ($ledger ? \App\Models\CardStamp::where('source', 'mass')->whereNull('reviewed_at')->whereNull('revoked_at')->count() : 0),
                 'running' => PassportEvent::running()->count(),
                 'done'    => PassportEventCompletion::where('status', 'Approved')->count(),
@@ -233,7 +234,8 @@ class PassportAdminController extends Controller
         $done = PassportEventCompletion::where('event_id', $event->id)->get()->keyBy('user_id');
         $users = \App\Models\User::whereIn('id', $badges->keys()->merge($done->keys())->unique())->get(['id', 'name', 'email'])->keyBy('id');
 
-        $show = in_array($request->query('show'), ['waiting', 'all'], true) ? $request->query('show') : ($done->where('status', 'Pending')->isNotEmpty() ? 'waiting' : 'all');
+        $toCheck = $done->filter(fn ($c) => $c->status === 'Pending' || ($c->status === 'Approved' && ! $c->reviewed_at && $event->needsReview()));
+        $show = in_array($request->query('show'), ['waiting', 'all'], true) ? $request->query('show') : ($toCheck->isNotEmpty() ? 'waiting' : 'all');
 
         $rows = $users->map(function ($u) use ($badges, $done, $event) {
             $mine = $badges->get($u->id, collect())->keyBy('badge');
@@ -245,12 +247,14 @@ class PassportAdminController extends Controller
                 'got'    => $mine->count(),
                 'need'   => $event->tasks->count(),
                 'done'   => $c,
-                'state'  => $c ? $c->status : 'In progress',
+                // To check: stamps given, photos not looked at yet.
+                'state'  => ! $c ? 'In progress'
+                    : ($c->status === 'Approved' && ! $c->reviewed_at && $event->needsReview() ? 'To check' : $c->status),
                 'last'   => $c?->completed_at ?? $mine->max('completed_at'),
             ];
         })
-            ->when($show === 'waiting', fn ($r) => $r->where('state', 'Pending'))
-            ->sortBy([fn ($a, $b) => ($a['state'] === 'Pending' ? 0 : 1) <=> ($b['state'] === 'Pending' ? 0 : 1),
+            ->when($show === 'waiting', fn ($r) => $r->whereIn('state', ['Pending', 'To check']))
+            ->sortBy([fn ($a, $b) => (in_array($a['state'], ['Pending', 'To check'], true) ? 0 : 1) <=> (in_array($b['state'], ['Pending', 'To check'], true) ? 0 : 1),
                 fn ($a, $b) => ($b['last']?->timestamp ?? 0) <=> ($a['last']?->timestamp ?? 0)])
             ->values();
 
@@ -260,28 +264,40 @@ class PassportAdminController extends Controller
             'show'    => $show,
             'counts'  => [
                 'taking'   => $users->count(),
-                'waiting'  => $done->where('status', 'Pending')->count(),
+                'waiting'  => $toCheck->count(),
                 'approved' => $done->where('status', 'Approved')->count(),
                 'rejected' => $done->where('status', 'Rejected')->count(),
             ],
         ]);
     }
 
+    /** Looked at the photos: nothing to change (or approve one still Pending). */
     public function approveCompletion(PassportEventCompletion $completion): RedirectResponse
     {
-        PassportEvents::approve($completion, auth()->id());
+        PassportEvents::looksFine($completion, auth()->id());
 
-        return back()->with('success', 'Approved. '.($completion->user->name ?? 'The pilgrim').' got '
-            .$completion->event->stamps.' '.\Illuminate\Support\Str::plural('stamp', (int) $completion->event->stamps).'.');
+        return back()->with('success', 'Marked as checked: '.($completion->user->name ?? 'the pilgrim').' keeps the stamps.');
     }
 
+    /** Remove this pilgrim's stamps for the event, with a note they see. */
     public function rejectCompletion(Request $request, PassportEventCompletion $completion): RedirectResponse
     {
-        $data = $request->validate(['note' => ['required', 'string', 'max:300']], ['note.required' => 'Write what to fix, so the pilgrim can send it again.']);
-        abort_if($completion->status === 'Approved', 422, 'Already approved. Remove its stamps in the Stamps tab instead.');
-        PassportEvents::reject($completion, $data['note'], auth()->id());
+        $data = $request->validate(['note' => ['required', 'string', 'max:300']], ['note.required' => 'Write why, so the pilgrim knows what to redo.']);
+        PassportEvents::setStamps($completion, 0, $data['note'], auth()->id());
 
-        return back()->with('success', 'Sent back to '.($completion->user->name ?? 'the pilgrim').' with your note.');
+        return back()->with('success', 'Stamps removed. '.($completion->user->name ?? 'The pilgrim').' was told why.');
+    }
+
+    /** Change how many stamps this pilgrim keeps for the event. */
+    public function changeCompletion(Request $request, PassportEventCompletion $completion): RedirectResponse
+    {
+        $data = $request->validate([
+            'stamps' => ['required', 'integer', 'min:0', 'max:7'],
+            'note'   => ['nullable', 'string', 'max:300', 'required_if:stamps,0'],
+        ], ['note.required_if' => 'Write why, so the pilgrim knows what to redo.']);
+        PassportEvents::setStamps($completion, (int) $data['stamps'], $data['note'] ?? null, auth()->id());
+
+        return back()->with('success', ($completion->user->name ?? 'The pilgrim').' now has '.$data['stamps'].' '.\Illuminate\Support\Str::plural('stamp', (int) $data['stamps']).' for this event.');
     }
 
     /* ── Visit photos ────────────────────────────────────────────────────── */

@@ -208,7 +208,7 @@
         <div class="pl-head">
             <div>
                 <h2 class="dm-panel-title">Events</h2>
-                <p class="pl-sub">A photo scavenger hunt, a selfie with the priest, a town's feast day: tasks done at a church within the dates. When an event has a photo task, you check the photos on its Pilgrims page before the stamps are given. Without one, finishing every task gives the stamps at once.</p>
+                <p class="pl-sub">A photo scavenger hunt, a selfie with the priest, a town's feast day: tasks done at a church within the dates. Finishing every task gives the stamps at once. When an event has a photo task, check the photos on its Pilgrims page afterwards: keep the stamps, change how many, or remove them.</p>
             </div>
             <div class="pe-new">
                 <button type="button" class="btn btn-outline" data-preset="hunt"><i class="bi bi-camera-fill"></i> Scavenger hunt</button>

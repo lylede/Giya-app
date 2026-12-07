@@ -9442,3 +9442,12 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .vp-meta span { color: var(--text-muted); overflow-wrap: anywhere; }
 .vp-remove { display: flex; gap: 6px; padding: 8px 10px 10px; margin-top: auto; }
 .vp-remove .giya-input { min-width: 0; flex: 1; }
+.ep-change { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ep-change-n { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 700; }
+.ep-change-n input { width: 70px; }
+.is-danger-text { color: var(--danger, #B42318); border-color: currentColor; }
+.st-edit { display: none; flex-direction: column; gap: 8px; margin-top: 10px; }
+.st-card.is-editing .st-edit { display: flex; }
+.st-card.is-editing .st-body { display: none; }
+.st-edit-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

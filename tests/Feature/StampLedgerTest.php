@@ -134,7 +134,7 @@ class StampLedgerTest extends TestCase
         $this->assertSame(1, StampCard::for($this->user)['total']);
     }
 
-    public function test_a_trip_story_is_sent_for_approval_then_public_with_a_badge(): void
+    public function test_a_trip_story_is_shared_at_once_and_the_admin_can_edit_or_remove_it(): void
     {
         $trip = $this->trip(4);
 
@@ -144,18 +144,21 @@ class StampLedgerTest extends TestCase
             ->assertRedirect(route('plan.story', $trip));
 
         $story = TripStory::sole();
-        $this->assertSame('Pending', $story->status);
-
-        $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.com', 'password_hash' => bcrypt('x'),
-            'role' => 'admin', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
-        $this->actingAs($admin)->get(route('admin.stories'))->assertOk()->assertSee('Three churches in Liloan');
-        $this->actingAs($admin)->patch(route('admin.stories.update', $story), ['status' => 'Approved'])->assertRedirect();
-
+        $this->assertSame('Approved', $story->status, 'Shared at once.');
         $church = $trip->stops()->first()->church;
         $this->actingAs($this->user)->get(route('churches.show', $church))->assertSee('Three churches in Liloan');
+        $this->assertTrue(collect(PilgrimPassport::badges($this->user))->firstWhere('key', 'story_1')['earned']);
 
-        $badge = collect(PilgrimPassport::badges($this->user))->firstWhere('key', 'story_1');
-        $this->assertTrue($badge['earned']);
+        $admin = $this->adminUser();
+        $this->actingAs($admin)->get(route('admin.stories'))->assertOk()->assertSee('Three churches in Liloan');
+        $this->actingAs($admin)->patch(route('admin.stories.update', $story), ['title' => 'Four churches in Liloan', 'body' => $story->body])->assertRedirect();
+        $this->assertSame('Four churches in Liloan', $story->fresh()->title);
+
+        $this->actingAs($admin)->patch(route('admin.stories.update', $story), ['status' => 'Rejected'])->assertSessionHasErrors('reason');
+        $this->actingAs($admin)->patch(route('admin.stories.update', $story), ['status' => 'Rejected', 'reason' => 'Names a private person'])->assertRedirect();
+        $this->assertSame('Rejected', $story->fresh()->status);
+        // Gone from the church page (seen by someone else; the author's bell still names it).
+        $this->actingAs($admin)->get(route('churches.show', $church))->assertDontSee('Four churches in Liloan</', false);
     }
 
     public function test_a_story_needs_a_few_sentences_and_a_finished_trip_of_your_own(): void
@@ -178,7 +181,7 @@ class StampLedgerTest extends TestCase
             ['title' => 'Demo', 'body' => 'it made my itinerary organized', 'from' => 'sheet'])
             ->assertRedirect(route('plan.show', $trip))->assertSessionHas('story_sent');
 
-        $this->assertSame('Pending', TripStory::sole()->status);
+        $this->assertSame('Approved', TripStory::sole()->status);
         $this->assertSame(0, CardStamp::count());
 
         $this->actingAs($this->user)->withSession(['story_sent' => true])->get(route('plan.show', $trip))->assertOk()

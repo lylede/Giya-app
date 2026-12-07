@@ -15,10 +15,11 @@ use Illuminate\Support\Facades\Schema;
  * Passport events, set by admins: a photo scavenger hunt, a selfie with the
  * priest. Each has tasks done at a church (its own, or any church), within
  * its dates. Finishing every task gives the event's stamps, its reward if it
- * has one, a note in the bell and the "You earned this stamp" window. An
- * event with a photo task waits for an administrator first (Pending): the
- * stamps come when it is approved (approve()); a rejected one carries a note
- * and is sent again by redoing a task (Rejected, then Pending).
+ * has one, a note in the bell and the "You earned this stamp" window, all at
+ * once. An event with a photo task then waits in the administrator's "To
+ * check": Looks fine, a different number of stamps, or none (with a note
+ * the pilgrim sees; redoing a task gives them back). Events finished when
+ * photos had to be approved first may still be Pending.
  *
  * Task progress is kept with the passport badges, as e<task id>, at the
  * church where it was done.
@@ -87,34 +88,79 @@ class PassportEvents
             return null;
         }
 
-        // Rejected before: redoing a task sends it to the administrator again.
+        // Stamps removed before: redoing a task gives them back; the
+        // administrator sees it again in "To check".
         if ($p['finished']) {
             if ($p['finished']->status === 'Rejected') {
-                $p['finished']->update(['status' => 'Pending', 'completed_at' => now(), 'reviewed_at' => null, 'review_note' => null]);
+                $p['finished']->update(['status' => 'Approved', 'completed_at' => now(), 'reviewed_at' => null, 'review_note' => null, 'seen_at' => null]);
+                StampLedger::setEvent($user, $event->id, (int) ($event->stamps ?? 1));
             }
 
             return null;
         }
 
+        // Stamps at once. An event with a photo task waits in the
+        // administrator's "To check" (reviewed_at empty), who can then
+        // change or remove its stamps.
         $done = PassportEventCompletion::firstOrCreate(
             ['user_id' => $user->id, 'event_id' => $event->id],
-            ['completed_at' => now(), 'status' => $event->needsReview() ? 'Pending' : 'Approved']
+            ['completed_at' => now(), 'status' => 'Approved', 'reviewed_at' => $event->needsReview() ? null : now()]
         );
 
         if (! $done->wasRecentlyCreated) {
             return null;
         }
 
-        if ($done->status === 'Pending') {
-            // Not "earned" yet: no stamp window until it is approved.
-            $done->update(['seen_at' => now()]);
-
-            return $done;
-        }
-
         self::award($user, $event);
 
         return $done;
+    }
+
+    /** Finished events whose photos an administrator has not looked at yet. */
+    public static function toCheck()
+    {
+        return PassportEventCompletion::where(fn ($q) => $q->where('status', 'Pending')
+            ->orWhere(fn ($q) => $q->where('status', 'Approved')->whereNull('reviewed_at')
+                ->whereHas('event.tasks', fn ($t) => $t->where('needs_photo', true))));
+    }
+
+    /** The administrator looked at the photos: nothing to change. */
+    public static function looksFine(PassportEventCompletion $done, ?int $adminId = null): void
+    {
+        $done->status === 'Pending'
+            ? self::approve($done, $adminId)
+            : $done->update(['reviewed_at' => now(), 'reviewed_by' => $adminId]);
+    }
+
+    /**
+     * The administrator sets how many stamps this pilgrim keeps for the event
+     * (0 removes them all, with the reason the pilgrim sees).
+     */
+    public static function setStamps(PassportEventCompletion $done, int $count, ?string $note = null, ?int $adminId = null): void
+    {
+        $count = max(0, min(7, $count));
+        $event = $done->event;
+        $user = $done->user;
+
+        if ($done->status === 'Pending' && $count > 0) {
+            // Finished before stamps came at once: approve it with this many.
+            $done->update(['status' => 'Approved', 'seen_at' => null]);
+            self::award($user, $event->loadMissing('tasks'));
+        }
+
+        StampLedger::setEvent($user, $event->id, $count, $note, $adminId);
+        $done->update([
+            'status'      => $count === 0 ? 'Rejected' : 'Approved',
+            'reviewed_at' => now(), 'reviewed_by' => $adminId,
+            'review_note' => $count === 0 ? $note : null,
+        ]);
+
+        $title = $count === 0
+            ? __('giya.events.rejected_title', ['event' => $event->title])
+            : trans_choice('giya.events.changed_title', $count, ['event' => $event->title, 'count' => $count]);
+        $body = $note ?: __('giya.events.changed_body');
+        Notification::notify($done->user_id, $title, ['type' => 'system', 'message' => $body, 'url' => route('passport.event', $event)]);
+        WebPush::toUsers([$done->user_id], ['title' => $title, 'body' => $body, 'url' => route('passport.event', $event), 'tag' => 'event-'.$event->id]);
     }
 
     /** An administrator approves a finished event: its stamps and reward now. */

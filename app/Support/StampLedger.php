@@ -169,6 +169,36 @@ class StampLedger
 
     /* ── Events ─────────────────────────────────────────────────────────── */
 
+    /**
+     * Keep exactly $count stamps for one event on a pilgrim's card: stamps
+     * removed before come back, extra ones are removed with the reason.
+     */
+    public static function setEvent(User $user, int $eventId, int $count, ?string $reason = null, ?int $adminId = null): void
+    {
+        if (! self::ready()) {
+            return;
+        }
+
+        $count = max(0, min(7, $count));
+        $have = CardStamp::where('user_id', $user->id)->where('source', 'event')->where('source_id', $eventId)->get()->keyBy('seq');
+
+        foreach (range(1, max(7, $have->keys()->max() ?? 0)) as $seq) {
+            $stamp = $have->get($seq);
+            if ($seq <= $count) {
+                if (! $stamp) {
+                    CardStamp::create(['user_id' => $user->id, 'source' => 'event', 'source_id' => $eventId, 'seq' => $seq,
+                        'period' => self::weekKey(), 'earned_at' => now(), 'seen_at' => now(), 'changed_by' => $adminId]);
+                } elseif ($stamp->revoked_at) {
+                    $stamp->update(['revoked_at' => null, 'revoked_reason' => null, 'changed_by' => $adminId]);
+                }
+            } elseif ($stamp && ! $stamp->revoked_at) {
+                $stamp->update(['revoked_at' => now(), 'revoked_reason' => $reason ?: 'Changed by GIYA', 'changed_by' => $adminId]);
+            }
+        }
+
+        StampCard::grant($user);
+    }
+
     /** The stamps an event gives, as many as the admin set (Admin > Passport > Events). */
     public static function addEvent(User $user, int $eventId, ?int $count = null): bool
     {

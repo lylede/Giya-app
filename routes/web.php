@@ -254,6 +254,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::get('/passport/events/{event}/pilgrims', [\App\Http\Controllers\Admin\PassportAdminController::class, 'participants'])->name('passport.events.pilgrims');
     Route::patch('/passport/finished/{completion}/approve', [\App\Http\Controllers\Admin\PassportAdminController::class, 'approveCompletion'])->name('passport.completions.approve');
     Route::patch('/passport/finished/{completion}/reject', [\App\Http\Controllers\Admin\PassportAdminController::class, 'rejectCompletion'])->name('passport.completions.reject');
+    Route::patch('/passport/finished/{completion}/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'changeCompletion'])->name('passport.completions.stamps');
     Route::post('/passport/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'giveStamps'])->name('passport.stamps.give');
     Route::delete('/passport/photos/{photo}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removePhoto'])->whereNumber('photo')->name('passport.photos.remove');
     Route::patch('/passport/stamps/{stamp}/remove', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removeStamp'])->name('passport.stamps.remove');
