@@ -79,15 +79,25 @@ class StampLedger
         $churchIds = $stops->pluck('church_id')->filter()->unique()->values();
         $finished = $stops->isNotEmpty() && $stops->every->is_visited;
 
+        /* A quest counts whether it is on the church's passport page or only in
+           the trip's own quest record (QuestCompletion, per stop): the passport
+           copy is skipped when the passport tables are missing. */
         $have = PassportBadge::where('user_id', $trip->user_id)
             ->whereIn('church_id', $churchIds)->whereIn('badge', self::TRIP_QUESTS)
-            ->get()->groupBy('church_id')->map(fn ($rows) => $rows->pluck('badge')->unique()->all());
+            ->get(['church_id', 'badge'])->map(fn ($r) => ['church_id' => (int) $r->church_id, 'quest' => $r->badge])
+            ->concat(\App\Models\QuestCompletion::where('user_id', $trip->user_id)
+                ->whereIn('itinerary_stop_id', $stops->pluck('id'))->whereIn('quest', self::TRIP_QUESTS)
+                ->get(['church_id', 'quest'])->map(fn ($r) => ['church_id' => (int) $r->church_id, 'quest' => $r->quest]))
+            ->groupBy('church_id')->map(fn ($rows) => $rows->pluck('quest')->unique()->all());
 
         $missing = [];
+        $missingStops = [];   // stop id => [church name, quests left], to link to that stop's quests
         foreach ($stops->unique('church_id') as $stop) {
-            $left = array_values(array_diff(self::TRIP_QUESTS, $have->get($stop->church_id, [])));
+            $left = array_values(array_diff(self::TRIP_QUESTS, $have->get((int) $stop->church_id, [])));
             if ($left) {
-                $missing[$stop->church?->name ?? '#'.$stop->church_id] = $left;
+                $name = $stop->church?->name ?? '#'.$stop->church_id;
+                $missing[$name] = $left;
+                $missingStops[$stop->id] = ['name' => $name, 'left' => $left];
             }
         }
 
@@ -98,6 +108,7 @@ class StampLedger
             'churches'  => $churchIds->count(),
             'finished'  => $finished,
             'missing'   => $missing,
+            'missing_stops' => $missingStops,
             'at'        => $at ? Carbon::parse($at) : null,
         ];
     }

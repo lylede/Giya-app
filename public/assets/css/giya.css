@@ -9259,3 +9259,16 @@ html[data-theme="dark"] .stampcard-seal .pb-seal { color: var(--gold-light); }
 .es-premium .bi { color: var(--gold); margin-right: 2px; }
 .es-premium a { font-weight: 700; color: var(--primary); }
 .es-hint { font-weight: 500; opacity: .8; margin-left: 4px; }
+
+/* End-of-trip window: the churches that still need quests for the 2 stamps. */
+.rate-missing { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rate-missing a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface, #fff); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: .8125rem; }
+.rate-missing a:hover { border-color: var(--primary); }
+.rate-missing b { flex: 1; min-width: 0; }
+.rate-missing span { color: var(--text-muted); font-size: .75rem; text-align: right; }
+.rate-missing .bi { color: var(--primary); }
+
+/* Bigger stamps on the pilgrim stamp card. */
+.stampcard-circle { max-width: 76px; }
+.stampcard-seal { width: 118%; margin: -9%; }
+@media (max-width: 480px) { .stampcard-circle { max-width: 56px; } }

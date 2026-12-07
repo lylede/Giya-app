@@ -185,4 +185,31 @@ class StampLedgerTest extends TestCase
             ->assertSee(__('giya.story.sent_badge'))
             ->assertSee(__('giya.book.trip_no_min', ['min' => 4]));
     }
+
+    /** Quests recorded on the trip itself count, even with no passport copy. */
+    public function test_quests_in_the_trip_record_count_for_the_stamps(): void
+    {
+        $trip = $this->trip(4, quests: false);   // only 'pray' on the passport pages
+        foreach ($trip->stops()->get() as $stop) {
+            foreach (['candle', 'photo'] as $q) {
+                \App\Models\QuestCompletion::create(['user_id' => $this->user->id, 'itinerary_stop_id' => $stop->id,
+                    'church_id' => $stop->church_id, 'quest' => $q, 'completed_at' => now()]);
+            }
+        }
+
+        StampLedger::sync($this->user);
+        $this->assertSame(2, CardStamp::where('source', 'trip')->count());
+    }
+
+    /** A finished trip without its stamps lists the churches and the quests left. */
+    public function test_the_end_of_trip_window_lists_what_is_missing(): void
+    {
+        $trip = $this->trip(4, quests: false);
+        $church = $trip->stops()->first()->church;
+
+        $this->actingAs($this->user)->get(route('plan.show', [$trip, 'rate' => 1]))->assertOk()
+            ->assertSee('rate-missing', false)->assertSee($church->name)->assertSee(__('giya.quest.candle_t'));
+
+        $this->actingAs($this->user)->get(route('profile'))->assertOk()->assertSee(e($trip->name), false);
+    }
 }

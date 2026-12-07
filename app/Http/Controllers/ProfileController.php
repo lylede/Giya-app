@@ -56,7 +56,13 @@ class ProfileController extends Controller
                 'badges' => \App\Support\PilgrimPassport::badges($user),
                 // Every kept stamp (trips, events, Mass) and the trips under way.
                 'ledger' => \App\Support\StampLedger::stamps($user->id)->load('church'),
-                'trips'  => \App\Models\Itinerary::where('user_id', $user->id)->where('status', 'Active')
+                // Trips under way, and trips finished this week that have not
+                // given their stamps yet (a quest missing), so the pilgrim sees why.
+                'trips'  => \App\Models\Itinerary::where('user_id', $user->id)
+                    ->where(fn ($q) => $q->where('status', 'Active')
+                        ->orWhere(fn ($q) => $q->where('status', 'Completed')
+                            ->where('updated_at', '>=', now()->subWeek())
+                            ->whereNotIn('id', \App\Models\CardStamp::where('user_id', $user->id)->where('source', 'trip')->select('source_id'))))
                     ->latest('updated_at')->limit(3)->get()
                     ->map(fn ($t) => ['trip' => $t, 'status' => \App\Support\StampLedger::tripStatus($t)]),
                 // Events running now (a scavenger hunt, a selfie with the priest) and those finished.
