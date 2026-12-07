@@ -9,7 +9,7 @@ class SendMassReminders extends Command
 {
     protected $signature = 'giya:mass-reminders';
 
-    protected $description = 'Saturday evening: remind pilgrims of Sunday Mass at their parish';
+    protected $description = 'Remind pilgrims an hour before a Mass they asked to be reminded of';
 
     public function handle(): int
     {

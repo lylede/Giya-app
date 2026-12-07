@@ -192,6 +192,7 @@ return [
         'comment_note' => 'Lalabas ang mga komento kapag inaprubahan na ng administrador.',
         'comment_post' => 'I-post ang komento',
         'comment_after_visit' => 'Bisitahin ang simbahang ito sa isang paglalakbay para makapagkomento.',
+        'comment_from_history' => 'Para magkomento sa simbahang ito, buksan ang pagbisita sa iyong',
     ],
 
     'map' => [
@@ -340,7 +341,7 @@ return [
         'rate_stars' => ':n bituin',
         'trip_deleted_rate' => 'Nabura na ang biyaheng iyon, pero nakatala pa rin ang iyong mga pagbisita. Magkomento sa mga simbahan dito sa Kasaysayan ng Pagbisita.',
         'rate_note_title' => 'Kumusta ang iyong :trip?',
-        'rate_note_body' => 'Mag-iwan ng komento sa mga simbahang binisita mo.',
+        'rate_note_body' => 'Ibahagi ang iyong karanasan sa paglalakbay na ito.',
         'rate_title' => 'Tapos na ang peregrinasyon',
         'rate_app'          => 'Kumusta ang GIYA sa biyaheng ito?',
         'rate_app_ph'       => 'May gusto ka bang sabihin tungkol sa GIYA? (opsyonal)',
@@ -589,7 +590,7 @@ return [
         'photo'         => 'Larawan sa Profile',
         'photo_hint'    => 'I-click ang larawan para palitan',
         'photo_aria'    => 'Palitan ang larawan sa profile. Pumili ng larawan, o i-drop dito.',
-        'remove_photo'  => 'Alisin ang larawan',
+        'remove_photo'  => 'Alisin ang litrato',
         'save_changes'  => 'I-save ang mga Pagbabago',
         'change_pw'     => 'Palitan ang Password',
         'update_pw'     => 'I-update ang Password',
@@ -633,6 +634,9 @@ return [
         'comment_thanks' => 'Salamat. Lalabas ang iyong komento kapag inaprubahan na ng administrador.',
         'ach_weeks' => '{1} 1 linggong sunod-sunod|[2,*] :count linggong sunod-sunod',
         'ach_card' => 'Napuno ang card',
+        'edit_comment' => 'I-edit ang komento',
+        'add_photo' => 'Magdagdag ng litrato',
+        'change_photo' => 'Palitan ang litrato',
     ],
 
     'upgrade' => [
@@ -1410,5 +1414,25 @@ return [
         'a_pilgrim' => 'Isang peregrino',
         'note_approved' => 'Makikita na ng publiko ang iyong kuwento',
         'note_rejected' => 'Hindi naaprubahan ang iyong kuwento',
+        'card_stamps' => 'Nagbigay ang biyaheng ito ng 2 stamp sa iyong card.',
+        'sheet_ask' => 'Kumusta ang paglalakbay na ito? Ibahagi ang iyong karanasan para sa ibang peregrino.',
+        'sheet_note' => 'Inaaprubahan ito ng administrador bago makita ng publiko. Para magkomento sa simbahan, gamitin ang Kasaysayan ng Pagbisita sa iyong profile.',
+        'share' => 'Ibahagi ang aking karanasan',
+    ],
+
+    'massrem' => [
+        'week' => 'Mga Misa ngayong linggo',
+        'today' => 'Ngayon',
+        'remind' => 'Paalalahanan ako',
+        'set' => 'Naka-on ang paalala',
+        'check_in' => 'Mag-check in',
+        'aria' => 'Paalalahanan ako isang oras bago ang Misa, :when',
+        'on' => 'Ipapaalala namin sa iyo isang oras bago ang Misang ito, bawat linggo.',
+        'off' => 'Naka-off ang paalala.',
+        'failed' => 'Hindi mapalitan ang paalala. Subukan ulit.',
+        'note' => 'Paalalahanan ako: isang abiso isang oras bago. Mag-check in habang may Misa sa Sabado o Linggo na may litrato para sa iyong stamp.',
+        'guest' => 'Mag-sign in para makatanggap ng paalala at makapag-check in sa Misa.',
+        'title' => 'Misa sa :time',
+        'body' => ':church. Magsisimula ang Misa sa loob ng isang oras.',
     ],
 ];

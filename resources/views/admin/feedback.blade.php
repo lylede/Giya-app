@@ -43,6 +43,9 @@
                 </div>
                 @if ($item->comment)
                     <p class="adm-item-body">{{ $item->comment }}</p>
+                    @if ($item->photo())
+                        <a href="{{ $item->photo() }}" target="_blank" rel="noopener"><img class="adm-item-photo" src="{{ $item->photo() }}" alt="Photo with this comment" loading="lazy"></a>
+                    @endif
                 @endif
             </div>
             <form method="POST" action="{{ route('admin.feedback.update', $item) }}" class="d-flex gap-2">

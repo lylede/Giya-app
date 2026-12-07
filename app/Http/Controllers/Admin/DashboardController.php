@@ -27,6 +27,10 @@ class DashboardController extends Controller
                 ['label' => 'Total Visits', 'value' => VisitHistory::count(),     'icon' => 'giya-nearby',  'tone' => 'green'],
                 ['label' => 'Itineraries',  'value' => Itinerary::count(),        'icon' => 'giya-route',   'tone' => 'blue'],
                 ['label' => 'Comments',     'value' => Feedback::count(),         'icon' => 'giya-comment', 'tone' => 'gold'],
+                // Pilgrims who checked in at a Saturday or Sunday Mass this weekend.
+                ['label' => 'Mass check-ins this weekend', 'value' => \App\Support\StampLedger::ready()
+                    ? \App\Models\CardStamp::kept()->where('source', 'mass')->where('period', \App\Support\StampCard::weekOf(now()))->count() : 0,
+                    'icon' => 'giya-candle', 'tone' => 'green'],
             ],
             'monthlyVisits'   => $this->monthlyVisits(),
             'popularChurches' => $this->popularChurches(),
@@ -134,6 +138,10 @@ class DashboardController extends Controller
             ['n' => Feedback::where('status', 'Pending')->count(), 'icon' => 'giya-comment',
              'one' => 'comment waiting for approval', 'many' => 'comments waiting for approval',
              'url' => route('admin.feedback', ['status' => 'Pending']), 'tone' => 'gold'],
+            ['n' => \App\Support\StampLedger::ready()
+                    ? \App\Models\CardStamp::where('source', 'mass')->whereNull('reviewed_at')->whereNull('revoked_at')->count() : 0,
+             'icon' => 'camera-fill', 'one' => 'Mass photo to look at', 'many' => 'Mass photos to look at',
+             'url' => route('admin.passport', ['view' => 'mass']), 'tone' => 'gold'],
             ['n' => \App\Models\Transaction::where('status', 'Pending')->count(), 'icon' => 'credit-card',
              'one' => 'payment to check', 'many' => 'payments to check',
              'url' => route('admin.transactions', ['status' => 'Pending']), 'tone' => 'blue'],

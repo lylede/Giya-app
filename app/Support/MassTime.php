@@ -67,7 +67,52 @@ final class MassTime
         return false;
     }
 
-    private static function occursOn(Schedule $s, Carbon $day): bool
+    /**
+     * A church's Masses in the next few days, soonest first, including one
+     * going on now: [schedule, starts, ends, language].
+     *
+     * @return array<int, array{schedule: Schedule, starts: Carbon, ends: Carbon}>
+     */
+    public static function upcoming(\App\Models\Church $church, int $days = 7): array
+    {
+        $now = now()->timezone(config('app.timezone'));
+        $out = [];
+
+        foreach ($church->schedules as $s) {
+            if (strcasecmp((string) $s->event_type, 'Mass') !== 0 || ! $s->start_time || $s->status !== 'Published') {
+                continue;
+            }
+            for ($i = 0; $i < $days; $i++) {
+                $day = $now->copy()->startOfDay()->addDays($i);
+                if (! self::occursOn($s, $day)) {
+                    continue;
+                }
+                $starts = self::clock($day, $s->start_time);
+                $ends = $s->end_time ? self::clock($day, $s->end_time) : null;
+                if (! $ends || $ends->lte($starts)) {
+                    $ends = $starts->copy()->addMinutes(self::DEFAULT_LENGTH);
+                }
+                if ($ends->lt($now)) {
+                    continue;
+                }
+                $out[] = ['schedule' => $s, 'starts' => $starts, 'ends' => $ends];
+            }
+        }
+
+        usort($out, fn ($a, $b) => $a['starts'] <=> $b['starts']);
+
+        return $out;
+    }
+
+    /** Is this Mass on now, within the check-in window? */
+    public static function isOpen(array $mass, ?Carbon $now = null): bool
+    {
+        $now ??= now();
+
+        return $now->betweenIncluded($mass['starts']->copy()->subMinutes(self::EARLY_MINUTES), $mass['ends']);
+    }
+
+    public static function occursOn(Schedule $s, Carbon $day): bool
     {
         $days = $s->weekdays();
 

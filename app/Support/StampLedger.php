@@ -151,16 +151,23 @@ class StampLedger
 
     /* ── Events ─────────────────────────────────────────────────────────── */
 
-    public static function addEvent(User $user, int $eventId): bool
+    /** The stamps an event gives, as many as the admin set (Admin > Passport > Events). */
+    public static function addEvent(User $user, int $eventId, ?int $count = null): bool
     {
         if (! self::ready()) {
             return false;
         }
 
-        return CardStamp::firstOrCreate(
-            ['user_id' => $user->id, 'source' => 'event', 'source_id' => $eventId, 'seq' => 1],
-            ['period' => self::weekKey(), 'earned_at' => now()]
-        )->wasRecentlyCreated;
+        $count ??= (int) (\App\Models\PassportEvent::whereKey($eventId)->value('stamps') ?? 1);
+        $made = false;
+        foreach (range(1, max(1, min(7, $count))) as $seq) {
+            $made = CardStamp::firstOrCreate(
+                ['user_id' => $user->id, 'source' => 'event', 'source_id' => $eventId, 'seq' => $seq],
+                ['period' => self::weekKey(), 'earned_at' => now()]
+            )->wasRecentlyCreated || $made;
+        }
+
+        return $made;
     }
 
     public static function syncEvents(User $user): void
@@ -171,10 +178,7 @@ class StampLedger
 
         $have = CardStamp::where('user_id', $user->id)->where('source', 'event')->pluck('source_id');
         PassportEventCompletion::where('user_id', $user->id)->whereNotIn('event_id', $have)->get()
-            ->each(fn ($c) => CardStamp::firstOrCreate(
-                ['user_id' => $user->id, 'source' => 'event', 'source_id' => $c->event_id, 'seq' => 1],
-                ['period' => self::weekKey($c->completed_at), 'earned_at' => $c->completed_at ?? now()]
-            ));
+            ->each(fn ($c) => self::addEvent($user, $c->event_id));
     }
 
     /* ── Sunday Mass ────────────────────────────────────────────────────── */
@@ -197,9 +201,10 @@ class StampLedger
             : [];
     }
 
-    public static function addMass(User $user, Church $church, int $visitId, string $photo): CardStamp
+    public static function addMass(User $user, Church $church, int $visitId, string $photo, ?int $scheduleId = null): CardStamp
     {
         return CardStamp::create([
+            'schedule_id' => $scheduleId,
             'user_id'   => $user->id,
             'source'    => 'mass',
             'source_id' => $visitId,
@@ -214,7 +219,7 @@ class StampLedger
     /** An admin removes a stamp whose proof was not real. */
     public static function revoke(CardStamp $stamp, string $reason): void
     {
-        $stamp->update(['revoked_at' => now(), 'revoked_reason' => $reason]);
+        $stamp->update(['revoked_at' => now(), 'revoked_reason' => $reason, 'reviewed_at' => now()]);
 
         Notification::notify($stamp->user_id, __('giya.ledger.revoked_title'), [
             'type'    => 'system',

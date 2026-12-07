@@ -12,11 +12,11 @@ class PassportEvent extends Model
 {
     protected $table = 'passport_events';
 
-    protected $fillable = ['title', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active'];
+    protected $fillable = ['title', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active', 'stamps'];
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'reward_value' => 'integer', 'is_active' => 'boolean'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'reward_value' => 'integer', 'is_active' => 'boolean', 'stamps' => 'integer'];
     }
 
     public function church(): BelongsTo

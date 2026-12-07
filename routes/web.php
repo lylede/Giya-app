@@ -84,7 +84,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
 
     Route::get('/mass', [\App\Http\Controllers\MassCheckInController::class, 'show'])->name('mass.show');
     Route::post('/mass', [\App\Http\Controllers\MassCheckInController::class, 'store'])->middleware('throttle:giya-actions')->name('mass.store');
-    Route::patch('/profile/parish', [ProfileController::class, 'updateParish'])->middleware('throttle:giya-actions')->name('profile.parish');
+    Route::post('/mass/remind/{schedule}', [\App\Http\Controllers\MassCheckInController::class, 'remind'])->middleware('throttle:giya-actions')->name('mass.remind');
 
     /* Pilgrim Passport: a page per church, badges collected there, the church stamp */
     Route::get('/passport/events/{event}', [\App\Http\Controllers\PassportEventController::class, 'show'])->name('passport.event');
@@ -245,6 +245,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::post('/passport/events', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeEvent'])->name('passport.events.store');
     Route::put('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateEvent'])->name('passport.events.update');
     Route::delete('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyEvent'])->name('passport.events.destroy');
+    Route::patch('/passport/mass/{stamp}/ok', [\App\Http\Controllers\Admin\PassportAdminController::class, 'reviewMass'])->name('passport.mass.review');
     Route::patch('/passport/mass/{stamp}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'revokeMass'])->name('passport.mass.revoke');
     Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');
     Route::put('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateQuest'])->name('passport.quests.update');

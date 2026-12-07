@@ -38,7 +38,7 @@ class ProfileController extends Controller
             // for the life of the account, so deleting one does not give the
             // slot back. The list below deliberately excludes them.
             'itinerariesUsed' => Itinerary::countingAgainstFreeLimit($user->id),
-            'visits'      => VisitHistory::with('church')
+            'visits'      => VisitHistory::with('church', 'feedback')
                                 ->where('user_id', $user->id)
                                 ->orderByDesc('visited_at')->get(),
             'itineraries' => Itinerary::with('itineraryType')
@@ -265,22 +265,6 @@ class ProfileController extends Controller
         return response()->json(['ok' => true, 'field' => $field, 'value' => $value]);
     }
 
-    /** My Parish: where the pilgrim goes to Sunday Mass, or none. */
-    public function updateParish(Request $request): RedirectResponse
-    {
-        $data = $request->validate(['church_id' => ['nullable', 'integer', 'exists:churches,id']]);
-
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-        $user->preferencesOrDefault()->update(['home_church_id' => $data['church_id'] ?? null, 'updated_at' => now()]);
-
-        $church = isset($data['church_id']) ? \App\Models\Church::find($data['church_id']) : null;
-
-        return back()->with('success', $church
-            ? __('giya.parish.saved', ['church' => $church->name])
-            : __('giya.parish.cleared'));
-    }
-
     public function updatePreferences(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -317,6 +301,8 @@ class ProfileController extends Controller
         $data = $request->validate([
             'visit_id' => ['required', 'integer', 'exists:visit_history,id'],
             'comment'  => ['required', 'string', 'max:2000'],
+            'photo'    => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
+            'remove_photo' => ['nullable', 'boolean'],
         ], [
             'comment.required' => __('giya.profile.comment_needed'),
         ]);
@@ -325,11 +311,41 @@ class ProfileController extends Controller
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
+        $existing = Feedback::where('user_id', Auth::id())->where('visit_history_id', $visit->id)->first();
+        $photo = $existing?->photo_url;
+        if ($request->boolean('remove_photo')) {
+            $photo = null;
+        }
+
+        // A photo from the visit, shrunk and stored like visit quest photos.
+        if ($request->hasFile('photo')) {
+            try {
+                \App\Support\Uploads::ensureStorable();
+                $file = \App\Support\PhotoShrink::forUpload($request->file('photo'));
+                $name = \App\Support\Uploads::freshName('comment-'.Auth::id(), $file);
+                if (\App\Support\Uploads::cloud()) {
+                    $photo = \App\Support\Uploads::put($file, 'visits/'.$name);
+                } else {
+                    $dir = public_path('images/visits');
+                    if (! is_dir($dir)) {
+                        mkdir($dir, 0755, true);
+                    }
+                    $file->move($dir, $name);
+                    $photo = '/images/visits/'.$name;
+                }
+            } catch (\RuntimeException $e) {
+                report($e);
+
+                return back()->withInput()->withErrors(['photo' => __('giya.quest.photo_failed')]);
+            }
+        }
+
         Feedback::updateOrCreate(
             ['user_id' => Auth::id(), 'visit_history_id' => $visit->id],
             [
                 'church_id'  => $visit->church_id,
                 'comment'    => trim($data['comment']),
+                'photo_url'  => $photo,
                 'status'     => 'Pending',
                 'created_at' => now(),
             ]

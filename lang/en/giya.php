@@ -202,6 +202,7 @@ return [
         'comment_note' => 'Comments are shown once an administrator approves them.',
         'comment_post' => 'Post comment',
         'comment_after_visit' => 'Visit this church on a pilgrimage to leave a comment.',
+        'comment_from_history' => 'To comment on this church, open the visit in your',
     ],
 
     'map' => [
@@ -350,7 +351,7 @@ return [
         'rate_stars' => ':n star(s)',
         'trip_deleted_rate' => 'That trip was deleted, but your visits are kept. Comment on the churches here in Visit History.',
         'rate_note_title' => 'How was your :trip?',
-        'rate_note_body' => 'Leave a comment on the churches you visited.',
+        'rate_note_body' => 'Share your experience of this pilgrimage.',
         'rate_title' => 'Pilgrimage complete',
         'rate_app'          => 'How was GIYA for this trip?',
         'rate_app_ph'       => 'Anything about GIYA to tell us? (optional)',
@@ -643,6 +644,9 @@ return [
         'comment_thanks' => 'Thank you. Your comment will show once an administrator approves it.',
         'ach_weeks' => '{1} 1 week in a row|[2,*] :count weeks in a row',
         'ach_card' => 'Card filled',
+        'edit_comment' => 'Edit comment',
+        'add_photo' => 'Add a photo',
+        'change_photo' => 'Change photo',
     ],
 
     'upgrade' => [
@@ -1420,5 +1424,25 @@ return [
         'a_pilgrim' => 'A pilgrim',
         'note_approved' => 'Your trip story is public',
         'note_rejected' => 'Your trip story was not approved',
+        'card_stamps' => 'This trip put 2 stamps on your card.',
+        'sheet_ask' => 'How was this pilgrimage? Share your experience for other pilgrims.',
+        'sheet_note' => 'An administrator approves it before it is public. To comment on a church, use Visit History in your profile.',
+        'share' => 'Share my experience',
+    ],
+
+    'massrem' => [
+        'week' => 'Masses this week',
+        'today' => 'Today',
+        'remind' => 'Remind me',
+        'set' => 'Reminder on',
+        'check_in' => 'Check in',
+        'aria' => 'Remind me an hour before Mass, :when',
+        'on' => 'We will remind you an hour before this Mass, every week it is held.',
+        'off' => 'Reminder off.',
+        'failed' => 'Could not change the reminder. Try again.',
+        'note' => 'Remind me: a note an hour before. Check in during a Saturday or Sunday Mass with a photo for your Mass stamp.',
+        'guest' => 'Sign in to get reminders and check in at Mass.',
+        'title' => 'Mass at :time',
+        'body' => ':church. Mass starts in an hour.',
     ],
 ];

@@ -65,7 +65,7 @@ class PassportEventsTest extends TestCase
     {
         $this->actingAs($this->admin)->post(route('admin.passport.events.store'), $extra + [
             'title' => 'Photo scavenger hunt', 'starts_on' => today()->toDateString(), 'ends_on' => today()->addWeek()->toDateString(),
-            'reward_type' => 'itinerary', 'reward_value' => 3, 'is_active' => '1',
+            'reward_type' => 'itinerary', 'reward_value' => 3, 'is_active' => '1', 'stamps' => 1,
             'tasks' => [['title' => 'The church bell', 'needs_photo' => '1'], ['title' => 'Say hello to the sacristan', 'needs_photo' => '0']],
         ])->assertRedirect(route('admin.passport'));
 
@@ -183,7 +183,7 @@ class PassportEventsTest extends TestCase
 
         $this->actingAs($this->admin)->put(route('admin.passport.events.update', $event), [
             'title' => 'Photo scavenger hunt', 'starts_on' => today()->toDateString(), 'ends_on' => today()->addWeek()->toDateString(),
-            'is_active' => '1',
+            'is_active' => '1', 'stamps' => 1,
             'tasks' => [['id' => $hello->id, 'title' => 'Say hello to the sacristan', 'needs_photo' => '0'], ['title' => 'The choir loft', 'needs_photo' => '1']],
         ])->assertRedirect();
 
@@ -205,5 +205,17 @@ class PassportEventsTest extends TestCase
     public function test_pilgrims_cannot_manage_events(): void
     {
         $this->actingAs($this->user)->get(route('admin.passport'))->assertStatus(403);
+    }
+
+    public function test_the_admin_sets_how_many_card_stamps_an_event_gives(): void
+    {
+        $event = $this->hunt(['stamps' => 3, 'tasks' => [['title' => 'Selfie with the priest', 'needs_photo' => '0']]]);
+        $this->assertSame(3, $event->stamps);
+
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $event->tasks[0]]), $this->here)
+            ->assertSessionHas('event_done', true);
+
+        $this->assertSame(3, \App\Models\CardStamp::where('source', 'event')->where('source_id', $event->id)->count());
+        $this->assertSame(3, \App\Support\StampCard::for($this->user)['total']);
     }
 }

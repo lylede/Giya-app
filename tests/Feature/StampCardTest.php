@@ -271,39 +271,6 @@ class StampCardTest extends TestCase
             ->assertSee(e($verse[0]), false);
     }
 
-    public function test_my_parish_is_saved_and_shows_its_next_mass(): void
-    {
-        $this->actingAs($this->user)->from(route('profile'))
-            ->patch(route('profile.parish'), ['church_id' => $this->church->id])->assertRedirect(route('profile'));
-
-        $this->assertSame($this->church->id, $this->user->fresh()->preferences->home_church_id);
-        $this->actingAs($this->user)->get(route('profile'))->assertSee(__('giya.parish.title'))->assertSee('Santo Niño');
-        $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertSee(__('giya.parish.is_yours'));
-    }
-
-    public function test_the_saturday_reminder_names_the_parish_once(): void
-    {
-        $this->user->preferencesOrDefault()->update(['home_church_id' => $this->church->id, 'notify_mass_schedule' => true]);
-        Carbon::setTestNow(Carbon::parse('2026-12-19 17:00:00', 'Asia/Manila'));   // a Saturday, 5 PM
-
-        $this->assertTrue(\App\Support\MassReminders::deliverFor($this->user));
-        $this->assertFalse(\App\Support\MassReminders::deliverFor($this->user), 'Once a weekend.');
-
-        $note = \App\Models\Notification::where('user_id', $this->user->id)->where('title', __('giya.parish.remind_title'))->sole();
-        $this->assertStringContainsString('Santo Niño', $note->message);
-    }
-
-    public function test_no_reminder_after_mass_or_with_reminders_off(): void
-    {
-        Carbon::setTestNow(Carbon::parse('2026-12-19 18:30:00', 'Asia/Manila'));
-        $this->visitWeeksAgo(0);   // checked in at the anticipated Mass
-        $this->assertFalse(\App\Support\MassReminders::deliverFor($this->user), 'Already at the anticipated Mass.');
-
-        $other = $this->person('other@example.com', 'devotee');
-        $other->preferencesOrDefault()->update(['notify_mass_schedule' => false]);
-        $this->assertFalse(\App\Support\MassReminders::deliverFor($other));
-    }
-
     public function test_the_passport_tab_is_now_part_of_overview(): void
     {
         $html = $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()->getContent();
@@ -311,5 +278,76 @@ class StampCardTest extends TestCase
         $this->assertStringNotContainsString('data-tab="passport"', $html);
         $this->assertStringContainsString('id="passport"', $html);
         $this->assertStringContainsString(__('giya.book.pages'), $html);
+    }
+
+    private function sundayMass(string $start = '06:00:00', string $end = '07:00:00'): \App\Models\Schedule
+    {
+        $s = \App\Models\Schedule::create(['church_id' => $this->church->id, 'event_name' => 'Sunday Mass', 'event_type' => 'Mass',
+            'start_time' => $start, 'end_time' => $end, 'status' => 'Published', 'is_recurring' => true,
+            'recurrence' => 'Weekly (Sunday)', 'recurrence_rule' => ['type' => 'weekly', 'days' => [0]],
+            'created_at' => now(), 'updated_at' => now()]);
+        \App\Support\MassTime::forget();
+
+        return $s;
+    }
+
+    public function test_remind_me_notifies_an_hour_before_mass_every_week(): void
+    {
+        $mass = $this->sundayMass('18:00:00', '19:00:00');
+
+        $this->actingAs($this->user)->postJson(route('mass.remind', $mass), ['weekday' => 0])->assertOk()->assertJsonPath('on', true);
+
+        // 10 AM: too early. 5:10 PM: within the hour.
+        $this->assertSame(0, \App\Support\MassReminders::deliverAll());
+        Carbon::setTestNow(Carbon::parse('2026-12-13 17:10:00', 'Asia/Manila'));
+        $this->assertSame(1, \App\Support\MassReminders::deliverAll());
+        $this->assertSame(0, \App\Support\MassReminders::deliverAll(), 'Once per Mass.');
+
+        $note = \App\Models\Notification::where('user_id', $this->user->id)->sole();
+        $this->assertSame(__('giya.massrem.title', ['time' => '6:00 PM']), $note->title);
+
+        // Next Sunday, again.
+        Carbon::setTestNow(Carbon::parse('2026-12-20 17:30:00', 'Asia/Manila'));
+        $this->assertSame(1, \App\Support\MassReminders::deliverAll());
+
+        // Tap again: off.
+        $this->actingAs($this->user)->postJson(route('mass.remind', $mass), ['weekday' => 0])->assertJsonPath('on', false);
+        $this->assertSame(0, \App\Models\MassReminder::count());
+    }
+
+    public function test_the_schedule_tab_lists_this_weeks_masses_with_check_in_during_mass(): void
+    {
+        $mass = $this->sundayMass('09:30:00', '10:30:00');   // it is Sunday 10 AM: on now
+        $this->church->load('schedules');
+
+        $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertOk()
+            ->assertSee(__('giya.massrem.week'))
+            ->assertSee(route('mass.show', ['church' => $this->church->id]), false)
+            ->assertSee(route('mass.remind', $mass), false);
+
+        $this->massCheckIn(['lat' => 10.29, 'lng' => 123.9, 'church_id' => $this->church->id])->assertSessionHasNoErrors();
+        $this->assertSame($mass->id, \App\Models\CardStamp::sole()->schedule_id, 'The admin sees which Mass it was.');
+    }
+
+    public function test_no_check_in_outside_a_mass_time(): void
+    {
+        $this->sundayMass('06:00:00', '07:00:00');   // it is 10 AM: over
+
+        $this->massCheckIn(['lat' => 10.29, 'lng' => 123.9, 'church_id' => $this->church->id])->assertSessionHasErrors('mass');
+    }
+
+    public function test_admin_marks_a_mass_photo_fine_and_it_leaves_the_waiting_list(): void
+    {
+        $this->massCheckIn();
+        $admin = $this->person('admin@example.com', 'admin');
+
+        $this->actingAs($admin)->patch(route('admin.passport.mass.review', \App\Models\CardStamp::sole()))->assertRedirect();
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'mass']))->assertSee('Nothing to look at');
+        $this->assertSame(1, StampCard::for($this->user)['total'], 'The stamp stays.');
+    }
+
+    public function test_my_parish_is_gone(): void
+    {
+        $this->actingAs($this->user)->get(route('profile'))->assertDontSee(__('giya.parish.title'));
     }
 }

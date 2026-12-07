@@ -23,15 +23,32 @@ use Illuminate\View\View;
  */
 class MassCheckInController extends Controller
 {
-    public function show(): View
+    public function show(Request $request): View
     {
         $user = Auth::user();
+        // From a church's Schedule tab: that church.
+        $church = $request->integer('church') ? \App\Models\Church::active()->find($request->integer('church')) : null;
 
         return view('passport.mass', [
             'isWeekend' => MassTime::isWeekend(now()->timezone(config('app.timezone'))),
             'already'   => StampLedger::massThisWeekend($user->id),
-            'here'      => PassportBook::churchHere($user, null, null),
+            'church'    => $church,
+            'here'      => $church
+                ? (PassportBook::isThere($user, $church, null, null) ? $church : null)
+                : PassportBook::churchHere($user, null, null),
         ]);
+    }
+
+    /** "Remind me" on a Mass: an hour before, weekly for a weekly Mass. */
+    public function remind(Request $request, \App\Models\Schedule $schedule): \Illuminate\Http\JsonResponse
+    {
+        abort_unless(strcasecmp((string) $schedule->event_type, 'Mass') === 0, 404);
+        $data = $request->validate(['weekday' => ['nullable', 'integer', 'between:0,6']]);
+
+        $on = \App\Support\MassReminders::toggle(Auth::user(), $schedule,
+            $schedule->weekdays() ? (int) ($data['weekday'] ?? 0) : null);
+
+        return response()->json(['on' => $on, 'message' => $on ? __('giya.massrem.on') : __('giya.massrem.off')]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -40,6 +57,7 @@ class MassCheckInController extends Controller
             'lat'   => ['nullable', 'numeric', 'between:-90,90'],
             'lng'   => ['nullable', 'numeric', 'between:-180,180'],
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
+            'church_id' => ['nullable', 'integer'],
         ]);
 
         $user = Auth::user();
@@ -52,12 +70,19 @@ class MassCheckInController extends Controller
             return back()->withErrors(['mass' => __('giya.mass.already')]);
         }
 
-        $church = PassportBook::churchHere($user,
-            isset($data['lat']) ? (float) $data['lat'] : null,
-            isset($data['lng']) ? (float) $data['lng'] : null);
+        $lat = isset($data['lat']) ? (float) $data['lat'] : null;
+        $lng = isset($data['lng']) ? (float) $data['lng'] : null;
+        $chosen = ! empty($data['church_id']) ? \App\Models\Church::active()->find($data['church_id']) : null;
+
+        // The church from the Schedule tab, if the pilgrim is there; else the one they are at.
+        $church = $chosen
+            ? (PassportBook::isThere($user, $chosen, $lat, $lng) ? $chosen : null)
+            : PassportBook::churchHere($user, $lat, $lng);
 
         if (! $church) {
-            return back()->withErrors(['mass' => __('giya.mass.not_at_church')]);
+            return back()->withErrors(['mass' => $chosen
+                ? __('giya.book.not_there', ['church' => $chosen->name])
+                : __('giya.mass.not_at_church')]);
         }
         if (! MassTime::countsAsSundayMass($church->id, now())) {
             return back()->withErrors(['mass' => __('giya.mass.not_mass_time', ['church' => $church->name])]);
@@ -92,7 +117,9 @@ class MassCheckInController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-        StampLedger::addMass($user, $church, $visit->id, $photo);
+        // Which Mass it was, for the admin's list.
+        $mass = collect(MassTime::upcoming($church->loadMissing('schedules'), 1))->first(fn ($m) => MassTime::isOpen($m));
+        StampLedger::addMass($user, $church, $visit->id, $photo, $mass['schedule']->id ?? null);
         StampLedger::sync($user);
 
         return redirect()->route('profile')->with('success', __('giya.mass.stamped', ['church' => $church->name]));

@@ -25,12 +25,13 @@
             @else
                 <div @class(['pb-where', 'is-ok' => $here])>
                     <i class="bi bi-{{ $here ? 'check-circle-fill' : 'geo-alt-fill' }}" aria-hidden="true"></i>
-                    <span>{{ $here ? __('giya.mass.at', ['church' => $here->name]) : __('giya.mass.needs_place') }}</span>
+                    <span>{{ $here ? __('giya.mass.at', ['church' => $here->name]) : ($church ? __('giya.book.needs_place', ['church' => $church->name]) : __('giya.mass.needs_place')) }}</span>
                 </div>
 
                 <form method="POST" action="{{ route('mass.store') }}" enctype="multipart/form-data"
                       class="vq-actions" id="pbForm" data-located="{{ $here ? '1' : '0' }}">
                     @csrf
+                    @if ($church)<input type="hidden" name="church_id" value="{{ $church->id }}">@endif
                     <input type="hidden" name="lat" id="pbLat">
                     <input type="hidden" name="lng" id="pbLng">
                     <label class="vq-photo-pick" for="vqPhoto">

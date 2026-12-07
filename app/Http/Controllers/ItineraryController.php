@@ -295,6 +295,11 @@ class ItineraryController extends Controller
             'stops'     => $stops,
             'given'     => $given,
             'tripStamps' => $tripStamps,
+            // The end-of-trip sheet: the pilgrim's story of this trip, and its two card stamps.
+            'tripStory'  => \Illuminate\Support\Facades\Schema::hasTable('trip_stories')
+                ? \App\Models\TripStory::where('user_id', Auth::id())->where('itinerary_id', $itinerary->id)->first() : null,
+            'tripCardStamps' => \App\Support\StampLedger::ready()
+                && \App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $itinerary->id)->exists(),
             // From the bell's reminder to comment, once every stop is visited.
             'rateNow'   => $rateNow,
         ]);

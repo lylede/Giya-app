@@ -67,8 +67,6 @@
     <section class="profile-panel @if($activeTab !== 'overview') d-none @endif" id="panel-overview">
         @include('profile.stamp-card', ['stampCard' => $stampCard])
 
-        @include('profile.parish', ['prefs' => $prefs])
-
         @include('profile.achievements', ['badges' => $passport['badges']])
 
         {{-- The Pilgrim Passport, which had its own tab: church pages and
@@ -218,19 +216,17 @@
                         Cebu · {{ $visit->visited_at?->format('M j, Y') }}
                     </div>
                 </div>
-                @if ($visit->commented)
-                    <span class="history-actions">
-                        <span style="font-size: 0.75rem;color:var(--text-muted)"><i class="bi bi-giya-comment"></i> {{ __('giya.profile.reviewed') }}</span>
-                    </span>
-                @else
-                    <span class="history-actions">
-                        <button type="button" class="btn btn-ghost btn-sm"
-                                style="color:var(--primary);font-weight:700"
-                                onclick="GiyaProfile.review({{ $visit->id }}, @js($visit->church_name))">
-                            {{ __('giya.profile.review') }} <i class="bi bi-chevron-right" style="font-size: .75rem"></i>
-                        </button>
-                    </span>
-                @endif
+                {{-- Comments on a church are written here, one visit at a time, with a photo if they like. --}}
+                @php $fb = $visit->feedback->first(); @endphp
+                <span class="history-actions">
+                    @if ($fb)
+                        <span class="history-commented"><i class="bi bi-giya-comment"></i> {{ $fb->status === 'Approved' ? __('giya.profile.reviewed') : __('giya.church.comment_waiting') }}</span>
+                    @endif
+                    <button type="button" class="btn btn-ghost btn-sm history-comment-btn"
+                            onclick="GiyaProfile.review({{ $visit->id }}, @js($visit->church_name), @js($fb?->comment), @js($fb?->photo()))">
+                        <i class="bi bi-giya-comment"></i> {{ $fb ? __('giya.profile.edit_comment') : __('giya.profile.review') }}
+                    </button>
+                </span>
             </div>
         @empty
             <x-empty-state icon="clock-history" :title="__('giya.profile.no_visits')"
@@ -688,17 +684,30 @@
         <div class="modal-content" style="border:none;border-radius:var(--radius-2xl);padding:28px">
             <div class="modal-title">
                 <i class="bi bi-giya-comment" style="color:var(--gold)"></i>
-                {{ __('giya.profile.review') }} <span id="reviewChurchName"></span>
+                {{ __('giya.profile.review') }}
             </div>
-            <form method="POST" action="{{ route('profile.review') }}">
+            <p class="review-church" id="reviewChurchName"></p>
+            <form method="POST" action="{{ route('profile.review') }}" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="visit_id" id="reviewVisitId">
+                <input type="hidden" name="remove_photo" id="reviewRemovePhoto" value="0">
 
                 <div class="field">
                     <label class="form-label-sm" for="review-comment">{{ __('giya.plan.rate_comment') }}</label>
                     <textarea id="review-comment" name="comment" class="giya-input" rows="4" maxlength="2000" required
                               placeholder="{{ __('giya.profile.comment_ph') }}">{{ old('comment') }}</textarea>
                     @error('comment')<span class="field-error">{{ $message }}</span>@enderror
+                </div>
+
+                {{-- A photo from the visit, optional. --}}
+                <div class="field review-photo">
+                    <img id="reviewPhotoPreview" alt="" hidden>
+                    <div class="review-photo-actions">
+                        <label class="btn btn-outline btn-sm" for="reviewPhoto"><i class="bi bi-camera-fill"></i> <span id="reviewPhotoLabel">{{ __('giya.profile.add_photo') }}</span></label>
+                        <button type="button" class="btn btn-ghost btn-sm" id="reviewPhotoRemove" hidden>{{ __('giya.profile.remove_photo') }}</button>
+                    </div>
+                    <input type="file" id="reviewPhoto" name="photo" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+                    @error('photo')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
 
                 <p style="font-size: 0.75rem;color:var(--text-muted);margin:0 0 12px">
@@ -713,6 +722,18 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.getElementById('reviewPhoto').addEventListener('change', function () {
+        const f = this.files && this.files[0];
+        if (f) { document.getElementById('reviewRemovePhoto').value = '0'; GiyaProfile.photoPreview(URL.createObjectURL(f)); }
+    });
+    document.getElementById('reviewPhotoRemove').addEventListener('click', function () {
+        document.getElementById('reviewPhoto').value = '';
+        document.getElementById('reviewRemovePhoto').value = '1';
+        GiyaProfile.photoPreview(null);
+    });
+</script>
 
 {{-- The guided tour, once per account. --}}
 <x-tour name="profile" :steps="[
@@ -742,11 +763,22 @@ const GiyaProfile = {
         btn.classList.add('is-active');
     },
 
-    review(visitId, churchName) {
+    review(visitId, churchName, comment, photo) {
         document.getElementById('reviewVisitId').value = visitId;
         document.getElementById('reviewChurchName').textContent = churchName;
-        document.getElementById('review-comment').value = '';
+        document.getElementById('review-comment').value = comment || '';
+        document.getElementById('reviewPhoto').value = '';
+        document.getElementById('reviewRemovePhoto').value = '0';
+        this.photoPreview(photo || null);
         GiyaUI.Modal.open('reviewModal');
+    },
+
+    photoPreview(src) {
+        const img = document.getElementById('reviewPhotoPreview');
+        img.hidden = !src;
+        if (src) img.src = src;
+        document.getElementById('reviewPhotoRemove').hidden = !src;
+        document.getElementById('reviewPhotoLabel').textContent = src ? @js(__('giya.profile.change_photo')) : @js(__('giya.profile.add_photo'));
     },
 
     unfavorite(churchId) {

@@ -8,7 +8,7 @@
 <nav class="sm-tabs" aria-label="Passport views">
     <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events</a>
     <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Quests for every church</a>
-    <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos</a>
+    <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos @if ($massWaiting)<b class="sm-tab-count">{{ $massWaiting }}</b>@endif</a>
 </nav>
 
 <div class="stat-row">
@@ -22,11 +22,23 @@
         <div class="pl-head">
             <div>
                 <h2 class="dm-panel-title">Sunday Mass photos</h2>
-                <p class="pl-sub">Each one gave a stamp at once. If a photo is not proof of Mass (a screenshot, a selfie at home), remove the stamp: the pilgrim is told your reason in the bell.</p>
+                <p class="pl-sub">Each one gave a stamp at once. Mark it fine, or if the photo is not proof of Mass (a screenshot, a selfie at home), remove the stamp: the pilgrim is told your reason in the bell.</p>
             </div>
+            <form method="GET" action="{{ route('admin.passport') }}" class="mp-filter">
+                <input type="hidden" name="view" value="mass">
+                <select name="show" class="giya-input is-compact" aria-label="Which photos" onchange="this.form.submit()">
+                    @foreach (['waiting' => 'Waiting to be looked at', 'all' => 'All', 'removed' => 'Removed'] as $k => $l)
+                        <option value="{{ $k }}" @selected(request('show', 'waiting') === $k)>{{ $l }}</option>
+                    @endforeach
+                </select>
+                <select name="church" class="giya-input is-compact" aria-label="Church" onchange="this.form.submit()">
+                    <option value="">Every church</option>
+                    @foreach ($churches as $c)<option value="{{ $c->id }}" @selected(request()->integer('church') === $c->id)>{{ $c->name }}</option>@endforeach
+                </select>
+            </form>
         </div>
         @if (! $masses || $masses->isEmpty())
-            <x-empty-state icon="camera-fill" title="No Mass check-ins yet" desc="They appear here when pilgrims check in at Mass on a weekend." />
+            <x-empty-state icon="camera-fill" title="Nothing to look at" desc="Mass check-ins appear here when pilgrims check in at a Saturday or Sunday Mass with a photo." />
         @else
             <ul class="mp-grid">
                 @foreach ($masses as $m)
@@ -35,10 +47,21 @@
                         <div class="mp-body">
                             <b>{{ $m->user->name ?? 'Deleted user' }}</b>
                             <span>{{ $m->church->name ?? 'A church' }}</span>
-                            <small>{{ $m->earned_at?->format('D, M j, g:i A') }}</small>
+                            <small>
+                                Checked in {{ $m->earned_at?->timezone(config('app.timezone'))->format('D, M j, g:i A') }}
+                                @if ($m->schedule?->start_time) · for the {{ \Illuminate\Support\Carbon::parse($m->schedule->start_time)->format('g:i A') }} Mass @endif
+                            </small>
                             @if ($m->revoked_at)
                                 <small class="mp-removed">Removed: {{ $m->revoked_reason }}</small>
                             @else
+                                @if ($m->reviewed_at)
+                                    <small class="mp-ok">Looked at {{ $m->reviewed_at->format('M j') }}</small>
+                                @else
+                                    <form method="POST" action="{{ route('admin.passport.mass.review', $m) }}">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="btn btn-primary btn-sm mp-fine"><i class="bi bi-check-lg"></i> Looks fine</button>
+                                    </form>
+                                @endif
                                 <form method="POST" action="{{ route('admin.passport.mass.revoke', $m) }}" class="mp-form">
                                     @csrf @method('PATCH')
                                     <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why it is not proof" aria-label="Reason">
@@ -73,7 +96,7 @@
                 <div>
                     <table class="giya-table">
                         <thead>
-                            <tr><th>Event</th><th>Where</th><th>Dates</th><th>Tasks</th><th>Reward</th><th>Finished</th><th>Status</th><th class="pl-actions-head">Actions</th></tr>
+                            <tr><th>Event</th><th>Where</th><th>Dates</th><th>Tasks</th><th>Stamps</th><th>Reward</th><th>Finished</th><th>Status</th><th class="pl-actions-head">Actions</th></tr>
                         </thead>
                         <tbody>
                             @foreach ($events as $e)
@@ -85,7 +108,7 @@
                                         'id' => $e->id, 'title' => $e->title, 'description' => $e->description,
                                         'starts_on' => $e->starts_on->toDateString(), 'ends_on' => $e->ends_on->toDateString(),
                                         'church_id' => $e->church_id, 'reward_type' => $e->reward_type, 'reward_value' => $e->reward_value,
-                                        'is_active' => $e->is_active, 'url' => route('admin.passport.events.update', $e),
+                                        'is_active' => $e->is_active, 'stamps' => $e->stamps, 'url' => route('admin.passport.events.update', $e),
                                         'tasks' => $e->tasks->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'description' => $t->description, 'needs_photo' => $t->needs_photo])->values(),
                                     ];
                                 @endphp
@@ -94,7 +117,8 @@
                                     <td class="cell-muted">{{ $e->church->name ?? 'Any church' }}</td>
                                     <td class="cell-small">{{ $e->starts_on->format('M j') }} to {{ $e->ends_on->format('M j, Y') }}</td>
                                     <td class="cell-small">{{ $e->tasks->count() }}</td>
-                                    <td class="cell-small">{{ $e->rewardLabel() ?? 'Stamp only' }}</td>
+                                    <td class="cell-small">{{ $e->stamps }}</td>
+                                    <td class="cell-small">{{ $e->rewardLabel() ?? 'Stamps only' }}</td>
                                     <td class="cell-small">{{ $e->finished_count }}</td>
                                     <td><span class="badge {{ $status[1] }}">{{ $status[0] }}</span></td>
                                     <td>
@@ -200,14 +224,21 @@
                 </div>
                 <div class="dm-row">
                     <div class="field">
+                        <label class="dm-label" for="evStamps">Stamps earned</label>
+                        <input id="evStamps" type="number" name="stamps" class="giya-input" min="1" max="7" value="1" required>
+                        <small class="dm-hint">On the 7-stamp card, for finishing every task.</small>
+                    </div>
+                    <div class="field">
                         <label class="dm-label" for="evChurch">Where</label>
                         <select id="evChurch" name="church_id" class="giya-input">
                             <option value="">Any church</option>
                             @foreach ($churches as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach
                         </select>
                     </div>
-                    <div class="field">
-                        <label class="dm-label" for="evReward">Reward</label>
+                </div>
+                <div class="dm-row">
+                    <div class="field is-full">
+                        <label class="dm-label" for="evReward">Extra reward (optional)</label>
                         <div class="pe-reward">
                             <select id="evReward" name="reward_type" class="giya-input">
                                 <option value="">The stamp only</option>
@@ -332,9 +363,10 @@
         el('evStart').value = e ? e.starts_on : today;
         el('evEnd').value = e ? e.ends_on : inDays(14);
         el('evChurch').value = e && e.church_id ? e.church_id : '';
-        el('evReward').value = e && e.reward_type ? e.reward_type : (e ? '' : 'itinerary');
+        el('evReward').value = e && e.reward_type ? e.reward_type : '';
         el('evRewardValue').value = e ? e.reward_value : 3;
         el('evActive').checked = e ? !!e.is_active : true;
+        el('evStamps').value = e ? (e.stamps || 1) : 1;
         el('evAnnounce').checked = !e;
         list.innerHTML = '';
         (p.tasks || []).forEach(addTask);

@@ -196,12 +196,18 @@ class ArrivalNotificationTest extends TestCase
         $this->assertStringContainsString(__('giya.hub.view_saved'), $html);
     }
 
-    public function test_the_end_of_trip_screen_also_asks_how_giya_was(): void
+    public function test_the_end_of_trip_screen_asks_only_for_the_trip_experience(): void
     {
         $this->finishTrip();
         $trip = $this->stops[0]->itinerary_id;
 
-        $this->actingAs($this->user)->get(route('plan.show', $trip))->assertOk()->assertSee(__('giya.plan.rate_app'));
+        $this->actingAs($this->user)->get(route('plan.show', $trip))->assertOk()
+            ->assertSee(__('giya.story.sheet_ask'))
+            ->assertSee(route('plan.story.save', $trip), false)
+            ->assertDontSee(__('giya.plan.rate_app'))
+            ->assertDontSee('id="rateList"', false);
+
+        // The older endpoint still accepts GIYA feedback from apps that call it.
 
         // GIYA only, no church comments: still accepted.
         $this->actingAs($this->user)->postJson(route('plan.comments', $trip), [

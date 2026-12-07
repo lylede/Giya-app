@@ -73,6 +73,15 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @php
+                        // Pilgrims who asked to be reminded of each Mass, and who checked in at it in the last 7 days.
+                        $ids = $weekly->pluck('id');
+                        $remCount = \App\Support\MassReminders::ready()
+                            ? \App\Models\MassReminder::whereIn('schedule_id', $ids)->selectRaw('schedule_id, COUNT(*) as n')->groupBy('schedule_id')->pluck('n', 'schedule_id') : collect();
+                        $inCount = \App\Support\StampLedger::ready()
+                            ? \App\Models\CardStamp::kept()->where('source', 'mass')->whereIn('schedule_id', $ids)->where('earned_at', '>=', now()->subDays(7))
+                                ->selectRaw('schedule_id, COUNT(*) as n')->groupBy('schedule_id')->pluck('n', 'schedule_id') : collect();
+                    @endphp
                     @forelse ($weekly as $s)
                         @php $on = $s->weekdays() ?? []; @endphp
                         <tr>
@@ -86,6 +95,12 @@
                                     @if ($s->event_type !== 'Mass')<span class="badge badge-gold">{{ $s->event_type }}</span>@endif
                                     @if ($s->language)<span class="sched-lang">{{ $s->language }}</span>@endif
                                 </span>
+                                @if (($remCount[$s->id] ?? 0) || ($inCount[$s->id] ?? 0))
+                                    <span class="tt-pilgrims">
+                                        <span title="Pilgrims with Remind me on"><i class="bi bi-bell-fill"></i> {{ $remCount[$s->id] ?? 0 }}</span>
+                                        <span title="Checked in at this Mass in the last 7 days"><i class="bi bi-camera-fill"></i> {{ $inCount[$s->id] ?? 0 }}</span>
+                                    </span>
+                                @endif
                             </td>
                             @foreach ($weekOrder as $n => $short)
                                 <td class="tt-daycol">

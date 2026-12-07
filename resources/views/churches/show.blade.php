@@ -155,22 +155,6 @@
 
 <div class="church-detail-page page-wrap">
 
-    {{-- My Parish: where this pilgrim goes to Sunday Mass. --}}
-    @auth
-        @php $isParish = (int) \App\Models\DevoteePreference::where('user_id', auth()->id())->value('home_church_id') === $church->id; @endphp
-        <div class="church-parish-row">
-            @if ($isParish)
-                <span class="church-parish-tag"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.parish.is_yours') }}</span>
-            @else
-                <form method="POST" action="{{ route('profile.parish') }}">
-                    @csrf @method('PATCH')
-                    <input type="hidden" name="church_id" value="{{ $church->id }}">
-                    <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-giya-spires" aria-hidden="true"></i> {{ __('giya.parish.set_here') }}</button>
-                </form>
-            @endif
-        </div>
-    @endauth
-
     {{-- This church's page in the pilgrim's Passport: its badges and stamp. --}}
     @if ($passportPage)
         <a href="{{ route('passport.page', $church) }}" @class(['church-passport-link', 'is-approved' => $passportPage['stamp']])>
@@ -318,6 +302,51 @@
                                     :desc="__('giya.church.no_schedule_d')" />
                 @endforelse
             </div>
+
+            {{-- The Masses of the coming week, each with Remind me (an hour
+                 before) and, during a Saturday or Sunday Mass, Check in with
+                 a photo for the Mass stamp (MassCheckInController). --}}
+            @php
+                $soon = array_slice(\App\Support\MassTime::upcoming($church, 7), 0, 8);
+                $reminders = auth()->check() ? \App\Support\MassReminders::keysFor(auth()->id()) : [];
+            @endphp
+            @if ($soon)
+                <h3 class="mass-week-title">{{ __('giya.massrem.week') }}</h3>
+                <ul class="mass-week">
+                    @foreach ($soon as $m)
+                        @php
+                            $weekday = $m['schedule']->weekdays() ? $m['starts']->dayOfWeek : null;
+                            $key = $m['schedule']->id.':'.($weekday ?? 'd');
+                            $open = \App\Support\MassTime::isOpen($m) && \App\Support\MassTime::isWeekend($m['starts']);
+                        @endphp
+                        <li @class(['mass-row', 'is-now' => \App\Support\MassTime::isOpen($m)])>
+                            <span class="mass-when">
+                                <b>{{ $m['starts']->isToday() ? __('giya.massrem.today') : $m['starts']->translatedFormat('D, M j') }}</b>
+                                <span>{{ $m['starts']->format('g:i A') }}@if ($m['schedule']->language) · {{ __('giya.church.lang_'.strtolower($m['schedule']->language)) }}@endif</span>
+                            </span>
+                            @auth
+                                @if ($open)
+                                    <a class="btn btn-primary btn-sm" href="{{ route('mass.show', ['church' => $church->id]) }}">
+                                        <i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.massrem.check_in') }}
+                                    </a>
+                                @endif
+                                <button type="button" @class(['mass-bell', 'is-on' => isset($reminders[$key])])
+                                        data-remind="{{ route('mass.remind', $m['schedule']) }}" data-weekday="{{ $weekday }}"
+                                        aria-pressed="{{ isset($reminders[$key]) ? 'true' : 'false' }}"
+                                        aria-label="{{ __('giya.massrem.aria', ['when' => $m['starts']->translatedFormat('l g:i A')]) }}">
+                                    <i class="bi bi-bell-fill" aria-hidden="true"></i>
+                                    <span>{{ isset($reminders[$key]) ? __('giya.massrem.set') : __('giya.massrem.remind') }}</span>
+                                </button>
+                            @endauth
+                        </li>
+                    @endforeach
+                </ul>
+                @guest
+                    <p class="mass-week-note">{{ __('giya.massrem.guest') }}</p>
+                @else
+                    <p class="mass-week-note">{{ __('giya.massrem.note') }}</p>
+                @endguest
+            @endif
         </section>
 
         <section id="church-events">
@@ -369,32 +398,10 @@
 
         <h2 class="section-title church-section-title">{{ __('giya.church.reviews') }}</h2>
 
-        {{-- Write a comment: only after a visit, since comments are about being there. --}}
+        {{-- Comments are written from Visit History (Profile), one visit at a time. --}}
         @auth
-            @if ($myVisit)
-                <form method="POST" action="{{ route('profile.review') }}" class="church-comment-form card">
-                    @csrf
-                    <input type="hidden" name="visit_id" value="{{ $myVisit->id }}">
-                    <label for="churchComment" class="church-comment-label">
-                        {{ $myComment ? __('giya.church.comment_edit') : __('giya.church.comment_write') }}
-                    </label>
-                    <textarea id="churchComment" name="comment" rows="3" maxlength="2000" required
-                              placeholder="{{ __('giya.church.comment_ph') }}">{{ old('comment', $myComment?->comment) }}</textarea>
-                    @error('comment')<span class="field-error">{{ $message }}</span>@enderror
-                    <div class="church-comment-foot">
-                        <span>
-                            @if ($myComment && $myComment->status === 'Pending')
-                                {{ __('giya.church.comment_waiting') }}
-                            @else
-                                {{ __('giya.church.comment_note') }}
-                            @endif
-                        </span>
-                        <button type="submit" class="btn btn-primary btn-sm">{{ __('giya.church.comment_post') }}</button>
-                    </div>
-                </form>
-            @else
-                <p class="church-comment-hint">{{ __('giya.church.comment_after_visit') }}</p>
-            @endif
+            <p class="church-comment-hint">{{ __('giya.church.comment_from_history') }}
+                <a href="{{ route('profile', ['tab' => 'visits']) }}">{{ __('giya.profile.visit_history') }}</a></p>
         @endauth
 
         @if ($stories->isNotEmpty())
@@ -417,6 +424,9 @@
                             </time>
                         </div>
                         <p>{{ $feedback->comment }}</p>
+                        @if ($feedback->photo())
+                            <img class="church-review-photo" src="{{ $feedback->photo() }}" alt="" loading="lazy">
+                        @endif
                     </article>
                 @endforeach
             </div>
@@ -449,6 +459,29 @@
 
 @push('scripts')
 <script>
+    /* Remind me on a Mass: on or off, an hour before it starts. */
+    document.querySelectorAll('[data-remind]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+                const res = await fetch(btn.dataset.remind, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+                               'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                    body: JSON.stringify({ weekday: btn.dataset.weekday === '' ? null : Number(btn.dataset.weekday) }),
+                });
+                const data = await res.json();
+                btn.classList.toggle('is-on', data.on);
+                btn.setAttribute('aria-pressed', data.on ? 'true' : 'false');
+                btn.querySelector('span').textContent = data.on ? @js(__('giya.massrem.set')) : @js(__('giya.massrem.remind'));
+                if (window.GiyaToast) GiyaToast.show(data.message);
+            } catch (e) {
+                if (window.GiyaToast) GiyaToast.show(@js(__('giya.massrem.failed')));
+            }
+            btn.disabled = false;
+        });
+    });
+
     document.querySelectorAll('.church-tab').forEach((tab) => {
         tab.addEventListener('click', (event) => {
             event.preventDefault();

@@ -192,6 +192,7 @@ return [
         'comment_note' => 'Makita ang mga komento kon aprobahan na kini sa administrador.',
         'comment_post' => 'I-post ang komento',
         'comment_after_visit' => 'Bisitaha kini nga simbahan sa usa ka paglakaw-pagtuo aron makakomento.',
+        'comment_from_history' => 'Aron mokomento niini nga simbahan, ablihi ang pagbisita sa imong',
     ],
 
     'map' => [
@@ -340,7 +341,7 @@ return [
         'rate_stars' => ':n ka bituon',
         'trip_deleted_rate' => 'Napapas na kanang biyahe, apan gitipigan ang imong mga pagbisita. Komentohi ang mga simbahan dinhi sa Kasaysayan sa Pagbisita.',
         'rate_note_title' => 'Kumusta ang imong :trip?',
-        'rate_note_body' => 'Pagbilin og komento sa mga simbahan nga imong gibisitahan.',
+        'rate_note_body' => 'Ipaambit ang imong kasinatian niini nga paglakaw-pagtuo.',
         'rate_title' => 'Nahuman na ang panaw',
         'rate_app'          => 'Unsa ang GIYA niini nga biyahe?',
         'rate_app_ph'       => 'Aduna kay isulti bahin sa GIYA? (dili kinahanglan)',
@@ -633,6 +634,9 @@ return [
         'comment_thanks' => 'Salamat. Makita ang imong komento kon aprobahan na kini sa administrador.',
         'ach_weeks' => '{1} 1 ka semana sunodsunod|[2,*] :count ka semana sunodsunod',
         'ach_card' => 'Napuno ang card',
+        'edit_comment' => 'Usba ang komento',
+        'add_photo' => 'Pagdugang og litrato',
+        'change_photo' => 'Ilisi ang litrato',
     ],
 
     'upgrade' => [
@@ -1410,5 +1414,25 @@ return [
         'a_pilgrim' => 'Usa ka peregrino',
         'note_approved' => 'Makita na sa publiko ang imong istorya',
         'note_rejected' => 'Wala maaprobahan ang imong istorya',
+        'card_stamps' => 'Kini nga biyahe naghatag og 2 ka stamp sa imong card.',
+        'sheet_ask' => 'Kumusta kini nga paglakaw-pagtuo? Ipaambit ang imong kasinatian para sa ubang peregrino.',
+        'sheet_note' => 'Aprobahan kini sa administrador una makita sa publiko. Aron mokomento sa simbahan, gamita ang Kasaysayan sa Pagbisita sa imong profile.',
+        'share' => 'Ipaambit ang akong kasinatian',
+    ],
+
+    'massrem' => [
+        'week' => 'Mga Misa karong semanaha',
+        'today' => 'Karon',
+        'remind' => 'Pahinumdumi ko',
+        'set' => 'Naka-on ang pahinumdom',
+        'check_in' => 'Pag-check in',
+        'aria' => 'Pahinumdumi ko usa ka oras sa dili pa ang Misa, :when',
+        'on' => 'Pahinumdoman ka namo usa ka oras sa dili pa kini nga Misa, matag semana.',
+        'off' => 'Gipalong ang pahinumdom.',
+        'failed' => 'Dili mausab ang pahinumdom. Sulayi pag-usab.',
+        'note' => 'Pahinumdumi ko: usa ka pahibalo usa ka oras sa dili pa. Pag-check in samtang Misa sa Sabado o Dominggo uban ang litrato para sa imong stamp.',
+        'guest' => 'Pag-sign in aron makadawat og pahinumdom ug maka-check in sa Misa.',
+        'title' => 'Misa sa :time',
+        'body' => ':church. Magsugod ang Misa sulod sa usa ka oras.',
     ],
 ];

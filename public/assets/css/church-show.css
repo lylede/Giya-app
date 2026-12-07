@@ -700,3 +700,18 @@ html[data-theme="dark"] .church-hero-category { color: #241C18; }
    Written after the time, in plain text (no colours). Only shown when the
    parish has confirmed a language. */
 .church-schedule-lang { margin-left: 4px; font-size: .75rem; font-weight: 500; color: var(--text-muted); }
+
+/* Masses this week: Remind me, and Check in during a weekend Mass. */
+.mass-week-title { margin: 18px 0 8px; font-size: .9375rem; font-weight: 700; color: var(--text); }
+.mass-week { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mass-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface, #fff); border: 1px solid var(--border-light); }
+.mass-row.is-now { border-color: var(--gold); background: rgba(215, 169, 74, .08); }
+.mass-when { flex: 1; display: flex; flex-direction: column; font-size: .75rem; color: var(--text-muted); }
+.mass-when b { font-size: .8125rem; color: var(--text); }
+.mass-bell { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.mass-bell:hover { border-color: var(--primary); }
+.mass-bell.is-on { border-color: var(--gold); background: rgba(215, 169, 74, .14); color: var(--primary); }
+.mass-bell .bi { color: var(--gold); }
+.mass-week-note { margin: 8px 0 0; font-size: .75rem; color: var(--text-muted); }
+.church-review-photo { display: block; width: 100%; max-width: 320px; max-height: 220px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
+.church-comment-hint a { font-weight: 700; color: var(--primary); }

@@ -185,20 +185,6 @@ class MapController extends Controller
                 ->orderBy('start_time'),
         ]);
 
-        /* The comment box: a pilgrim can write about a church once they have
-           visited it. Their own comment shows here while it waits for an
-           admin, so they can see it was received. */
-        $myVisit = null;
-        $myComment = null;
-        if ($user = \Illuminate\Support\Facades\Auth::user()) {
-            $myVisit = \App\Models\VisitHistory::where('user_id', $user->id)
-                ->where('church_id', $church->id)
-                ->latest('visited_at')->first();
-            $myComment = \App\Models\Feedback::where('user_id', $user->id)
-                ->where('church_id', $church->id)
-                ->latest('created_at')->first();
-        }
-
         // The pilgrim's passport page for this church: badges collected and the stamp.
         $passportPage = \Illuminate\Support\Facades\Auth::check() && \App\Support\PassportBook::ready()
             ? \App\Support\PassportBook::page(\Illuminate\Support\Facades\Auth::user(), $church)
@@ -211,6 +197,6 @@ class MapController extends Controller
                 ->latest('updated_at')->limit(3)->get()
             : collect();
 
-        return view('churches.show', compact('church', 'myVisit', 'myComment', 'passportPage', 'stories'));
+        return view('churches.show', compact('church', 'passportPage', 'stories'));
     }
 }

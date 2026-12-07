@@ -9207,3 +9207,21 @@ html[data-theme="dark"] .story-card { background: #2A211B; border-color: rgba(23
 .story-by { margin: 0 0 8px; font-size: .75rem; color: var(--text-muted); }
 .story-text { margin: 0 0 10px; font-size: .875rem; line-height: 1.65; color: var(--text); white-space: pre-line; }
 .church-stories-title { margin: 6px 0 0; font-size: .9375rem; font-weight: 700; color: var(--text); }
+.mp-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+.mp-filter select { min-width: 180px; }
+.mp-ok { color: #2F7A4A !important; font-weight: 700; }
+.mp-fine { width: 100%; justify-content: center; margin-top: 8px; }
+.sm-tab-count { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: #3B2A22; font-size: .6875rem; }
+.tt-pilgrims { display: flex; gap: 10px; margin-top: 4px; font-size: .6875rem; font-weight: 700; color: var(--text-muted); }
+.tt-pilgrims .bi { color: var(--gold); margin-right: 2px; }
+.rate-story-form { display: flex; flex-direction: column; gap: 8px; }
+.rate-story-status { margin: 0; font-size: .75rem; font-weight: 700; color: var(--primary); }
+.rate-story-note { margin: 0; font-size: .75rem; color: var(--text-muted); }
+.rate-card-stamps { margin: 0 0 10px; font-size: .8125rem; font-weight: 700; color: #2F7A4A; }
+.adm-item-photo { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 8px; margin-top: 6px; }
+.history-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.history-commented { font-size: .75rem; color: var(--text-muted); }
+.history-comment-btn { color: var(--primary); font-weight: 700; }
+.review-photo img { display: block; width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+.review-photo-actions { display: flex; gap: 8px; align-items: center; }
+.review-church { margin: -6px 0 14px; font-size: .9375rem; font-weight: 700; color: var(--primary); }

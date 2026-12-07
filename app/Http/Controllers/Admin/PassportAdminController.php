@@ -36,10 +36,16 @@ class PassportAdminController extends Controller
                 ->orderByDesc('starts_on')->orderByDesc('id')->get(),
             'quests'   => PassportQuest::orderBy('sort_order')->orderBy('id')->get(),
             // Sunday Mass check-ins with their photo, newest first.
+            // Filter by church and by whether someone has looked at the photo.
             'masses'   => $tab === 'mass' && \App\Support\StampLedger::ready()
-                ? \App\Models\CardStamp::with('user:id,name,email', 'church:id,name')->where('source', 'mass')
+                ? \App\Models\CardStamp::with('user:id,name,email', 'church:id,name', 'schedule')->where('source', 'mass')
+                    ->when($request->integer('church'), fn ($q, $id) => $q->where('church_id', $id))
+                    ->when($request->query('show', 'waiting') === 'waiting', fn ($q) => $q->whereNull('reviewed_at')->whereNull('revoked_at'))
+                    ->when($request->query('show') === 'removed', fn ($q) => $q->whereNotNull('revoked_at'))
                     ->latest('earned_at')->paginate(24)->withQueryString()
                 : null,
+            'massWaiting' => \App\Support\StampLedger::ready()
+                ? \App\Models\CardStamp::where('source', 'mass')->whereNull('reviewed_at')->whereNull('revoked_at')->count() : 0,
             'churches' => Church::active()->orderBy('name')->get(['id', 'name']),
             'summary'  => [
                 'stamps'  => ChurchStamp::count(),
@@ -61,6 +67,7 @@ class PassportAdminController extends Controller
             'church_id'           => ['nullable', 'integer', 'exists:churches,id'],
             'reward_type'         => ['nullable', 'in:'.implode(',', StampReward::TYPES)],
             'reward_value'        => ['nullable', 'integer', 'min:0', 'max:90'],
+            'stamps'              => ['required', 'integer', 'min:1', 'max:7'],
             'is_active'           => ['nullable', 'boolean'],
             'announce'            => ['nullable', 'boolean'],
             'tasks'               => ['required', 'array', 'min:1', 'max:12'],
@@ -122,6 +129,7 @@ class PassportAdminController extends Controller
             'reward_type'  => $data['reward_type'] ?? null,
             'reward_value' => (int) ($data['reward_value'] ?? 0),
             'is_active'    => $request->boolean('is_active'),
+            'stamps'       => (int) $data['stamps'],
         ])->save();
 
         // Tasks kept by id, so pilgrims' progress on them stays.
@@ -147,6 +155,15 @@ class PassportAdminController extends Controller
 
     /* ── Mass photos ────────────────────────────────────────────────────── */
 
+    /** The photo is fine: it leaves the waiting list. */
+    public function reviewMass(\App\Models\CardStamp $stamp): RedirectResponse
+    {
+        abort_unless($stamp->source === 'mass', 404);
+        $stamp->update(['reviewed_at' => now()]);
+
+        return back()->with('success', 'Marked as fine.');
+    }
+
     /** Remove a Mass stamp whose photo is not proof of Mass. The pilgrim is told why. */
     public function revokeMass(Request $request, \App\Models\CardStamp $stamp): RedirectResponse
     {
@@ -155,7 +172,7 @@ class PassportAdminController extends Controller
 
         \App\Support\StampLedger::revoke($stamp, $data['reason']);
 
-        return redirect()->route('admin.passport', ['view' => 'mass'])
+        return back()
             ->with('success', 'Removed the Mass stamp of '.($stamp->user->name ?? 'a pilgrim').'. They were told why.');
     }
 

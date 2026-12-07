@@ -14,8 +14,18 @@ class Feedback extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id', 'church_id', 'visit_history_id', 'comment', 'status', 'created_at',
+        'user_id', 'church_id', 'visit_history_id', 'comment', 'status', 'created_at', 'photo_url',
     ];
+
+    /** The photo added from Visit History, if any. */
+    public function photo(): ?string
+    {
+        if (! $this->photo_url) {
+            return null;
+        }
+
+        return str_starts_with($this->photo_url, 'http') ? $this->photo_url : asset(ltrim($this->photo_url, '/'));
+    }
 
     protected function casts(): array
     {
