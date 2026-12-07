@@ -220,7 +220,15 @@ class EditTripStopsTest extends TestCase
 
         $this->assertSame(['Alcantara*', 'Aloguinsan*', 'Argao', 'Bantayan', 'Bogo'], $this->order());
 
+        // Dragging into a new order is open to free accounts, like Nearest first.
+        $ids = [$this->stops['Bogo']->id, $this->stops['Argao']->id, $this->stops['Bantayan']->id];
+        $this->actingAs($free)->postJson(route('plan.stops.reorder', $this->trip), ['stops' => $ids])->assertOk();
+        $this->assertSame(['Alcantara*', 'Aloguinsan*', 'Bogo', 'Argao', 'Bantayan'], $this->order());
 
+        // The window has the search and the list, with the Premium note.
+        $this->actingAs($free)->get(route('plan.show', $this->trip))->assertOk()
+            ->assertSee('id="esSearch"', false)->assertSee('id="esList"', false)
+            ->assertSee(__('giya.plan.edit_add_premium'));
     }
 
     public function test_someone_else_cannot_change_your_trip(): void

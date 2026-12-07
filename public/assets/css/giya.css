@@ -9253,3 +9253,9 @@ html[data-theme="dark"] .pb-earned { color: #7FCB97; }
 .stampcard-seal .pb-seal { width: 100%; height: auto; color: var(--sc-ink); }
 .stampcard-seal .pb-seal.is-event { color: #8A5A0B; }
 html[data-theme="dark"] .stampcard-seal .pb-seal { color: var(--gold-light); }
+
+/* Arrange route on a free account: what search can do here. */
+.es-premium { margin: 6px 0 0; font-size: .75rem; color: var(--text-muted); line-height: 1.45; }
+.es-premium .bi { color: var(--gold); margin-right: 2px; }
+.es-premium a { font-weight: 700; color: var(--primary); }
+.es-hint { font-weight: 500; opacity: .8; margin-left: 4px; }

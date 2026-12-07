@@ -26,6 +26,7 @@
         'arrange' => route('plan.stops.arrange', $itinerary),
         'stop'   => route('plan.stops.remove', [$itinerary, 0]),
         'search' => route('search.churches'),
+        'upgrade' => route('upgrade'),
     ];
 @endphp
 @php
@@ -343,28 +344,31 @@
         {{-- The list scrolls in its own space below the toolbar, so a stop or a
              label never ends up half hidden behind the title or the arrange buttons. --}}
         <div class="es-body">
-        @if ($canEditStops)
-            {{-- Search first: its results appear right under it, not below the
-                 list where the keyboard would cover them. --}}
-            <div class="es-add">
-                <p class="es-label" id="esAddLabel">{{ __('giya.plan.edit_add') }}</p>
-                <div class="es-swapping" id="esSwapping" hidden>
-                    <span id="esSwapText"></span>
-                    <button type="button" class="btn btn-ghost btn-sm" id="esCancelSwap">{{ __('giya.plan.edit_cancel_swap') }}</button>
-                </div>
-                <div class="es-search-wrap">
-                    <i class="bi bi-search" aria-hidden="true"></i>
-                    <input type="search" class="giya-input es-search" id="esSearch" autocomplete="off" enterkeyhint="search"
-                           placeholder="{{ __('giya.plan.edit_search') }}" aria-labelledby="esAddLabel">
-                </div>
-                <ul class="es-results" id="esResults"></ul>
+        {{-- Search and drag, as in the Visita Iglesia planner. Every account
+             can drag the stops into a new order; adding and swapping a church
+             is Premium, so a free account's search results offer Upgrade. --}}
+        <div class="es-add">
+            <p class="es-label" id="esAddLabel">{{ __('giya.plan.edit_add') }}</p>
+            <div class="es-swapping" id="esSwapping" hidden>
+                <span id="esSwapText"></span>
+                <button type="button" class="btn btn-ghost btn-sm" id="esCancelSwap">{{ __('giya.plan.edit_cancel_swap') }}</button>
             </div>
+            <div class="es-search-wrap">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" class="giya-input es-search" id="esSearch" autocomplete="off" enterkeyhint="search"
+                       placeholder="{{ __('giya.plan.edit_search') }}" aria-labelledby="esAddLabel">
+            </div>
+            @unless ($canEditStops)
+                <p class="es-premium"><i class="bi bi-gem" aria-hidden="true"></i> {{ __('giya.plan.edit_add_premium') }}
+                    <a href="{{ route('upgrade') }}">{{ __('giya.plan.edit_upgrade') }}</a></p>
+            @endunless
+            <ul class="es-results" id="esResults"></ul>
+        </div>
 
-            <div class="es-stops">
-                <p class="es-label">{{ __('giya.plan.edit_to_come') }}</p>
-                <ol class="es-list" id="esList"></ol>
-            </div>
-        @endif
+        <div class="es-stops">
+            <p class="es-label">{{ __('giya.plan.edit_to_come') }} <span class="es-hint">{{ __('giya.plan.drag_hint') }}</span></p>
+            <ol class="es-list" id="esList"></ol>
+        </div>
         </div>
     </div>
 </div>
@@ -402,6 +406,7 @@
             none: @json(__('giya.plan.edit_none')), allVisited: @json(__('giya.plan.edit_all_visited')),
             fail: @json(__('giya.plan.edit_fail')),
             already: @json(__('giya.plan.edit_already')),
+            premium: @json(__('giya.plan.edit_upgrade')),
         },
     };
 </script>

@@ -41,7 +41,7 @@
     modal.hidden = false;
     document.body.classList.add('has-plan-modal');
     fit();
-    if (cfg.can) { render(); if (finePointer) setTimeout(function () { search.focus(); }, 50); }
+    render(); if (finePointer) setTimeout(function () { search.focus(); }, 50);
   }
   function close() {
     if (busy) return; // Keep Done open until the saved order reaches the page and pins.
@@ -107,7 +107,7 @@
           stops = d.stops;
           if (window.GiyaActive) window.GiyaActive.updateStops(stops);
           if (d.finished) { setBusy(false); close(); return true; }
-          if (cfg.can) { render(); renderResults(lastItems); }
+          render(); renderResults(lastItems);
           return true;
         }
         showError(d.message || T.fail);
@@ -141,7 +141,8 @@
     navigator.geolocation.getCurrentPosition(apply, function () { apply(null); }, { timeout: 6000, maximumAge: 60000 });
   });
 
-  if (!cfg.can) return; // Free accounts can arrange, but cannot add/remove/swap.
+  /* Every account can search and drag. Free accounts cannot add, remove or
+     swap: their rows have no Swap or Remove, and results offer Upgrade. */
 
   function render() {
     var rows = todo();
@@ -156,10 +157,11 @@
         '</button>' +
         '<span class="es-num">' + (i + 1) + '</span>' +
         '<span class="es-name"><b>' + esc(s.name) + '</b><small>' + esc(s.location) + '</small></span>' +
+        (!cfg.can ? '' :
         '<span class="es-actions">' +
           '<button type="button" class="es-text" data-act="swap" aria-label="' + esc(T.swap) + '"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="es-btn-label">' + esc(T.swap) + '</span></button>' +
           '<button type="button" class="es-text es-danger" data-act="remove" aria-label="' + esc(T.remove) + '"><i class="bi bi-trash3" aria-hidden="true"></i><span class="es-btn-label">' + esc(T.remove) + '</span></button>' +
-        '</span>' +
+        '</span>') +
       '</li>';
     }).join('');
   }
@@ -334,6 +336,8 @@
     results.innerHTML = shown.map(function (c) {
       var buttons = onTrip[c.id]
         ? '<span class="es-empty">' + esc(T.already) + '</span>'
+        : !cfg.can
+        ? '<a class="btn btn-ghost btn-sm" href="' + esc(cfg.urls.upgrade) + '"><i class="bi bi-gem" aria-hidden="true"></i> ' + esc(T.premium) + '</a>'
         : swapping
         ? '<button type="button" class="btn btn-primary btn-sm" data-pick="swap">' + esc(T.swapIn) + '</button>'
         : '<button type="button" class="btn btn-primary btn-sm" data-pick="next">' + esc(T.next) + '</button>' +

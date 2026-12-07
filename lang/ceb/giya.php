@@ -428,7 +428,7 @@ return [
         'edit_all_visited' => 'Naduaw na tanan nga hunonganan. Pagdugang og simbahan aron magpadayon.',
         'edit_premium_title' => 'Ang pag-usab sa hunonganan alang sa Premium',
         'edit_premium_body' => 'Sa Premium, makadugang, makatangtang, makailis ug makahan-ay ka sa mga simbahan sa biyahe, bisan tunga-tunga na.',
-        'edit_upgrade' => 'Mag-upgrade sa Premium',
+        'edit_upgrade' => 'Mag-upgrade',
         'edit_not_now' => 'Dili sa karon',
         'edit_already' => 'Anaa na kana nga simbahan niining biyahe.',
         'edit_last' => 'Kinahanglan og bisan usa ka hunonganan ang biyahe.',
@@ -524,6 +524,7 @@ return [
         'stay_here'         => 'Pabilin dinhi',
         'stop_fail_t'       => 'Wala matipigi ang hunongan',
         'stop_fail_b'       => 'Wala marekord ang kausaban. Susiha kon nagdagan ang server, dayon sulayi pag-usab.',
+        'edit_add_premium' => 'Ang pagdugang o pag-ilis og simbahan para sa Premium. Libre ang pag-drag aron usbon ang han-ay.',
     ],
 
     'profile' => [

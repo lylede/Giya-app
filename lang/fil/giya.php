@@ -428,7 +428,7 @@ return [
         'edit_all_visited' => 'Nabisita na ang lahat ng hinto. Magdagdag ng simbahan para magpatuloy.',
         'edit_premium_title' => 'Para sa Premium ang pagbabago ng mga hinto',
         'edit_premium_body' => 'Sa Premium, puwede kang magdagdag, mag-alis, magpalit at mag-ayos ng mga simbahan sa biyahe, kahit nasa gitna ka na nito.',
-        'edit_upgrade' => 'Mag-upgrade sa Premium',
+        'edit_upgrade' => 'Mag-upgrade',
         'edit_not_now' => 'Hindi muna',
         'edit_already' => 'Nasa biyaheng ito na ang simbahang iyan.',
         'edit_last' => 'Kailangan ng biyahe ng kahit isang hinto.',
@@ -524,6 +524,7 @@ return [
         'stay_here'         => 'Manatili rito',
         'stop_fail_t'       => 'Hindi na-save ang hinto',
         'stop_fail_b'       => 'Hindi naitala ang pagbabago. Tiyaking tumatakbo ang server, pagkatapos subukan ulit.',
+        'edit_add_premium' => 'Para sa Premium ang pagdagdag o pagpalit ng simbahan. Libre ang pag-drag para baguhin ang ayos.',
     ],
 
     'profile' => [

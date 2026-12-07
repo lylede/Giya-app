@@ -114,7 +114,8 @@ class ItineraryStopController extends Controller
     /** A new order for the stops not yet visited. */
     public function reorder(Request $request, Itinerary $itinerary): JsonResponse
     {
-        if ($refused = $this->refuse($itinerary)) {
+        // Open to every account, like Nearest first: it changes the order, not the stops.
+        if ($refused = $this->refuse($itinerary, null, premium: false)) {
             return $refused;
         }
 
@@ -233,10 +234,10 @@ class ItineraryStopController extends Controller
     }
 
     /**
-     * Owner only, Premium only, and a finished trip stays as it was. A
+     * Owner only, Premium only (except reordering), and a finished trip stays as it was. A
      * visited stop cannot be removed or swapped.
      */
-    private function refuse(Itinerary $itinerary, ?ItineraryStop $stop = null): ?JsonResponse
+    private function refuse(Itinerary $itinerary, ?ItineraryStop $stop = null, bool $premium = true): ?JsonResponse
     {
         Gate::authorize('update', $itinerary);
 
@@ -246,7 +247,7 @@ class ItineraryStopController extends Controller
 
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        if (! $user->is_premium && ! $user->isAdmin()) {
+        if ($premium && ! $user->is_premium && ! $user->isAdmin()) {
             return response()->json([
                 'ok'          => false,
                 'reason'      => 'premium',
