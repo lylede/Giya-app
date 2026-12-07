@@ -308,23 +308,42 @@ class MapFiltersTest extends TestCase
             Church::where('name', 'Simala Shrine')->value('municipality'));
     }
 
-    /** Unticking has to actually untick - a checkbox sends nothing when off. */
-    public function test_unticking_major_clears_the_flag(): void
+    /** The form has no major box any more: an edit keeps the flag. */
+    public function test_editing_keeps_the_major_flag(): void
     {
         $church = $this->church('Cebu Metropolitan Cathedral', 'Cathedral', 'Cebu City', [
             'municipality' => 'Cebu City', 'is_major' => true,
         ]);
 
         $this->actingAs($this->admin())->post(route('admin.destinations.store'), [
-            'church_id'    => $church->id,
-            'name'         => $church->name,
-            'category'     => 'Cathedral',
-            'location'     => 'Cebu City',
-            'municipality' => 'Cebu City',
-            // no is_major: an unticked checkbox is an absent field, not a false
+            'church_id' => $church->id,
+            'name'      => $church->name,
+            'category'  => 'Cathedral',
+            'location'  => 'Cebu City',
         ])->assertRedirect();
 
-        $this->assertFalse((bool) $church->fresh()->is_major);
+        $this->assertTrue((bool) $church->fresh()->is_major);
+        $this->assertSame('Cebu City', $church->fresh()->municipality);
+    }
+
+    /** A new parish in a town that already has its main church is not one. */
+    public function test_a_new_parish_is_main_only_when_the_town_has_none(): void
+    {
+        ChurchCategory::firstOrCreate(['name' => 'Church'], ['created_at' => now(), 'updated_at' => now()]);
+        $this->church('Cebu Metropolitan Cathedral', 'Cathedral', 'Cebu City', [
+            'municipality' => 'Cebu City', 'is_major' => true,
+        ]);
+
+        $admin = $this->admin();
+        foreach (['Sto. Rosario Parish' => 'Cebu City', 'Liloan Parish' => 'Liloan'] as $name => $town) {
+            $this->actingAs($admin)->post(route('admin.destinations.store'), [
+                'name' => $name, 'category' => 'Church', 'location' => $town,
+            ])->assertRedirect();
+        }
+
+        $this->assertFalse((bool) Church::where('name', 'Sto. Rosario Parish')->value('is_major'));
+        $this->assertTrue((bool) Church::where('name', 'Liloan Parish')->value('is_major'));
+        $this->assertSame('Liloan', Church::where('name', 'Liloan Parish')->value('municipality'));
     }
 
     /** Major and featured are different questions and stay apart. */

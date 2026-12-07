@@ -9226,3 +9226,30 @@ html[data-theme="dark"] .story-card { background: #2A211B; border-color: rgba(23
 .review-photo-actions { display: flex; gap: 8px; align-items: center; }
 .review-church { margin: -6px 0 14px; font-size: .9375rem; font-weight: 700; color: var(--primary); }
 .dm-hint.is-error { color: var(--primary); font-weight: 700; }
+
+/* Profile header: five counts in one row, wrapping to 3 + 2 on a phone. */
+.profile-stats { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; }
+.profile-stat { padding: 8px 4px; }
+.profile-stat + .profile-stat { border-left: 1px solid rgba(255, 255, 255, .1); }
+@media (max-width: 480px) {
+  .profile-stats { grid-template-columns: repeat(6, 1fr); row-gap: 6px; }
+  .profile-stat { grid-column: span 2; }
+  .profile-stat:nth-child(4) { grid-column: 2 / span 2; border-left: 0; }
+  .profile-stat:nth-child(5) { grid-column: 4 / span 2; }
+}
+
+/* One stamp list for church pages and events. */
+.pb-card.is-approved { background: #FFF8EA; border-color: rgba(142, 59, 47, .32); }
+html[data-theme="dark"] .pb-card.is-approved { background: #33281E; }
+.pb-card-icon { width: 52px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #F3E3C2; color: #8A5A0B; font-size: 1.375rem; }
+html[data-theme="dark"] .pb-card-icon { background: #3A2E1E; color: var(--gold-light); }
+.pb-card-kind { font-size: .6875rem; font-weight: 600; color: var(--text-muted); }
+.pb-earned { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 700; color: #2F7A4A; }
+html[data-theme="dark"] .pb-earned { color: #7FCB97; }
+
+/* Stamp card: an earned stamp is the passport seal itself, curly edge and all. */
+.stampcard-slot.is-stamped .stampcard-circle { border: 0; background: none; box-shadow: none; overflow: visible; }
+.stampcard-seal { display: block; width: 112%; margin: -6%; }
+.stampcard-seal .pb-seal { width: 100%; height: auto; color: var(--sc-ink); }
+.stampcard-seal .pb-seal.is-event { color: #8A5A0B; }
+html[data-theme="dark"] .stampcard-seal .pb-seal { color: var(--gold-light); }

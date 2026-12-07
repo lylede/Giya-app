@@ -11,7 +11,7 @@
     // looks the same on every visit.
     $tilt = [-9, 6, -4, 10, -7, 3, -5];
     // Each stamp shows where it came from.
-    $mark = ['trip' => 'giya-route', 'event' => 'gift', 'mass' => 'giya-spires'];
+    $glyph = ['trip' => 'route', 'event' => 'star', 'mass' => 'cross'];
 @endphp
 <section class="stampcard" aria-labelledby="stampCardTitle">
     <div class="stampcard-head">
@@ -34,7 +34,18 @@
                 <span class="stampcard-circle"
                       @if ($week) title="{{ __('giya.ledger.src_'.$week->source) }}, {{ $week->earned_at?->translatedFormat('M j') }}" @endif>
                     @if ($week)
-                        <i class="bi bi-{{ $mark[$week->source] ?? 'giya-spires' }}" style="transform:rotate({{ $tilt[$i - 1] }}deg)" aria-hidden="true"></i>
+                        {{-- The same seal as a church page, with the curly edge. --}}
+                        <span class="stampcard-seal" style="transform:rotate({{ $tilt[$i - 1] }}deg)" aria-hidden="true">
+                            @include('passport.seal', [
+                                'title' => __('giya.ledger.src_'.$week->source),
+                                'place' => $week->church?->name ?? 'GIYA',
+                                'date'  => $week->earned_at ?? now(),
+                                'glyph' => $glyph[$week->source] ?? 'cross',
+                                'sealWord' => __('giya.ledger.seal_'.$week->source),
+                                'sealFill' => true,
+                                'id'    => 'sc'.$week->id,
+                            ])
+                        </span>
                         <span class="visually-hidden">{{ __('giya.ledger.stamp_aria', ['n' => $i, 'what' => __('giya.ledger.src_'.$week->source), 'date' => $week->earned_at?->translatedFormat('M j')]) }}</span>
                     @elseif ($isReward)
                         <i class="bi bi-gift" aria-hidden="true"></i>

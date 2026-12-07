@@ -637,6 +637,11 @@ return [
         'edit_comment' => 'Usba ang komento',
         'add_photo' => 'Pagdugang og litrato',
         'change_photo' => 'Ilisi ang litrato',
+        'stat_stamps' => 'Mga tatak',
+        'stat_earned' => 'Nakuha',
+        'stat_quests' => 'Mga quest',
+        'stat_done' => 'nahuman',
+        'stat_done' => 'Nahuman',
     ],
 
     'upgrade' => [
@@ -1310,6 +1315,11 @@ return [
         'see_passport' => 'Tan-awa ang akong passport',
         'trip_stamps' => '{1} 1 ka stamp sa simbahan gikan niini nga paglakaw-pagtuo|[2,*] :count ka stamp sa simbahan gikan niini nga paglakaw-pagtuo',
         'trip_open' => '{1} 1 ka panid sa simbahan ang may badge pa nga kuhaon.|[2,*] :count ka panid sa simbahan ang may badge pa nga kuhaon.',
+        'my_stamps' => 'Akong mga tatak',
+        'earned_of' => ':n sa :total ka tatak ang nakuha',
+        'earned_on' => 'Nakuha ang tatak :date',
+        'kind_church' => 'Simbahan',
+        'kind_event' => 'Kalihokan',
     ],
 
     'events' => [
@@ -1372,6 +1382,9 @@ return [
         'trip_body' => 'Nahuman ang :trip ug nabuhat ang tanang quest. Duha ka stamp ang anaa na sa imong card.',
         'revoked_title' => 'Gikuha ang usa ka stamp sa Misa',
         'revoked_body' => 'Gikuha kini sa administrador: :reason',
+        'seal_trip' => 'Biyahe',
+        'seal_event' => 'Kalihokan',
+        'seal_mass' => 'Misa',
     ],
 
     'mass' => [

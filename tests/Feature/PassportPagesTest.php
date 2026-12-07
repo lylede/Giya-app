@@ -127,7 +127,7 @@ class PassportPagesTest extends TestCase
         $this->collect('photo', ['photo' => UploadedFile::fake()->image('me.jpg', 600, 600)]);
 
         $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()
-            ->assertSee(__('giya.book.pages'))
+            ->assertSee(__('giya.book.my_stamps'))
             ->assertSee('pb-card is-approved', false);
 
         $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertOk()

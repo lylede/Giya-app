@@ -294,8 +294,10 @@ class ChurchController extends Controller
                the town is read out of the address rather than being lost -
                most of them are written with it in, and a blank municipality
                means a church that no town filter can ever find. */
-            'municipality' => ($data['municipality'] ?? null) ?: self::townIn($data['location'].' '.($data['address'] ?? '')),
-            'is_major'     => $request->boolean('is_major'),
+            'municipality' => ($data['municipality'] ?? null)
+                ?: self::townIn($data['location'])
+                ?: self::townIn($data['location'].' '.($data['address'] ?? ''))
+                ?: trim($data['location']),
             'address'      => $data['address'] ?? null,
             'contact_phone' => $data['contact_phone'] ?? null,
             'contact_email' => $data['contact_email'] ?? null,
@@ -309,6 +311,19 @@ class ChurchController extends Controller
             'is_active'    => ($data['status'] ?? 'Published') === 'Published',
             'updated_at'   => now(),
         ];
+
+        /* Main church of its town: used by the Visita planner and the map.
+           The form no longer asks. An edit keeps what the church already had;
+           a new church is the town's main one when it is a basilica,
+           cathedral or shrine, or when the town has no main church yet. */
+        if ($request->has('is_major')) {
+            $fields['is_major'] = $request->boolean('is_major');
+        } elseif (empty($data['church_id'])) {
+            $fields['is_major'] = in_array($data['category'], ['Basilica', 'Cathedral', 'Shrine'], true)
+                || ! Church::where('is_major', true)
+                    ->whereRaw('LOWER(municipality) = ?', [mb_strtolower($fields['municipality'])])
+                    ->exists();
+        }
 
         if (! empty($data['church_id'])) {
             $church = Church::findOrFail($data['church_id']);

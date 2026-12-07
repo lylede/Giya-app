@@ -503,42 +503,20 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                     </div>
                 </div>
 
-                <div class="dm-row">
-                    <div class="field is-full">
-                        <label class="dm-label" for="f-location">Location (City / Municipality)</label>
-                        <input id="f-location" type="text" name="location" class="giya-input" required
-                               value="{{ old('location') }}" placeholder="Cebu City">
-                        @error('location')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-                </div>
-
-                <div class="dm-row">
-                    <div class="field">
-                        <label class="dm-label" for="f-municipality">Municipality</label>
-                        {{-- A list rather than free text, because this one is
-                             grouped and filtered on: two spellings of the same
-                             town are two towns as far as the map is concerned.
-                             Left blank it is read out of the address. --}}
-                        <input id="f-municipality" type="text" name="municipality" class="giya-input"
-                               list="dm-towns" maxlength="120" value="{{ old('municipality') }}"
-                               placeholder="Read from the address if left blank">
-                        <datalist id="dm-towns">
-                            @foreach (\App\Http\Controllers\Admin\ChurchController::TOWNS as $town)
-                                <option value="{{ $town }}"></option>
-                            @endforeach
-                        </datalist>
-                        @error('municipality')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-
-                    <div class="field is-bottom">
-                        <label class="dm-check" for="f-major">
-                            <input id="f-major" type="checkbox" name="is_major" value="1"
-                                   @checked(old('is_major'))>
-                            <span>
-                                <strong>Major church of this municipality</strong>
-                            </span>
-                        </label>
-                    </div>
+                <div class="field">
+                    <label class="dm-label" for="f-location">City / Municipality</label>
+                    {{-- One box for the town. Pick from the list so the same
+                         town is always spelled the same way: the map and the
+                         Visita planner group churches by it. --}}
+                    <input id="f-location" type="text" name="location" class="giya-input" required
+                           list="dm-towns" maxlength="200" autocomplete="off"
+                           value="{{ old('location') }}" placeholder="Start typing, e.g. Cebu City">
+                    <datalist id="dm-towns">
+                        @foreach (\App\Http\Controllers\Admin\ChurchController::TOWNS as $town)
+                            <option value="{{ $town }}"></option>
+                        @endforeach
+                    </datalist>
+                    @error('location')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
 
                 <div class="field">
@@ -754,7 +732,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
     /* A new pin: fill in the town from the nearest church already on the
        map (within 8 km). The admin can still change it. */
     function guessTown(lat, lng) {
-        const box = field('f-municipality');
+        const box = field('f-location');
         if (!box || box.value) return;
         let best = null, bestKm = 8;
         rows.forEach(function (r) {
@@ -1128,9 +1106,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
             field('churchId').value    = c.id;
             field('f-name').value      = c.name;
             field('f-category').value  = c.category;
-            field('f-location').value  = c.location || '';
-            field('f-municipality').value = c.municipality || '';
-            field('f-major').checked   = !!c.major;
+            field('f-location').value  = c.location || c.municipality || '';
             field('f-address').value   = c.address || '';
             field('f-phone').value     = c.phone || '';
             field('f-email').value     = c.email || '';

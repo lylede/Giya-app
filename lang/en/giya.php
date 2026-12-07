@@ -647,6 +647,11 @@ return [
         'edit_comment' => 'Edit comment',
         'add_photo' => 'Add a photo',
         'change_photo' => 'Change photo',
+        'stat_stamps' => 'Stamps',
+        'stat_earned' => 'Earned',
+        'stat_quests' => 'Quests',
+        'stat_done' => 'done',
+        'stat_done' => 'Done',
     ],
 
     'upgrade' => [
@@ -1320,6 +1325,11 @@ return [
         'see_passport' => 'See my passport',
         'trip_stamps' => '{1} 1 church stamp from this pilgrimage|[2,*] :count church stamps from this pilgrimage',
         'trip_open' => '{1} 1 church page still has badges to collect.|[2,*] :count church pages still have badges to collect.',
+        'my_stamps' => 'My stamps',
+        'earned_of' => ':n of :total stamps earned',
+        'earned_on' => 'Stamp earned :date',
+        'kind_church' => 'Church',
+        'kind_event' => 'Event',
     ],
 
     'events' => [
@@ -1382,6 +1392,9 @@ return [
         'trip_body' => ':trip is finished with every quest done. Two stamps are on your card.',
         'revoked_title' => 'A Mass stamp was removed',
         'revoked_body' => 'An administrator removed it: :reason',
+        'seal_trip' => 'Trip',
+        'seal_event' => 'Event',
+        'seal_mass' => 'Mass',
     ],
 
     'mass' => [

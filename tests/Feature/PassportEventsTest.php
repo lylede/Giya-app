@@ -199,7 +199,7 @@ class PassportEventsTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.passport'))->assertOk()->assertSee('Photo scavenger hunt')->assertSee('Running');
         $this->actingAs($this->admin)->get(route('admin.passport', ['view' => 'quests']))->assertOk()->assertSee('Quests for every church');
         $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()
-            ->assertSee(__('giya.events.title'))->assertSee($event->title);
+            ->assertSee(__('giya.book.kind_event'))->assertSee($event->title);
     }
 
     public function test_pilgrims_cannot_manage_events(): void

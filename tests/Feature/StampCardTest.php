@@ -277,7 +277,7 @@ class StampCardTest extends TestCase
 
         $this->assertStringNotContainsString('data-tab="passport"', $html);
         $this->assertStringContainsString('id="passport"', $html);
-        $this->assertStringContainsString(__('giya.book.pages'), $html);
+        $this->assertStringContainsString(__('giya.book.my_stamps'), $html);
     }
 
     private function sundayMass(string $start = '06:00:00', string $end = '07:00:00'): \App\Models\Schedule

@@ -36,13 +36,16 @@
             </button>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center">
+        <div class="profile-stats">
             @foreach ([
                 [$user->total_pilgrimages,      __('giya.profile.pilgrimages'), __('giya.profile.completed')],
                 [$user->total_churches_visited, __('giya.church.churches'),     __('giya.profile.visited')],
                 [$reviewCount,                  __('giya.profile.reviews'),     __('giya.profile.written')],
+                /* Passport stamps: church pages stamped plus events finished. */
+                [$passport['stats']['stamps'] + $passport['eventsDone']->count(), __('giya.profile.stat_stamps'), __('giya.profile.stat_earned')],
+                [$passport['stats']['quests'],  __('giya.profile.stat_quests'), __('giya.profile.stat_done')],
             ] as $i => [$value, $l1, $l2])
-                <div style="padding:8px 4px;{{ $i < 2 ? 'border-right:1px solid rgba(255,255,255,0.1)' : '' }}">
+                <div class="profile-stat">
                     <div class="profile-stat-val">{{ $value }}</div>
                     <div class="profile-stat-lbl">{{ $l1 }}<br>{{ $l2 }}</div>
                 </div>

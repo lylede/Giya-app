@@ -637,6 +637,11 @@ return [
         'edit_comment' => 'I-edit ang komento',
         'add_photo' => 'Magdagdag ng litrato',
         'change_photo' => 'Palitan ang litrato',
+        'stat_stamps' => 'Mga tatak',
+        'stat_earned' => 'Nakuha',
+        'stat_quests' => 'Mga quest',
+        'stat_done' => 'natapos',
+        'stat_done' => 'Natapos',
     ],
 
     'upgrade' => [
@@ -1310,6 +1315,11 @@ return [
         'see_passport' => 'Tingnan ang aking passport',
         'trip_stamps' => '{1} 1 stamp ng simbahan mula sa paglalakbay na ito|[2,*] :count na stamp ng simbahan mula sa paglalakbay na ito',
         'trip_open' => '{1} May 1 pahina ng simbahan na may badge pang kukunin.|[2,*] May :count na pahina ng simbahan na may badge pang kukunin.',
+        'my_stamps' => 'Aking mga tatak',
+        'earned_of' => ':n sa :total na tatak ang nakuha',
+        'earned_on' => 'Nakuha ang tatak :date',
+        'kind_church' => 'Simbahan',
+        'kind_event' => 'Kaganapan',
     ],
 
     'events' => [
@@ -1372,6 +1382,9 @@ return [
         'trip_body' => 'Tapos na ang :trip at nagawa ang lahat ng quest. Dalawang stamp na ang nasa iyong card.',
         'revoked_title' => 'May inalis na stamp ng Misa',
         'revoked_body' => 'Inalis ito ng administrador: :reason',
+        'seal_trip' => 'Biyahe',
+        'seal_event' => 'Kaganapan',
+        'seal_mass' => 'Misa',
     ],
 
     'mass' => [
