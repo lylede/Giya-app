@@ -752,3 +752,16 @@ html[data-theme="dark"] .church-hero-category { color: #241C18; }
   background: rgba(201, 162, 39, .16); color: #7A5A00; font-size: .6875rem; font-weight: 700;
 }
 html[data-theme="dark"] .svc-est { color: var(--gold); }
+
+/* Services tab, dark theme: the cards were left white with light text, and
+   maroon is too dark to read on the dark surface. */
+html[data-theme="dark"] .svc-card { background: var(--surface); border-color: var(--border); }
+html[data-theme="dark"] .svc-name h3,
+html[data-theme="dark"] .svc-reqs ul { color: var(--text); }
+html[data-theme="dark"] .svc-icon { background: var(--gold-bg); color: var(--gold-light); }
+html[data-theme="dark"] .svc-price b { color: var(--gold-light); }
+html[data-theme="dark"] .svc-price b.is-ask { color: var(--text-muted); }
+html[data-theme="dark"] .svc-reqs summary { color: var(--primary-light); }
+html[data-theme="dark"] .svc-est { background: rgba(215, 169, 74, .18); color: var(--gold-light); }
+html[data-theme="dark"] .svc-office { background: rgba(215, 169, 74, .10); border-color: rgba(215, 169, 74, .30); }
+html[data-theme="dark"] .svc-office b { color: var(--text); }
