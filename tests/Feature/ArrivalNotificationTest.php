@@ -42,8 +42,13 @@ class ArrivalNotificationTest extends TestCase
                 'latitude' => 10.4, 'longitude' => 124.0, 'is_active' => true,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $this->stops[] = ItineraryStop::create([
+            $this->stops[] = $stop = ItineraryStop::create([
                 'itinerary_id' => $trip->id, 'church_id' => $church->id, 'stop_order' => $i + 1, 'is_visited' => false,
+            ]);
+
+            // A stop is marked after at least one visit quest (VisitQuests).
+            \App\Models\QuestCompletion::create([
+                'user_id' => $this->user->id, 'itinerary_stop_id' => $stop->id, 'church_id' => $church->id, 'quest' => 'pray',
             ]);
         }
     }

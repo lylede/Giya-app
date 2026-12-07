@@ -47,6 +47,15 @@ class ProfileController extends Controller
             'reviewed'    => Feedback::where('user_id', $user->id)
                                 ->pluck('rating', 'church_id'),
             'prefs'       => $user->preferencesOrDefault(),
+            // The Pilgrim Passport tab: stamps, badges and visit photos.
+            'passport'    => [
+                'stats'  => \App\Support\PilgrimPassport::stats($user),
+                'badges' => \App\Support\PilgrimPassport::badges($user),
+                'stamps' => \App\Support\PilgrimPassport::stamps($user),
+                'photos' => \App\Models\QuestCompletion::with('church')->where('user_id', $user->id)
+                                ->where('quest', 'photo')->whereNotNull('photo_url')
+                                ->latest('completed_at')->limit(12)->get(),
+            ],
         ]);
     }
 

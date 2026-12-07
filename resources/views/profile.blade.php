@@ -51,7 +51,7 @@
 {{-- ───────────────────────────── Tabs ───────────────────────────────── --}}
 <div style="background:#fff;border-bottom:1px solid var(--border);position:sticky;top:64px;z-index:100">
     <div class="profile-tabs-strip" style="max-width:900px;margin:0 auto;display:flex;padding:0 20px;overflow-x:auto">
-        @foreach ([['overview',__('giya.profile.overview')],['visits',__('giya.profile.visit_history')],['itineraries',__('giya.profile.itineraries')],['favorites',__('giya.profile.favorites')],['preferences',__('giya.profile.preferences')]] as $i => [$id, $label])
+        @foreach ([['overview',__('giya.profile.overview')],['passport',__('giya.passport.tab')],['visits',__('giya.profile.visit_history')],['itineraries',__('giya.profile.itineraries')],['favorites',__('giya.profile.favorites')],['preferences',__('giya.profile.preferences')]] as $i => [$id, $label])
             <button type="button" @class(['profile-tab', 'is-active' => $id === $activeTab])
                     data-tab="{{ $id }}" onclick="GiyaProfile.show('{{ $id }}', this)">{{ $label }}</button>
         @endforeach
@@ -233,6 +233,11 @@
     </section>
 
     {{-- ── Visit history ── --}}
+    {{-- The Pilgrim Passport: a stamp per church, badges, visit photos. --}}
+    <section class="profile-panel @if($activeTab !== 'passport') d-none @endif" id="panel-passport">
+        @include('profile.passport', ['passport' => $passport])
+    </section>
+
     <section class="profile-panel @if($activeTab !== 'visits') d-none @endif" id="panel-visits">
         <h2 class="section-title" style="font-size: 1.25rem">{{ __('giya.profile.visit_history') }}</h2>
 

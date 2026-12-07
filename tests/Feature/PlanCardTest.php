@@ -114,6 +114,10 @@ class PlanCardTest extends TestCase
         $this->assertStringNotContainsString('class="hub-active"', $this->actingAs($user)->get(route('plan.hub'))->getContent());
 
         // The first church visited starts it, and the banner says what is next.
+        // (After one visit quest, as a pilgrim does it now.)
+        \App\Models\QuestCompletion::create([
+            'user_id' => $user->id, 'itinerary_stop_id' => $stops[0]->id, 'church_id' => $stops[0]->church_id, 'quest' => 'candle',
+        ]);
         $this->actingAs($user)->postJson(route('plan.stop.visited'), ['stop_id' => $stops[0]->id])->assertOk();
         $this->assertSame('Active', $trip->fresh()->status);
         $html = $this->actingAs($user)->get(route('plan.hub'))->getContent();

@@ -144,8 +144,9 @@
         </div>
 
         <div class="ap-foot{{ $itinerary->status === 'Completed' ? ' is-done' : '' }}">
+            {{-- Opens the stop's visit quests; Mark visited is there, after one quest. --}}
             <button type="button" class="btn btn-primary btn-w-full" id="markBtn" onclick="GiyaActive.markCurrent()">
-                <i class="bi bi-check-lg"></i> {{ __('giya.plan.mark_visited') }}
+                <i class="bi bi-giya-candle"></i> {{ __('giya.quest.open_btn') }}
             </button>
             @if ($itinerary->status !== 'Completed')
                 {{-- Add, remove, swap or reorder the stops still to come. Shown to Premium only. --}}
@@ -246,7 +247,7 @@
                 <strong>{{ __('giya.plan.arrived') }}</strong>
                 <span id="arriveName"></span>
             </div>
-            <button type="button" class="arrive-undo" id="arriveUndo">{{ __('giya.plan.not_yet') }}</button>
+            <a class="arrive-undo" id="arriveGo" href="#">{{ __('giya.quest.start') }}</a>
         </div>
 
         {{-- The corner button is gone: a stop is marked from its own pin, or
@@ -405,8 +406,12 @@ const GiyaActive = window.GiyaActive = (function () {
         return stops.find(s => !visited.has(s.id)) || null;
     }
 
-    /* Arrival is recorded automatically. A pilgrim standing at the church door
-       should not have to tell the app they are there. */
+    /* Arriving opens the way to the visit quests. The stop is no longer
+       marked by itself: the panel asked that a visit be more than being
+       nearby, so the pilgrim does a quest first and marks it there. */
+    const questsUrl = @js(route('plan.quests', ['itinerary' => $itinerary->id, 'stop' => '__STOP__']));
+    function questsFor(id) { return questsUrl.replace('__STOP__', id); }
+
     function announceArrival(stop, metres) {
         if (visited.has(stop.id)) return;
 
@@ -418,8 +423,7 @@ const GiyaActive = window.GiyaActive = (function () {
         box.hidden = false;
         box.classList.add('is-open');
         box.dataset.stop = stop.id;
-
-        mark(stop.id, true);    // record it (and leave a note in the bell); the toast offers an undo
+        document.getElementById('arriveGo').href = questsFor(stop.id);
 
         clearTimeout(announceArrival._t);
         announceArrival._t = setTimeout(function () {
@@ -818,15 +822,6 @@ const GiyaActive = window.GiyaActive = (function () {
        on screen rather than as a bare browser prompt. */
     liveMap.track();
 
-    document.getElementById('arriveUndo').addEventListener('click', function () {
-        const box = document.getElementById('arriveToast');
-        const id = Number(box.dataset.stop);
-
-        if (id) unmark(id);
-
-        box.classList.remove('is-open');
-        setTimeout(function () { box.hidden = true; }, 300);
-    });
 
     document.getElementById('apRecenter').addEventListener('click', function () {
         liveMap.frameAll();
@@ -928,41 +923,11 @@ const GiyaActive = window.GiyaActive = (function () {
         });
     }
 
-    function mark(stopId, auto) {
+    /* Mark visited happens on the stop's visit quests screen, after at
+       least one quest; every Mark button on this screen goes there. */
+    function mark(stopId) {
         if (visited.has(stopId)) return;
-
-        fetch(markUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrf,
-                'Accept': 'application/json',
-            },
-            body: JSON.stringify(auto ? { stop_id: stopId, auto: true } : { stop_id: stopId }),
-        })
-        .then(response => response.ok ? response.json() : Promise.reject(response))
-        .then(function (data) {
-            visited.add(stopId);
-            render();
-
-            // The bell shows the "You have arrived" note straight away.
-            if (auto && window.GiyaNotifications) window.GiyaNotifications.refresh();
-            if (data.all_done) {
-                // The last stop: ask how each church was, instead of only
-                // offering the list of itineraries.
-                setTimeout(openRate, 350);
-                if (window.GiyaNotifications) window.GiyaNotifications.refresh();
-            }
-        })
-        .catch(function () {
-            GiyaConfirm.ask({
-                title: @json(__('giya.plan.stop_fail_t')),
-                message: @json(__('giya.plan.stop_fail_b')),
-                ok: @json(__('giya.common.got_it')),
-                cancel: 'Dismiss',
-                tone: 'primary'
-            });
-        });
+        window.location.href = questsFor(stopId);
     }
 
     /* ---- "Rate your pilgrimage" ---- */

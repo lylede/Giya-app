@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Church;
+use App\Models\ChurchCategory;
+use App\Models\ChurchHighlight;
+use App\Models\Itinerary;
+use App\Models\ItineraryStop;
+use App\Models\ItineraryType;
+use App\Models\QuestCompletion;
+use App\Models\User;
+use App\Models\VisitHistory;
+use App\Support\VisitQuests;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+/**
+ * Visit quests (panel revision): at a stop the pilgrim prays, lights a
+ * candle, finds the highlight or takes a photo; one quest unlocks Mark
+ * visited, which gives the passport stamp and any badge just earned.
+ */
+class VisitQuestsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = $this->person('pilgrim@example.com');
+    }
+
+    private function person(string $email): User
+    {
+        return User::create([
+            'name' => 'Juan dela Cruz', 'email' => $email, 'password_hash' => bcrypt('secret'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** @return ItineraryStop[] */
+    private function trip(string $type = 'Custom', int $stops = 2, string $category = 'Church'): array
+    {
+        $cat = ChurchCategory::firstOrCreate(['name' => $category], ['created_at' => now(), 'updated_at' => now()]);
+        $t = ItineraryType::firstOrCreate(['name' => $type], ['is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $trip = Itinerary::create([
+            'user_id' => $this->user->id, 'itinerary_type_id' => $t->id, 'name' => 'Holy Week',
+            'status' => 'Upcoming', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $out = [];
+        for ($i = 0; $i < $stops; $i++) {
+            $church = Church::create([
+                'name' => "Parish $i", 'category_id' => $cat->id, 'location' => 'Cebu', 'municipality' => 'Cebu City',
+                'latitude' => 10.3, 'longitude' => 123.9, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $out[] = ItineraryStop::create(['itinerary_id' => $trip->id, 'church_id' => $church->id, 'stop_order' => $i + 1, 'is_visited' => false]);
+        }
+
+        return $out;
+    }
+
+    private function url(string $name, ItineraryStop $stop, array $more = []): string
+    {
+        return route($name, ['itinerary' => $stop->itinerary_id, 'stop' => $stop->id] + $more);
+    }
+
+    public function test_the_quests_screen_lists_the_quests_and_mark_waits_for_one(): void
+    {
+        [$stop] = $this->trip();
+
+        $html = $this->actingAs($this->user)->get($this->url('plan.quests', $stop))->assertOk()
+            ->assertSee(__('giya.quest.pray_plain'))
+            ->assertSee(__('giya.quest.candle_t'))
+            ->assertSee(__('giya.quest.photo_t'))
+            ->assertDontSee(__('giya.quest.highlight_t'))   // this church has no highlight yet
+            ->assertSee(__('giya.quest.need_one'))
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<button type="submit" class="btn btn-primary vq-mark"\s+disabled/', $html);
+    }
+
+    public function test_marking_without_a_quest_is_refused_everywhere(): void
+    {
+        [$stop] = $this->trip();
+
+        $this->actingAs($this->user)->postJson(route('plan.stop.visited'), ['stop_id' => $stop->id])
+            ->assertStatus(422)->assertJsonPath('reason', 'quest_needed');
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.mark', $stop))
+            ->assertRedirect($this->url('plan.quests', $stop))->assertSessionHas('error');
+
+        $this->assertFalse($stop->fresh()->is_visited);
+        $this->assertSame(0, VisitHistory::count());
+    }
+
+    public function test_one_quest_then_mark_gives_the_stamp_and_the_first_badge(): void
+    {
+        [$stop] = $this->trip();
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']), ['note' => 'For my lola'])
+            ->assertRedirect($this->url('plan.quests', $stop));
+        $this->assertSame('For my lola', QuestCompletion::sole()->note);
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.mark', $stop))
+            ->assertRedirect($this->url('plan.quests.stamp', $stop))
+            ->assertSessionHas('new_badges', ['first_visit']);
+
+        $this->assertTrue($stop->fresh()->is_visited);
+        $this->assertSame(1, VisitHistory::where('church_id', $stop->church_id)->count());
+        $this->assertSame('Active', $stop->itinerary->fresh()->status);
+
+        $this->actingAs($this->user)->withSession(['new_badges' => ['first_visit']])->get($this->url('plan.quests.stamp', $stop))->assertOk()
+            ->assertSee(__('giya.stamp.title'))
+            ->assertSee(__('giya.badge.first_visit_t'))
+            ->assertSee(__('giya.stamp.next_stop', ['church' => 'Parish 1']));
+    }
+
+    public function test_a_visita_iglesia_shares_out_the_fourteen_stations(): void
+    {
+        $stops = $this->trip('Visita Iglesia', 7);
+        $this->assertSame([5, 6], VisitQuests::stations($stops[2]));
+        $this->assertSame([13, 14], VisitQuests::stations($stops[6]));
+
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $stops[2], ['quest' => 'pray']))->assertOk()
+            ->assertSee(__('giya.station.5'))
+            ->assertSee(__('giya.station.6'))
+            ->assertSee(__('giya.quest.response'));
+    }
+
+    public function test_a_fourteen_church_visita_prays_one_station_each(): void
+    {
+        $stops = $this->trip('Visita Iglesia', 14);
+        $this->assertSame([3], VisitQuests::stations($stops[2]));
+        $this->assertSame([], VisitQuests::stations($this->trip('Custom', 1)[0]));
+    }
+
+    public function test_the_highlight_quest_appears_once_the_church_has_one(): void
+    {
+        [$stop] = $this->trip();
+        $h = ChurchHighlight::create(['church_id' => $stop->church_id, 'title' => 'The image of the Santo Niño', 'where_to_look' => 'Beside the main altar']);
+
+        $this->actingAs($this->user)->get($this->url('plan.quests', $stop))->assertSee(__('giya.quest.highlight_t'));
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $stop, ['quest' => 'highlight']))->assertOk()
+            ->assertSee('The image of the Santo Niño')->assertSee('Beside the main altar');
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'highlight']));
+        $this->assertSame($h->id, QuestCompletion::sole()->highlight_id);
+    }
+
+    public function test_a_visit_photo_is_saved_and_shown_in_the_passport(): void
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped('GD is needed for a fake photo.');
+        }
+        [$stop] = $this->trip();
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), [
+            'photo' => UploadedFile::fake()->image('visit.jpg', 400, 300),
+        ])->assertRedirect($this->url('plan.quests', $stop));
+
+        $photo = QuestCompletion::sole()->photo_url;
+        $this->assertStringStartsWith('/images/visits/visit-'.$this->user->id.'-'.$stop->id, $photo);
+        $this->assertFileExists(public_path(ltrim($photo, '/')));
+
+        $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertSee($photo, false);
+
+        @unlink(public_path(ltrim($photo, '/')));
+    }
+
+    public function test_someone_else_cannot_open_or_tick_your_quests(): void
+    {
+        [$stop] = $this->trip();
+        $other = $this->person('other@example.com');
+
+        $this->actingAs($other)->get($this->url('plan.quests', $stop))->assertForbidden();
+        $this->actingAs($other)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']))->assertForbidden();
+        $this->actingAs($other)->post($this->url('plan.quests.mark', $stop))->assertForbidden();
+        $this->assertSame(0, QuestCompletion::count());
+    }
+
+    public function test_the_trip_screen_sends_mark_to_the_quests(): void
+    {
+        [$stop] = $this->trip();
+
+        $this->actingAs($this->user)->get(route('plan.show', $stop->itinerary_id))->assertOk()
+            ->assertSee(__('giya.quest.open_btn'))
+            ->assertSee('id="arriveGo"', false)
+            ->assertSee('stops\\/__STOP__\\/quests', false);
+    }
+
+    public function test_the_passport_counts_stamps_and_badges(): void
+    {
+        $stops = $this->trip('Custom', 2, 'Basilica');
+        foreach ($stops as $stop) {
+            $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']));
+            $this->actingAs($this->user)->post($this->url('plan.quests.mark', $stop));
+        }
+
+        $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()
+            ->assertSee(__('giya.passport.title'))
+            ->assertSee('Parish 0')->assertSee('Parish 1')
+            ->assertSee(__('giya.badge.first_visit_t'))
+            ->assertSee(__('giya.badge.first_basilica_b'))
+            ->assertSee(__('giya.passport.progress', ['have' => 2, 'goal' => 10]));
+    }
+}

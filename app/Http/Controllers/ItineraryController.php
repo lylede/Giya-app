@@ -413,7 +413,44 @@ class ItineraryController extends Controller
             return response()->json(['ok' => false, 'reason' => 'not_yet'], 422);
         }
 
-        $allDone = DB::transaction(function () use ($stop) {
+        /* The panel's revision: a visit is more than a tap. At least one
+           visit quest (pray, light a candle, find the highlight, take a
+           photo) comes first; the quests screen leads there. */
+        if (! \App\Support\VisitQuests::canMark($stop, (int) Auth::id())) {
+            return response()->json([
+                'ok' => false, 'reason' => 'quest_needed',
+                'url' => route('plan.quests', ['itinerary' => $stop->itinerary_id, 'stop' => $stop->id]),
+            ], 422);
+        }
+
+        $allDone = self::recordVisit($stop);
+
+        /* An automatic check-in (the devotee walked up to the church while
+           the pilgrimage screen was open) also leaves a note in the bell, so
+           someone who was praying with the phone in a pocket can see later
+           that it was recorded - and what is next. */
+        if ($request->boolean('auto')) {
+            $this->notifyArrival($stop, $allDone);
+        }
+
+        /* The last stop: a reminder in the bell to rate the churches, for
+           whoever presses "Later" on the rating sheet or closes the app. */
+        if ($allDone) {
+            self::remindToRate($stop->itinerary);
+        }
+
+        return response()->json(['ok' => true, 'all_done' => $allDone]);
+    }
+
+    /**
+     * Record a stop as visited: the stop, the visit history, and the trip's
+     * status (started by its first church, finished by its last). Returns
+     * whether that was the last stop. Used by Mark visited on the trip
+     * screen and on the visit quests screen.
+     */
+    public static function recordVisit(ItineraryStop $stop): bool
+    {
+        return DB::transaction(function () use ($stop) {
             $stop->update(['is_visited' => true, 'visited_at' => now()]);
 
             VisitHistory::create([
@@ -445,22 +482,6 @@ class ItineraryController extends Controller
 
             return true;
         });
-
-        /* An automatic check-in (the devotee walked up to the church while
-           the pilgrimage screen was open) also leaves a note in the bell, so
-           someone who was praying with the phone in a pocket can see later
-           that it was recorded - and what is next. */
-        if ($request->boolean('auto')) {
-            $this->notifyArrival($stop, $allDone);
-        }
-
-        /* The last stop: a reminder in the bell to rate the churches, for
-           whoever presses "Later" on the rating sheet or closes the app. */
-        if ($allDone) {
-            self::remindToRate($stop->itinerary);
-        }
-
-        return response()->json(['ok' => true, 'all_done' => $allDone]);
     }
 
     /**

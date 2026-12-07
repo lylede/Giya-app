@@ -50,9 +50,10 @@ class MaintenanceHistoryTest extends TestCase
 
     public function test_turning_it_on_puts_the_message_in_the_history_straight_away(): void
     {
-        $this->actingAs($this->admin())->patch(route('admin.system.maintenance'), ['state' => 'on', 'message' => 'Right now only']);
+        $admin = $this->admin();   // one admin: a second create() would repeat the email
+        $this->actingAs($admin)->patch(route('admin.system.maintenance'), ['state' => 'on', 'message' => 'Right now only']);
 
-        $this->actingAs($this->admin())->get(route('admin.system'))->assertOk()
+        $this->actingAs($admin)->get(route('admin.system'))->assertOk()
             ->assertSee('On now')
             ->assertSee('Right now only');
     }

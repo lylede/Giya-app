@@ -198,6 +198,20 @@ class ChurchController extends Controller
                 ])->values(),
                 'url' => route('admin.schedules', ['view' => 'church', 'church_id' => $church->id]),
             ],
+            // What to see; the first is the "Find the highlight" visit quest.
+            'highlights' => [
+                'add'   => route('admin.highlights.store', $church),
+                'items' => $church->highlights()->get()->map(fn ($h) => [
+                    'id'          => $h->id,
+                    'title'       => $h->title,
+                    'description' => $h->description,
+                    'where'       => $h->where_to_look,
+                    'order'       => $h->sort_order,
+                    'photo'       => $h->image_url ? $h->photo() : null,
+                    'update'      => route('admin.highlights.update', $h),
+                    'delete'      => route('admin.highlights.destroy', $h),
+                ])->values(),
+            ],
             'feedback' => [
                 'average' => $church->approved_rating ? round((float) $church->approved_rating, 1) : null,
                 'count'   => (int) $church->approved_reviews,

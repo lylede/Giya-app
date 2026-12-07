@@ -21,6 +21,8 @@
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
+# Pilgrims' own visit photos, saved here when GIYA runs on a laptop without Supabase.
+/public/images/visits
 /storage/*.key
 /storage/pail
 /vendor

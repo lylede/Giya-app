@@ -201,6 +201,24 @@
             <div class="church-history">{!! nl2br(e($church->history)) !!}</div>
         @endif
 
+        {{-- What to see: highlights the parish or the admin added (ChurchHighlight).
+             The same ones are the "Find the highlight" visit quest on a pilgrimage. --}}
+        @if ($church->highlights->isNotEmpty())
+            <h3 class="church-history-title">{{ __('giya.church.what_to_see') }}</h3>
+            <ul class="ch-highlights">
+                @foreach ($church->highlights as $h)
+                    <li class="ch-highlight">
+                        <img src="{{ $h->photo() }}" alt="{{ $h->title }}" loading="lazy">
+                        <div>
+                            <b>{{ $h->title }}</b>
+                            @if ($h->description)<p>{{ $h->description }}</p>@endif
+                            @if ($h->where_to_look)<small><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> {{ __('giya.church.where_to_look') }}: {{ $h->where_to_look }}</small>@endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         <p class="church-info-meta is-address">
             <i class="bi bi-geo-alt" aria-hidden="true"></i>
             {{ $church->address ?? $church->location ?? 'Address not available' }}

@@ -87,6 +87,12 @@ class Church extends Model
         return $this->hasMany(Favorite::class);
     }
 
+    /** What to see here, in the admin's order (ChurchHighlight). */
+    public function highlights(): HasMany
+    {
+        return $this->hasMany(ChurchHighlight::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function itineraryStops(): HasMany
     {
         return $this->hasMany(ItineraryStop::class);

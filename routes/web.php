@@ -109,6 +109,14 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
         Route::post('/{itinerary}/stops/order', [\App\Http\Controllers\ItineraryStopController::class, 'reorder'])->middleware('throttle:giya-actions')->name('stops.reorder');
         Route::post('/{itinerary}/stops/{stop}/swap', [\App\Http\Controllers\ItineraryStopController::class, 'swap'])->whereNumber('stop')->middleware('throttle:giya-actions')->name('stops.swap');
         Route::delete('/{itinerary}/stops/{stop}', [\App\Http\Controllers\ItineraryStopController::class, 'remove'])->whereNumber('stop')->middleware('throttle:giya-actions')->name('stops.remove');
+        // Visit quests at a stop, then Mark visited and the stamp (QuestController).
+        Route::controller(\App\Http\Controllers\QuestController::class)->whereNumber('stop')->group(function () {
+            Route::get('/{itinerary}/stops/{stop}/quests', 'index')->name('quests');
+            Route::get('/{itinerary}/stops/{stop}/quests/{quest}', 'show')->whereIn('quest', \App\Support\VisitQuests::KEYS)->name('quests.show');
+            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->whereIn('quest', \App\Support\VisitQuests::KEYS)->middleware('throttle:giya-actions')->name('quests.complete');
+            Route::post('/{itinerary}/stops/{stop}/visit', 'mark')->middleware('throttle:giya-actions')->name('quests.mark');
+            Route::get('/{itinerary}/stops/{stop}/stamp', 'stamp')->name('quests.stamp');
+        });
         // Share with family or a parish group (SharedItineraryController).
         Route::post('/{itinerary}/share', [\App\Http\Controllers\SharedItineraryController::class, 'share'])->middleware('throttle:giya-actions')->name('share');
         Route::delete('/{itinerary}/share', [\App\Http\Controllers\SharedItineraryController::class, 'unshare'])->name('unshare');
@@ -212,6 +220,10 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::get('/destinations/{church}/panel',   [AdminChurchController::class, 'panel'])->name('destinations.panel');
     Route::patch('/destinations/{church}/move',  [AdminChurchController::class, 'move'])->name('destinations.move');
     Route::delete('/destinations/{church}',      [AdminChurchController::class, 'destroy'])->name('destinations.destroy');
+    // What to see at a church (the Highlights tab; ChurchHighlightController).
+    Route::post('/destinations/{church}/highlights', [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'store'])->name('highlights.store');
+    Route::patch('/highlights/{highlight}',          [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'update'])->name('highlights.update');
+    Route::delete('/highlights/{highlight}',         [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'destroy'])->name('highlights.destroy');
 
     Route::get('/schedules',              [AdminScheduleController::class, 'index'])->name('schedules');
     Route::post('/schedules',             [AdminScheduleController::class, 'store'])->name('schedules.store');

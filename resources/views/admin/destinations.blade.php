@@ -89,6 +89,7 @@
             <div class="dm-side-tabs" role="tablist">
                 <button type="button" role="tab" class="dm-side-tab is-on" data-tab="details">Details</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="schedule">Schedule</button>
+                <button type="button" role="tab" class="dm-side-tab" data-tab="highlights">Highlights</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="feedback">Feedback</button>
             </div>
             <div class="dm-side-body" id="dmSideBody" role="tabpanel"></div>
@@ -307,6 +308,52 @@
                 </button>
                 <button type="button" class="btn btn-outline is-grow" data-modal-close>Cancel</button>
             </div>
+        </div>
+    </div>
+</div>
+
+{{-- What to see at a church: add or edit a highlight. The first highlight is
+     the "Find the highlight" visit quest on a pilgrimage. The action (and
+     PATCH for an edit) is set in JavaScript from the church's panel. --}}
+<div class="modal" id="hlModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content dm-form-modal">
+            <div class="dm-modal-head">
+                <div class="modal-title is-flush"><i class="bi bi-gem"></i> <span id="hlModalTitle">Add a highlight</span></div>
+                <button type="button" class="ai-panel-close" data-modal-close aria-label="Close"><i class="bi bi-x"></i></button>
+            </div>
+            <form method="POST" id="hlForm" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="_method" id="hlMethod" value="POST">
+                <div class="field">
+                    <label class="dm-label" for="hlTitle">What it is</label>
+                    <input id="hlTitle" name="title" class="giya-input" maxlength="120" required placeholder="The image of the Santo Niño">
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="hlDesc">Its story</label>
+                    <textarea id="hlDesc" name="description" class="giya-input" rows="3" maxlength="1500" placeholder="Given in 1521 as a baptism gift, it is the oldest Christian image in the Philippines."></textarea>
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="hlWhere">Where to look</label>
+                    <input id="hlWhere" name="where_to_look" class="giya-input" maxlength="255" placeholder="In its own glass-encased chapel beside the main altar">
+                </div>
+                <div class="dm-hl-row">
+                    <div class="field">
+                        <label class="dm-label" for="hlPhoto">Photo (optional)</label>
+                        <input id="hlPhoto" type="file" name="photo" class="giya-input" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <div class="field dm-hl-order">
+                        <label class="dm-label" for="hlOrder">Order</label>
+                        <input id="hlOrder" type="number" name="sort_order" class="giya-input" min="0" max="999" value="0">
+                    </div>
+                </div>
+                <label class="dm-hl-remove" id="hlRemoveWrap" hidden><input type="checkbox" name="remove_photo" value="1"> Remove the current photo</label>
+                <p class="dm-hint">The first highlight (lowest order) is the "Find the highlight" quest. Without a photo, the church's photo is shown.</p>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary is-grow">Save highlight</button>
+                    <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -724,7 +771,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
     let sideId = null, sideData = null, sideTab = 'details';
     const esc = GiyaUI.esc;
 
-    function openSide(id) {
+    function openSide(id, tab) {
         const r = rows.filter(function (x) { return x.id === id; })[0];
         const m = markers.filter(function (x) { return x.id === id; })[0];
         if (!r) return;
@@ -752,7 +799,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                 picker.map.panTo([r.lat, r.lng]);
             }
         }, 220);
-        showTab('details');
+        showTab(tab || 'details');
         fetch(@json(url('admin/destinations')) + '/' + id + '/panel', { headers: { 'Accept': 'application/json' } })
             .then(function (res) { return res.json(); })
             .then(function (d) { if (sideId === id) { sideData = d; showTab(sideTab); } })
@@ -883,6 +930,27 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                     : '<p class="dm-side-empty"><i class="bi bi-calendar3"></i> No Masses or events yet. Add them in the timetable.</p>');
         }
 
+        if (tab === 'highlights') {
+            if (!d) { sideBody.innerHTML = wait; return; }
+            const h = d.highlights;
+            html = '<div class="dm-side-actions"><button type="button" class="btn btn-primary btn-sm" data-hl-add><i class="bi bi-plus-lg"></i> Add highlight</button>'
+                 + '<span class="dm-hint">' + h.items.length + ' on the church page</span></div>'
+                 + (h.items.length
+                    ? '<ul class="dm-hls">' + h.items.map(function (x, i) {
+                        return '<li class="dm-hl">'
+                             + (x.photo ? '<img src="' + esc(x.photo) + '" alt="">' : '<span class="dm-hl-noimg"><i class="bi bi-gem"></i></span>')
+                             + '<div class="dm-hl-text"><b>' + esc(x.title) + '</b>'
+                             + (i === 0 ? '<small class="dm-tag is-ok">Visit quest</small>' : '')
+                             + (x.where ? '<span>' + esc(x.where) + '</span>' : '') + '</div>'
+                             + '<div class="dm-hl-act">'
+                             + '<button type="button" class="btn btn-sm btn-outline dm-icon-btn" data-hl-edit="' + i + '" aria-label="Edit ' + esc(x.title) + '"><i class="bi bi-pencil-square"></i></button>'
+                             + '<form method="POST" action="' + esc(x.delete) + '" data-confirm-title="Remove this highlight?" data-confirm="&quot;' + esc(x.title) + '&quot; leaves the church page and the visit quests." data-confirm-ok="Remove">'
+                             + '<input type="hidden" name="_token" value="' + CSRF + '"><input type="hidden" name="_method" value="DELETE">'
+                             + '<button class="btn btn-sm btn-outline dm-icon-btn" aria-label="Remove ' + esc(x.title) + '"><i class="bi bi-trash3"></i></button></form>'
+                             + '</div></li>'; }).join('') + '</ul>'
+                    : '<p class="dm-side-empty"><i class="bi bi-gem"></i> Nothing yet. Add what pilgrims can look for here: an old image, a relic, a painted ceiling, a bell.</p>');
+        }
+
         if (tab === 'feedback') {
             if (!d) { sideBody.innerHTML = wait; return; }
             const f = d.feedback;
@@ -903,8 +971,26 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         sideBody.innerHTML = html;
     }
 
+    /* Add or edit a highlight in its own window. */
+    function openHighlight(item) {
+        const f = document.getElementById('hlForm');
+        f.reset();
+        f.action = item ? item.update : sideData.highlights.add;
+        document.getElementById('hlMethod').value = item ? 'PATCH' : 'POST';
+        document.getElementById('hlModalTitle').textContent = item ? 'Edit highlight' : 'Add a highlight';
+        document.getElementById('hlTitle').value = item ? item.title : '';
+        document.getElementById('hlDesc').value = item ? (item.description || '') : '';
+        document.getElementById('hlWhere').value = item ? (item.where || '') : '';
+        document.getElementById('hlOrder').value = item ? item.order : sideData.highlights.items.length;
+        document.getElementById('hlRemoveWrap').hidden = !(item && item.photo);
+        GiyaUI.Modal.open('hlModal');
+    }
+
     sideBody.addEventListener('click', function (e) {
         if (e.target.closest('[data-act="edit"]')) { openModal(sideId); return; }
+        if (e.target.closest('[data-hl-add]')) { openHighlight(null); return; }
+        const ed = e.target.closest('[data-hl-edit]');
+        if (ed) { openHighlight(sideData.highlights.items[Number(ed.dataset.hlEdit)]); return; }
         const b = e.target.closest('[data-review-set]');
         if (!b) return;
         b.disabled = true;
@@ -1204,7 +1290,8 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
 
         if (saved && saved.lat && saved.lng) {
             picker.map.setView([saved.lat, saved.lng], 16);
-            openSide(saved.id);
+            // Back on the tab the admin was saving from (Highlights).
+            openSide(saved.id, {{ \Illuminate\Support\Js::from(in_array(request('panel'), ['details', 'schedule', 'highlights', 'feedback'], true) ? request('panel') : null) }});
         } else {
             try {
                 const v = JSON.parse(sessionStorage.getItem(KEY) || 'null');
