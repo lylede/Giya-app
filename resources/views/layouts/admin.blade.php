@@ -63,7 +63,7 @@
                 <i class="bi bi-calendar3"></i> <span class="admin-nav-label">Schedules</span>
             </a>
             <a href="{{ route('admin.passport') }}" @class(['admin-nav-item', 'active' => request()->routeIs('admin.passport*')])>
-                <i class="bi bi-award-fill"></i> <span class="admin-nav-label">Passport</span>
+                <i class="bi bi-award-fill"></i> <span class="admin-nav-label">Faith Quests</span>
             </a>
             <a href="{{ route('admin.feedback') }}" @class(['admin-nav-item', 'active' => request()->routeIs('admin.feedback', 'admin.app-feedback*', 'admin.stories*')])>
                 <i class="bi bi-giya-star"></i> <span class="admin-nav-label">Feedback</span>

@@ -1,11 +1,11 @@
 @extends('layouts.admin')
-@section('title', 'Passport')
-@section('page-title', 'Pilgrim Passport')
-@section('page-subtitle', 'Events and quests pilgrims collect stamps for')
+@section('title', 'Faith Quests')
+@section('page-title', 'Faith Quests')
+@section('page-subtitle', 'Events, visit quests and the stamps pilgrims earn')
 
 @section('content')
 
-<nav class="sm-tabs" aria-label="Passport views">
+<nav class="sm-tabs" aria-label="Faith Quests views">
     <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events @if ($eventsWaiting)<b class="sm-tab-count" title="Finished, waiting for you">{{ $eventsWaiting }}</b>@endif</a>
     <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Visit quests</a>
     <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos @if ($massWaiting)<b class="sm-tab-count">{{ $massWaiting }}</b>@endif</a>
@@ -296,7 +296,7 @@
         <div class="pl-head vqa-own-head">
             <div>
                 <h3 class="vqa-h">Your quests</h3>
-                <p class="pl-sub">Shown after the built-in ones at every church, for example Greet the parish priest. They also appear on each church's passport page.</p>
+                <p class="pl-sub">Shown after the built-in ones at every church, for example Greet the parish priest. They also appear on each church's page in My stamps.</p>
             </div>
             <button type="button" class="btn btn-primary" data-quest="null"><i class="bi bi-plus-lg"></i> Add quest</button>
         </div>

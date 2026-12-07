@@ -4,7 +4,7 @@
 @section('page-subtitle', 'Pilgrims taking part, their photos, and those waiting for you')
 
 @section('content')
-<a class="pp-back" href="{{ route('admin.passport') }}"><i class="bi bi-chevron-left"></i> All events</a>
+<a class="pp-back" href="{{ route('admin.passport') }}"><i class="bi bi-chevron-left"></i> All Faith Quest events</a>
 
 <div class="stat-row">
     <x-stat-tile icon="giya-pilgrim" label="Taking part" :value="$counts['taking']" tone="primary" />

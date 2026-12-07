@@ -89,7 +89,7 @@
                 <button type="button" role="tab" class="dm-side-tab is-on" data-tab="details">Details</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="schedule">Schedule</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="highlights">Highlights</button>
-                <button type="button" role="tab" class="dm-side-tab" data-tab="passport">Passport</button>
+                <button type="button" role="tab" class="dm-side-tab" data-tab="passport">Church page</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="feedback">Comments</button>
             </div>
             <div class="dm-side-body" id="dmSideBody" role="tabpanel"></div>
@@ -975,7 +975,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                              + (x.description ? '<span>' + esc(x.description) + '</span>' : '') + '</div>'
                              + '<div class="dm-hl-act">'
                              + '<button type="button" class="btn btn-sm btn-outline dm-icon-btn" data-bg-edit="' + i + '" aria-label="Edit ' + esc(x.title) + '"><i class="bi bi-pencil-square"></i></button>'
-                             + '<form method="POST" action="' + esc(x.delete) + '" data-confirm-title="Remove this badge?" data-confirm="&quot;' + esc(x.title) + '&quot; leaves this church\'s passport page. Stamps already given stay." data-confirm-ok="Remove">'
+                             + '<form method="POST" action="' + esc(x.delete) + '" data-confirm-title="Remove this badge?" data-confirm="&quot;' + esc(x.title) + '&quot; leaves this church\'s page. Stamps already given stay." data-confirm-ok="Remove">'
                              + '<input type="hidden" name="_token" value="' + CSRF + '"><input type="hidden" name="_method" value="DELETE">'
                              + '<button class="btn btn-sm btn-outline dm-icon-btn" aria-label="Remove ' + esc(x.title) + '"><i class="bi bi-trash3"></i></button></form>'
                              + '</div></li>'; }).join('') + '</ul>'
