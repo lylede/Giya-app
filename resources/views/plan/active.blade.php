@@ -149,6 +149,11 @@
             <button type="button" class="btn btn-primary btn-w-full" id="markBtn" onclick="GiyaActive.markCurrent()">
                 <i class="bi bi-giya-candle"></i> {{ __('giya.quest.open_btn') }}
             </button>
+            {{-- Every church visited: open the end-of-trip window (its stamps, or why
+                 none, and the trip story). --}}
+            <button type="button" class="btn btn-primary btn-w-full ap-complete @if ($itinerary->status !== 'Completed') d-none @endif" id="completeBtn" onclick="GiyaActive.complete()">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.plan.complete_btn') }}
+            </button>
             @if ($itinerary->status !== 'Completed')
                 {{-- Add, remove, swap or reorder the stops still to come. Shown to Premium only. --}}
                 <button type="button" class="btn btn-ghost btn-w-full es-open" id="editStopsBtn" @if ($canEditStops) data-edit-stops @endif
@@ -898,6 +903,7 @@ const GiyaActive = window.GiyaActive = (function () {
             banner.classList.remove('d-none');
             doneB.classList.add('d-none');
             markBtn.classList.remove('d-none');
+            document.getElementById('completeBtn').classList.add('d-none');
             document.querySelector('.ap-foot').classList.remove('is-done');
             document.getElementById('currentName').textContent = cur.name;
             document.getElementById('currentNext').textContent =
@@ -906,6 +912,7 @@ const GiyaActive = window.GiyaActive = (function () {
             banner.classList.add('d-none');
             doneB.classList.remove('d-none');
             markBtn.classList.add('d-none');
+            document.getElementById('completeBtn').classList.remove('d-none');
             document.querySelector('.ap-foot').classList.add('is-done');
         }
 
@@ -1008,6 +1015,7 @@ const GiyaActive = window.GiyaActive = (function () {
     render();
 
     return {
+        complete: function () { openRate(); },
         getStops: function () { return stops.map(s => ({ ...s, visited: visited.has(s.id) })); },
         updateStops: function (updated) {
             stops.splice(0, stops.length, ...updated);

@@ -525,6 +525,7 @@ return [
         'stop_fail_t'       => 'Hindi na-save ang hinto',
         'stop_fail_b'       => 'Hindi naitala ang pagbabago. Tiyaking tumatakbo ang server, pagkatapos subukan ulit.',
         'edit_add_premium' => 'Para sa Premium ang pagdagdag o pagpalit ng simbahan. Libre ang pag-drag para baguhin ang ayos.',
+        'complete_btn' => 'Tapusin ang pilgrimage',
     ],
 
     'profile' => [

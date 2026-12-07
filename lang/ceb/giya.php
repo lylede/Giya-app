@@ -525,6 +525,7 @@ return [
         'stop_fail_t'       => 'Wala matipigi ang hunongan',
         'stop_fail_b'       => 'Wala marekord ang kausaban. Susiha kon nagdagan ang server, dayon sulayi pag-usab.',
         'edit_add_premium' => 'Ang pagdugang o pag-ilis og simbahan para sa Premium. Libre ang pag-drag aron usbon ang han-ay.',
+        'complete_btn' => 'Humana ang pilgrimage',
     ],
 
     'profile' => [

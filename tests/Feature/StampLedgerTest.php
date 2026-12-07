@@ -212,4 +212,15 @@ class StampLedgerTest extends TestCase
 
         $this->actingAs($this->user)->get(route('profile'))->assertOk()->assertSee(e($trip->name), false);
     }
+
+    /** A finished trip offers Complete pilgrimage, which opens the end-of-trip window. */
+    public function test_a_finished_trip_has_a_complete_button(): void
+    {
+        $trip = $this->trip(4);
+        $html = $this->actingAs($this->user)->get(route('plan.show', $trip))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/class="[^"]*ap-complete(?![^"]*d-none)[^"]*" id="completeBtn"/', $html);
+        $this->assertStringContainsString(__('giya.plan.complete_btn'), $html);
+        $this->assertStringContainsString('id="rateModal"', $html);
+    }
 }

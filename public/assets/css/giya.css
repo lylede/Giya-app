@@ -8610,13 +8610,9 @@ html[data-theme="dark"] .ap-banner .ap-cur-name { color: var(--text) !important;
 
   /* Every stop visited: no Mark Visited and nothing left to change, so End pilgrimage takes
      the whole row and says what it is, instead of two small icons stranded at the left. */
+  /* Every stop visited: Complete pilgrimage takes the row; End stays a small icon beside it. */
   .active-layout .ap-foot.is-done .es-open { display: none; }
-  .active-sidebar .ap-foot.is-done .ap-end,
-  .active-sidebar:not(.is-open) .ap-foot.is-done .ap-end { flex: 1 1 auto; }
-  .active-layout .ap-foot.is-done .ap-end-btn { width: 100%; flex: 1 1 auto; gap: 8px; }
-  .active-layout .ap-foot.is-done .ap-end-label {
-    position: static; width: auto; height: auto; overflow: visible; clip: auto; font-weight: 700;
-  }
+  .active-layout #completeBtn { flex: 1; min-width: 0; min-height: 46px; white-space: nowrap; }
 
   /* Fullscreen: the map takes the whole screen, including where the navbar was. */
   .active-layout.is-fullscreen .map-wrap { inset: 0; height: auto; }

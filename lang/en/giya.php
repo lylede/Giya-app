@@ -535,6 +535,7 @@ return [
         'stop_fail_t'       => 'Could not save that stop',
         'stop_fail_b'       => 'The change was not recorded. Check that the local server is running, then try again.',
         'edit_add_premium' => 'Adding or swapping a church is a Premium feature. Dragging to change the order is free.',
+        'complete_btn' => 'Complete pilgrimage',
     ],
 
     'profile' => [
