@@ -26,7 +26,7 @@
         <div class="pl-head">
             <div>
                 <h2 class="dm-panel-title">Finished trips</h2>
-                <p class="pl-sub">Every finished itinerary and Visita Iglesia, newest first, with the card stamps it gave. A trip gives {{ \App\Support\StampLedger::PER_TRIP }} stamps with {{ \App\Support\StampLedger::TRIP_MIN_CHURCHES }} or more churches and every stamp quest done, one pair a week. Remove a trip's stamps with a reason the pilgrim sees, or give them back.</p>
+                <p class="pl-sub">Every finished itinerary and Visita Iglesia, newest first, with the card stamps it gave. A trip gives {{ \App\Support\StampLedger::PER_TRIP }} stamps with {{ \App\Support\StampLedger::TRIP_MIN_CHURCHES }} or more churches and every stamp quest done, one pair a week. You can always change it here: give stamps to a trip that missed out (the week's pair already given, or a fault), set a different number, or remove them with a reason the pilgrim sees.</p>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
             <div class="adm-scroller mt-3">
                 <div>
                     <table class="giya-table ft-table">
-                        <thead><tr><th>Trip</th><th>Pilgrim</th><th>Churches</th><th>Finished</th><th>Card stamps</th><th class="pl-actions-head">Stamps</th></tr></thead>
+                        <thead><tr><th>Trip</th><th>Pilgrim</th><th>Churches</th><th>Finished</th><th>Card stamps</th><th>Change</th></tr></thead>
                         <tbody>
                             @foreach ($trips as $t)
                                 <tr @class(['is-muted' => $t->trashed()])>
@@ -81,18 +81,28 @@
                                         @endif
                                     </td>
                                     <td>
-                                        @if ($t->stamps_kept->isNotEmpty())
-                                            <form method="POST" action="{{ route('admin.passport.trips.remove', $t->id) }}" class="st-remove">
+                                        <div class="ft-actions">
+                                            {{-- Set the stamps by hand: past the weekly limit, or to fix a fault. --}}
+                                            <form method="POST" action="{{ route('admin.passport.trips.stamps', $t->id) }}" class="ep-count">
                                                 @csrf @method('PATCH')
-                                                <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why" aria-label="Why remove this trip's stamps">
-                                                <button type="submit" class="icon-btn is-danger" title="Remove the trip's stamps" aria-label="Remove the trip's stamps"><i class="bi bi-trash3"></i></button>
+                                                <label for="ftN{{ $t->id }}">Stamps</label>
+                                                <input type="number" id="ftN{{ $t->id }}" name="stamps" min="1" max="7" required
+                                                       value="{{ $t->stamps_kept->count() ?: \App\Support\StampLedger::PER_TRIP }}">
+                                                <button type="submit">{{ $t->stamps_kept->isEmpty() ? 'Give' : 'Save' }}</button>
                                             </form>
-                                        @elseif ($t->stamps_removed->isNotEmpty())
-                                            <form method="POST" action="{{ route('admin.passport.trips.restore', $t->id) }}">
-                                                @csrf @method('PATCH')
-                                                <button type="submit" class="btn btn-outline btn-sm">Give back</button>
-                                            </form>
-                                        @endif
+                                            @if ($t->stamps_kept->isNotEmpty())
+                                                <form method="POST" action="{{ route('admin.passport.trips.remove', $t->id) }}" class="st-remove">
+                                                    @csrf @method('PATCH')
+                                                    <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why remove" aria-label="Why remove this trip's stamps">
+                                                    <button type="submit" class="icon-btn is-danger" title="Remove the trip's stamps" aria-label="Remove the trip's stamps"><i class="bi bi-trash3"></i></button>
+                                                </form>
+                                            @elseif ($t->stamps_removed->isNotEmpty())
+                                                <form method="POST" action="{{ route('admin.passport.trips.restore', $t->id) }}">
+                                                    @csrf @method('PATCH')
+                                                    <button type="submit" class="btn btn-outline btn-sm">Give back</button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

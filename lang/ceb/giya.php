@@ -1439,6 +1439,8 @@ return [
         'seal_admin' => 'GIYA',
         'removed_title' => 'Gikuha ang usa ka tatak',
         'added_title' => '{1} Gihatagan ka sa GIYA og tatak|[2,*] Gihatagan ka sa GIYA og :count ka tatak',
+        'trip_set_title' => '{0} :trip: gikuha ang mga tatak niini|{1} :trip: 1 na ka tatak ang anaa nimo|[2,*] :trip: :count na ka tatak ang anaa nimo',
+        'trip_set_body' => 'Giusab sa GIYA ang mga tatak niini nga biyahe.',
     ],
 
     'mass' => [

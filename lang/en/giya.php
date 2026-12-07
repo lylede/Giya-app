@@ -1449,6 +1449,8 @@ return [
         'seal_admin' => 'GIYA',
         'removed_title' => 'A stamp was removed',
         'added_title' => '{1} GIYA gave you a stamp|[2,*] GIYA gave you :count stamps',
+        'trip_set_title' => '{0} :trip: its stamps were removed|{1} :trip: you now have 1 stamp for it|[2,*] :trip: you now have :count stamps for it',
+        'trip_set_body' => 'GIYA updated the stamps for this trip.',
     ],
 
     'mass' => [

@@ -175,19 +175,37 @@ class StampLedger
      */
     public static function setEvent(User $user, int $eventId, int $count, ?string $reason = null, ?int $adminId = null): void
     {
+        self::setCount($user, 'event', $eventId, $count, $reason, $adminId);
+    }
+
+    /**
+     * An administrator sets how many stamps a finished trip gives (0 to 7),
+     * past the one-pair-a-week limit if need be: a trip finished in a week
+     * that already had its pair, or one that missed out by a fault.
+     */
+    public static function setTrip(Itinerary $trip, int $count, ?string $reason = null, ?int $adminId = null): void
+    {
+        self::setCount($trip->user, 'trip', $trip->id, $count, $reason, $adminId);
+    }
+
+    /** Keep exactly $count stamps from one source (a trip or an event). */
+    private static function setCount(User $user, string $source, int $sourceId, int $count, ?string $reason, ?int $adminId): void
+    {
         if (! self::ready()) {
             return;
         }
 
         $count = max(0, min(7, $count));
-        $have = CardStamp::where('user_id', $user->id)->where('source', 'event')->where('source_id', $eventId)->get()->keyBy('seq');
+        $eventId = $sourceId;
+        $have = CardStamp::where('user_id', $user->id)->where('source', $source)->where('source_id', $sourceId)->get()->keyBy('seq');
 
         foreach (range(1, max(7, $have->keys()->max() ?? 0)) as $seq) {
             $stamp = $have->get($seq);
             if ($seq <= $count) {
                 if (! $stamp) {
-                    CardStamp::create(['user_id' => $user->id, 'source' => 'event', 'source_id' => $eventId, 'seq' => $seq,
-                        'period' => self::weekKey(), 'earned_at' => now(), 'seen_at' => now(), 'changed_by' => $adminId]);
+                    CardStamp::create(['user_id' => $user->id, 'source' => $source, 'source_id' => $sourceId, 'seq' => $seq,
+                        'period' => self::weekKey(), 'earned_at' => now(), 'seen_at' => now(), 'changed_by' => $adminId,
+                        'note' => $adminId ? ($reason ?: null) : null]);
                 } elseif ($stamp->revoked_at) {
                     $stamp->update(['revoked_at' => null, 'revoked_reason' => null, 'changed_by' => $adminId]);
                 }

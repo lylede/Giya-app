@@ -349,6 +349,35 @@ class PassportAdminController extends Controller
         return back()->with('success', 'Removed '.$kept->count().' trip '.\Illuminate\Support\Str::plural('stamp', $kept->count()).'. The pilgrim was told why.');
     }
 
+    /**
+     * Set how many stamps a finished trip gives: past the weekly limit, or to
+     * fix a fault. The pilgrim gets a note.
+     */
+    public function setTripStamps(Request $request, int $trip): RedirectResponse
+    {
+        $data = $request->validate([
+            'stamps' => ['required', 'integer', 'min:0', 'max:7'],
+            'reason' => ['nullable', 'string', 'max:200', 'required_if:stamps,0'],
+        ], ['reason.required_if' => 'Write why, the pilgrim sees it.']);
+
+        $itinerary = \App\Models\Itinerary::withTrashed()->with('user')->findOrFail($trip);
+        abort_unless($itinerary->status === 'Completed', 422, 'Only a finished trip gives stamps.');
+        $before = \App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $trip)->count();
+        $n = (int) $data['stamps'];
+
+        \App\Support\StampLedger::setTrip($itinerary, $n, $data['reason'] ?? null, auth()->id());
+
+        if ($n !== $before && $itinerary->user) {
+            \App\Models\Notification::notify($itinerary->user_id, trans_choice('giya.ledger.trip_set_title', $n, ['trip' => $itinerary->name, 'count' => $n]), [
+                'type'    => 'system',
+                'message' => $data['reason'] ?? __('giya.ledger.trip_set_body'),
+                'url'     => route('profile.stamps').'#stampHistory',
+            ]);
+        }
+
+        return back()->with('success', '"'.$itinerary->name.'" now gives '.$n.' '.\Illuminate\Support\Str::plural('stamp', $n).'.');
+    }
+
     /** Give a finished trip's removed stamps back. */
     public function restoreTripStamps(int $trip): RedirectResponse
     {

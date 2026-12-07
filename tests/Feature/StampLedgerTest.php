@@ -363,4 +363,30 @@ class StampLedgerTest extends TestCase
         $this->assertSame(2, CardStamp::kept()->where('source', 'trip')->count());
         $this->actingAs($this->user)->patch(route('admin.passport.trips.remove', $good->id), ['reason' => 'x'])->assertStatus(403);
     }
+
+    /** A trip that missed out on its stamps (the week's pair was given) can get them by hand. */
+    public function test_the_admin_gives_or_changes_a_trips_stamps_past_the_weekly_limit(): void
+    {
+        $first = $this->trip(4);
+        $second = $this->trip(4);
+        StampLedger::sync($this->user);
+        $this->assertSame(2, CardStamp::kept()->where('source', 'trip')->count(), 'One pair a week.');
+        $missed = CardStamp::where('source_id', $first->id)->exists() ? $second : $first;
+
+        $admin = $this->adminUser();
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'trips']))->assertOk()
+            ->assertSee(route('admin.passport.trips.stamps', $missed->id), false)->assertSee('Give');
+
+        $this->actingAs($admin)->patch(route('admin.passport.trips.stamps', $missed->id), ['stamps' => 2, 'reason' => 'Three trips that week'])->assertRedirect();
+        $this->assertSame(4, CardStamp::kept()->where('source', 'trip')->count());
+        $this->assertSame(1, \App\Models\Notification::where('user_id', $this->user->id)
+            ->where('title', trans_choice('giya.ledger.trip_set_title', 2, ['trip' => $missed->name, 'count' => 2]))->count());
+
+        $this->actingAs($admin)->patch(route('admin.passport.trips.stamps', $missed->id), ['stamps' => 3])->assertRedirect();
+        $this->assertSame(3, CardStamp::kept()->where('source', 'trip')->where('source_id', $missed->id)->count());
+
+        // A later sync does not undo it.
+        StampLedger::sync($this->user);
+        $this->assertSame(5, CardStamp::kept()->where('source', 'trip')->count());
+    }
 }

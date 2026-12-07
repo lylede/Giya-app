@@ -9474,3 +9474,10 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
   .ep-tasks img, .ep-tasks .ep-tick { width: 100%; height: auto; aspect-ratio: 4 / 3; }
   .ep-remove-open { margin-left: 0; }
 }
+.ft-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ft-table td { vertical-align: middle; }
+.ft-table th, .ft-table td { white-space: nowrap; }
+.ft-table td:first-child { white-space: normal; min-width: 170px; }
+.ft-table td:nth-child(5) { white-space: normal; min-width: 150px; }
+.ft-table .badge { white-space: nowrap; }
+.ft-actions .st-remove .giya-input { min-width: 120px; width: 140px; }

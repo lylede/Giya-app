@@ -1439,6 +1439,8 @@ return [
         'seal_admin' => 'GIYA',
         'removed_title' => 'May tatak na inalis',
         'added_title' => '{1} Binigyan ka ng GIYA ng tatak|[2,*] Binigyan ka ng GIYA ng :count na tatak',
+        'trip_set_title' => '{0} :trip: inalis ang mga tatak nito|{1} :trip: 1 tatak na ang nasa iyo|[2,*] :trip: :count na tatak na ang nasa iyo',
+        'trip_set_body' => 'Binago ng GIYA ang mga tatak para sa biyaheng ito.',
     ],
 
     'mass' => [
