@@ -185,11 +185,6 @@ class MapController extends Controller
                 ->orderBy('start_time'),
         ]);
 
-        // The pilgrim's passport page for this church: badges collected and the stamp.
-        $passportPage = \Illuminate\Support\Facades\Auth::check() && \App\Support\PassportBook::ready()
-            ? \App\Support\PassportBook::page(\Illuminate\Support\Facades\Auth::user(), $church)
-            : null;
-
         // Approved trip stories from pilgrims whose trip stopped here.
         $stories = \Illuminate\Support\Facades\Schema::hasTable('trip_stories')
             ? \App\Models\TripStory::with('user', 'itinerary.stops')->where('status', 'Approved')
@@ -202,6 +197,6 @@ class MapController extends Controller
             ? $church->services()->where('is_active', true)->get()
             : collect();
 
-        return view('churches.show', compact('church', 'passportPage', 'stories', 'services'));
+        return view('churches.show', compact('church', 'stories', 'services'));
     }
 }

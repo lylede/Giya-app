@@ -502,10 +502,14 @@
         text-align:left;
     }
 
+    /* Only the tab row slides, not the page: it stays as wide as the screen
+       and scrolls inside (swipe, or drag with giya-tab-scroll.js). */
     .church-tabs {
-        width:max-content;
-        min-width:100%;
+        width:100%;
+        max-width:100%;
         box-sizing:border-box;
+        overscroll-behavior-x:contain;
+        -webkit-overflow-scrolling:touch;
         justify-content:flex-start;
         gap:22px;
         flex-wrap:nowrap;

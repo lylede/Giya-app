@@ -1,12 +1,12 @@
 /*
- * Admin tab rows that do not fit scroll sideways on one line: swipe on a
+ * Tab rows that do not fit (admin, and a church's tabs on a phone) scroll sideways on one line: swipe on a
  * phone, drag with the mouse, or use the wheel. The fades at the edges show
  * there are more tabs, and the selected tab is kept in view.
  */
 (function (window, document) {
     'use strict';
 
-    var SELECTOR = '.dm-side-tabs, .sm-tabs, .adm-tabs';
+    var SELECTOR = '.dm-side-tabs, .sm-tabs, .adm-tabs, .church-tabs';
     var ACTIVE = '.is-on, .active, [aria-selected="true"], [aria-current="page"]';
 
     function setup(row) {

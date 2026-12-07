@@ -136,8 +136,9 @@ class PassportPagesTest extends TestCase
             ->assertSee(__('giya.book.my_stamps'))
             ->assertDontSee('pb-card is-approved', false);
 
+        // The church's information page no longer links to it.
         $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertOk()
-            ->assertSee(__('giya.book.on_church'));
+            ->assertDontSee('church-passport-link', false);
     }
 
     public function test_admin_adds_edits_and_removes_a_church_badge(): void

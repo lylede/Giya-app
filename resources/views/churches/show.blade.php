@@ -175,18 +175,6 @@
         </a>
     @endif
 
-    {{-- This church's page in the pilgrim's Passport: its badges and stamp. Below the next Mass,
-         which is what most visitors come for. --}}
-    @if ($passportPage)
-        <a href="{{ route('passport.page', $church) }}" @class(['church-passport-link', 'is-approved' => $passportPage['stamp']])>
-            <span class="church-passport-seal">@include('passport.seal', ['church' => $church, 'stamp' => $passportPage['stamp'], 'size' => 44, 'id' => 'cp'.$church->id])</span>
-            <span class="church-passport-text">
-                <b>{{ __('giya.book.on_church') }}</b>
-                <span>{{ $passportPage['stamp'] ? __('giya.book.approved_title') : __('giya.book.got_of', ['got' => $passportPage['got'], 'need' => $passportPage['need']]) }}</span>
-            </span>
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-        </a>
-    @endif
 
     {{-- ───────────────────────────── Tabs ─────────────────────────────── --}}
     <div class="church-tabs" role="tablist" aria-label="{{ __('giya.church.details_aria') }}">
