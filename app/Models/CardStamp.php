@@ -48,4 +48,47 @@ class CardStamp extends Model
 
         return str_starts_with($this->photo_url, 'http') ? $this->photo_url : asset(ltrim($this->photo_url, '/'));
     }
+
+    /**
+     * What this stamp is for, for drawing its seal and its line in My stamps:
+     * a trip stamp is named after the itinerary (not a church), an event
+     * stamp after the event, a Mass stamp after the church.
+     *
+     * @return array{kind: string, title: string, place: string, glyph: string, url: ?string}
+     */
+    public function what(): array
+    {
+        if ($this->source === 'trip') {
+            $trip = Itinerary::withTrashed()->with('itineraryType')->find($this->source_id);
+            $visita = $trip?->type === 'Visita Iglesia';
+
+            return [
+                'kind'  => $visita ? 'visita' : 'trip',
+                'title' => $trip?->name ?? __('giya.ledger.src_trip'),
+                'place' => __($visita ? 'giya.book.kind_visita' : 'giya.book.kind_trip'),
+                'glyph' => 'route',
+                'url'   => $trip && ! $trip->trashed() ? route('plan.show', $trip) : null,
+            ];
+        }
+
+        if ($this->source === 'event') {
+            $event = PassportEvent::with('church')->find($this->source_id);
+
+            return [
+                'kind'  => 'event',
+                'title' => $event?->title ?? __('giya.ledger.src_event'),
+                'place' => $event?->church?->name ?? __('giya.events.any_place'),
+                'glyph' => 'star',
+                'url'   => $event ? route('passport.event', $event) : null,
+            ];
+        }
+
+        return [
+            'kind'  => 'mass',
+            'title' => __('giya.book.kind_mass'),
+            'place' => $this->church?->name ?? 'GIYA',
+            'glyph' => 'cross',
+            'url'   => $this->church ? route('churches.show', $this->church) : null,
+        ];
+    }
 }

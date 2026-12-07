@@ -11,7 +11,6 @@
     // looks the same on every visit.
     $tilt = [-9, 6, -4, 10, -7, 3, -5];
     // Each stamp shows where it came from.
-    $glyph = ['trip' => 'route', 'event' => 'star', 'mass' => 'cross'];
 @endphp
 <section class="stampcard" aria-labelledby="stampCardTitle">
     <div class="stampcard-head">
@@ -32,15 +31,17 @@
             @endphp
             <li @class(['stampcard-slot', 'is-stamped' => $week, 'is-reward' => $isReward, 'is-next' => $isNext])>
                 <span class="stampcard-circle"
-                      @if ($week) title="{{ __('giya.ledger.src_'.$week->source) }}, {{ $week->earned_at?->translatedFormat('M j') }}" @endif>
+                      @if ($week) title="{{ $week->what()['title'] }}, {{ $week->earned_at?->translatedFormat('M j') }}" @endif>
                     @if ($week)
-                        {{-- The same seal as a church page, with the curly edge. --}}
+                        {{-- The same seal as a church page, with the curly edge. A trip
+                             stamp carries the itinerary's name, not a church's. --}}
+                        @php $w = $week->what(); @endphp
                         <span class="stampcard-seal" style="transform:rotate({{ $tilt[$i - 1] }}deg)" aria-hidden="true">
                             @include('passport.seal', [
-                                'title' => __('giya.ledger.src_'.$week->source),
-                                'place' => $week->church?->name ?? 'GIYA',
+                                'title' => $w['title'],
+                                'place' => $w['place'],
                                 'date'  => $week->earned_at ?? now(),
-                                'glyph' => $glyph[$week->source] ?? 'cross',
+                                'glyph' => $w['glyph'],
                                 'sealWord' => __('giya.ledger.seal_'.$week->source),
                                 'sealFill' => true,
                                 'id'    => 'sc'.$week->id,

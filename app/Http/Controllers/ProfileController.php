@@ -54,8 +54,11 @@ class ProfileController extends Controller
             'passport'    => [
                 'stats'  => \App\Support\PilgrimPassport::stats($user),
                 'badges' => \App\Support\PilgrimPassport::badges($user),
-                // A page per church: its badges and, once they are all in, its stamp.
-                'pages'  => \App\Support\PassportBook::pages($user),
+                // Every kept stamp (trips, events, Mass) and the trips under way.
+                'ledger' => \App\Support\StampLedger::stamps($user->id)->load('church'),
+                'trips'  => \App\Models\Itinerary::where('user_id', $user->id)->where('status', 'Active')
+                    ->latest('updated_at')->limit(3)->get()
+                    ->map(fn ($t) => ['trip' => $t, 'status' => \App\Support\StampLedger::tripStatus($t)]),
                 // Events running now (a scavenger hunt, a selfie with the priest) and those finished.
                 'events'     => \App\Support\PassportEvents::running($user),
                 'eventsDone' => \App\Support\PassportEvents::finished($user),

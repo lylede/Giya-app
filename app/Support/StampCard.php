@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The pilgrim stamp card on Profile, like a coffee shop's loyalty card.
  *
- * Stamps come from StampLedger: 2 for a finished trip of 3+ churches with
+ * Stamps come from StampLedger: 2 for a finished trip of 4+ churches with
  * its quests (one pair a week), 1 for each passport event, and 1 for each
  * weekend at Mass with a photo. Seven stamps fill a card, and the seventh
  * gives the reward the admin set (Transactions > Stamp card). Then a fresh

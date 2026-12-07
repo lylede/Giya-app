@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Where the stamps on the 7-stamp card come from.
  *
- *   trip   2 stamps for a finished trip of 3 or more churches with the three
+ *   trip   2 stamps for a finished trip of 4 or more churches with the three
  *          visit quests (pray, light a candle, take a photo) done at every
  *          church. A Visita Iglesia counts the same. One pair a week (Monday
  *          to Sunday), for a trip finished that week.
@@ -29,7 +29,7 @@ class StampLedger
 {
     public const PER_TRIP = 2;
 
-    public const TRIP_MIN_CHURCHES = 3;
+    public const TRIP_MIN_CHURCHES = 4;
 
     public const TRIP_QUESTS = ['pray', 'candle', 'photo'];
 

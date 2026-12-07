@@ -41,8 +41,8 @@
                 [$user->total_pilgrimages,      __('giya.profile.pilgrimages'), __('giya.profile.completed')],
                 [$user->total_churches_visited, __('giya.church.churches'),     __('giya.profile.visited')],
                 [$reviewCount,                  __('giya.profile.reviews'),     __('giya.profile.written')],
-                /* Passport stamps: church pages stamped plus events finished. */
-                [$passport['stats']['stamps'] + $passport['eventsDone']->count(), __('giya.profile.stat_stamps'), __('giya.profile.stat_earned')],
+                /* Card stamps kept: itineraries, events and Sunday Mass. */
+                [$passport['ledger']->count(), __('giya.profile.stat_stamps'), __('giya.profile.stat_earned')],
                 [$passport['stats']['quests'],  __('giya.profile.stat_quests'), __('giya.profile.stat_done')],
             ] as $i => [$value, $l1, $l2])
                 <div class="profile-stat">

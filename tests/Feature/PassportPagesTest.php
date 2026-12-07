@@ -126,9 +126,11 @@ class PassportPagesTest extends TestCase
         $this->collect('candle');
         $this->collect('photo', ['photo' => UploadedFile::fake()->image('me.jpg', 600, 600)]);
 
+        // Church pages are not stamps on the profile: stamps come from
+        // itineraries, events and Mass, so this list is still empty.
         $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()
             ->assertSee(__('giya.book.my_stamps'))
-            ->assertSee('pb-card is-approved', false);
+            ->assertDontSee('pb-card is-approved', false);
 
         $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertOk()
             ->assertSee(__('giya.book.on_church'));

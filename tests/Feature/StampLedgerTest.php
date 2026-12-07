@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Where card stamps come from: 2 for a finished trip of 3+ churches with
+ * Where card stamps come from: 2 for a finished trip of 4+ churches with
  * its quests (one pair a week), 1 per passport event; and trip stories.
  */
 class StampLedgerTest extends TestCase
@@ -66,9 +66,9 @@ class StampLedgerTest extends TestCase
         return $trip;
     }
 
-    public function test_a_finished_trip_of_three_churches_with_its_quests_gives_two_stamps(): void
+    public function test_a_finished_trip_of_four_churches_with_its_quests_gives_two_stamps(): void
     {
-        $this->trip(3);
+        $this->trip(4);
         StampLedger::sync($this->user);
 
         $this->assertSame(2, CardStamp::where('source', 'trip')->count());
@@ -77,16 +77,16 @@ class StampLedgerTest extends TestCase
 
     public function test_quests_missing_at_one_church_mean_no_stamps_yet(): void
     {
-        $trip = $this->trip(3, quests: false);
+        $trip = $this->trip(4, quests: false);
         StampLedger::sync($this->user);
 
         $this->assertSame(0, CardStamp::count());
-        $this->assertCount(3, StampLedger::tripStatus($trip)['missing']);
+        $this->assertCount(4, StampLedger::tripStatus($trip)['missing']);
     }
 
-    public function test_two_churches_are_not_enough(): void
+    public function test_three_churches_are_not_enough(): void
     {
-        $this->trip(2);
+        $this->trip(3);
         StampLedger::sync($this->user);
 
         $this->assertSame(0, CardStamp::count());
@@ -95,7 +95,7 @@ class StampLedgerTest extends TestCase
     public function test_a_visita_counts_the_same_and_trips_share_one_pair_a_week(): void
     {
         $this->trip(7, type: 'Visita Iglesia');
-        $this->trip(3);
+        $this->trip(4);
         StampLedger::sync($this->user);
         StampLedger::sync($this->user);
 
@@ -106,9 +106,24 @@ class StampLedgerTest extends TestCase
         StampLedger::sync($this->user);
         $this->assertSame(2, CardStamp::where('source', 'trip')->count());
 
-        $this->trip(3);
+        $this->trip(4);
         StampLedger::sync($this->user);
         $this->assertSame(4, CardStamp::where('source', 'trip')->count());
+    }
+
+    /** A trip stamp is named after the itinerary, not after each church. */
+    public function test_the_stamp_list_names_the_itinerary_not_its_churches(): void
+    {
+        $trip = $this->trip(4, type: 'Visita Iglesia');
+        StampLedger::sync($this->user);
+
+        $html = $this->actingAs($this->user)->get(route('profile'))->assertOk()->getContent();
+        // Only the My stamps list; Recent Visits further down names churches.
+        $html = substr($html, strpos($html, 'id="ppStamps"'));
+        $html = substr($html, 0, strpos($html, '</section>'));
+        $this->assertStringContainsString(e($trip->name), $html);
+        $this->assertStringContainsString(trans_choice('giya.book.trip_stamps', 2, ['count' => 2]), $html);
+        $this->assertStringNotContainsString(e($trip->stops()->first()->church->name), $html);
     }
 
     public function test_a_finished_event_gives_one_stamp(): void
@@ -121,7 +136,7 @@ class StampLedgerTest extends TestCase
 
     public function test_a_trip_story_is_sent_for_approval_then_public_with_a_badge(): void
     {
-        $trip = $this->trip(3);
+        $trip = $this->trip(4);
 
         $this->actingAs($this->user)->get(route('plan.story', $trip))->assertOk()->assertSee(__('giya.story.title'));
         $this->actingAs($this->user)->post(route('plan.story.save', $trip), ['title' => 'Three churches in Liloan',
@@ -145,7 +160,7 @@ class StampLedgerTest extends TestCase
 
     public function test_a_story_needs_a_few_sentences_and_a_finished_trip_of_your_own(): void
     {
-        $trip = $this->trip(3);
+        $trip = $this->trip(4);
         $this->actingAs($this->user)->post(route('plan.story.save', $trip), ['title' => 'Short', 'body' => 'Nice.'])
             ->assertSessionHasErrors('body');
 

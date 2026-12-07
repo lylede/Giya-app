@@ -1,6 +1,7 @@
 {{--
-    The Pilgrim Passport on Profile Overview: one list of stamps (church
-    pages and events, earned first) and the visit photos. The counts are in
+    The Pilgrim Passport on Profile Overview: one list of stamps (each
+    itinerary or Visita Iglesia by its name, each event, each Sunday Mass;
+    earned first) and the visit photos. The counts are in
     the profile header. The milestone badges are in
     Pilgrim Achievements. PilgrimPassport works it
     all out from the visits and quests, so it can never disagree with them.
@@ -8,24 +9,42 @@
 <div class="pp">
     <div class="pp-head">
         <h2 class="pp-title">{{ __('giya.passport.title') }}</h2>
-        <p class="pp-intro">{{ __('giya.passport.intro') }}</p>
+        <p class="pp-intro">{{ __('giya.book.stamps_intro') }}</p>
     </div>
 
     @php
-        /* Church pages and events in one list: every stamp the pilgrim has
-           earned first (newest first), then the ones still in progress. */
+        /* One list of what earned stamps: each itinerary or Visita Iglesia
+           (named after the trip, never per church), each event and each
+           Sunday Mass. Earned first, newest first; then what is under way. */
         $tilts = [-10, 7, -5, 9, -8, 4];
         $items = collect();
-        foreach ($passport['pages'] as $p) {
+        foreach ($passport['ledger']->groupBy(fn ($s) => $s->source === 'mass' ? 'mass'.$s->id : $s->source.$s->source_id) as $group) {
+            $first = $group->first();
+            $w = $first->what();
             $items->push([
-                'kind'   => 'church',
-                'url'    => route('passport.page', $p['church']),
-                'name'   => $p['church']->name,
-                'photo'  => $p['church']->imagePath(),
-                'earned' => $p['stamp'] ? $p['stamp']->stamped_at : null,
-                'sub'    => __('giya.book.got_of', ['got' => $p['got'], 'need' => $p['need']]),
-                'pct'    => round($p['got'] / max(1, $p['need']) * 100),
-                'seal'   => ['church' => $p['church'], 'stamp' => $p['stamp'], 'id' => 'g'.$p['church']->id],
+                'kind'   => $w['kind'],
+                'url'    => $w['url'],
+                'name'   => $first->source === 'mass' ? $w['place'] : $w['title'],
+                'earned' => $group->max('earned_at'),
+                'count'  => $group->count(),
+                'sub'    => '',
+                'pct'    => 100,
+                'seal'   => ['title' => $w['title'], 'place' => $w['place'], 'date' => $first->earned_at, 'glyph' => $w['glyph'], 'sealWord' => __('giya.ledger.seal_'.$first->source), 'id' => 'ms'.$first->id],
+            ]);
+        }
+        foreach ($passport['trips'] as $t) {
+            $need = max(\App\Support\StampLedger::TRIP_MIN_CHURCHES, $t['status']['churches']);
+            $done = $t['status']['churches'] - count($t['status']['missing']);
+            $visita = $t['trip']->type === 'Visita Iglesia';
+            $items->push([
+                'kind'   => $visita ? 'visita' : 'trip',
+                'url'    => route('plan.show', $t['trip']),
+                'name'   => $t['trip']->name,
+                'earned' => null,
+                'count'  => 0,
+                'sub'    => __('giya.book.trip_progress', ['done' => $done, 'need' => $need]),
+                'pct'    => round($done / max(1, $need) * 100),
+                'seal'   => ['title' => $t['trip']->name, 'place' => __($visita ? 'giya.book.kind_visita' : 'giya.book.kind_trip'), 'date' => null, 'glyph' => 'route', 'id' => 'mt'.$t['trip']->id],
             ]);
         }
         foreach ($passport['events'] as $e) {
@@ -34,35 +53,25 @@
                 'kind'   => 'event',
                 'url'    => route('passport.event', $e['event']),
                 'name'   => $e['event']->title,
-                'photo'  => null,
                 'earned' => null,
+                'count'  => 0,
                 'sub'    => __('giya.events.got_of', ['got' => $e['got'], 'need' => $e['need']]).', '.__('giya.events.until', ['date' => $e['event']->ends_on->translatedFormat('M j')]),
                 'pct'    => round($e['got'] / max(1, $e['need']) * 100),
                 'seal'   => ['title' => $e['event']->title, 'place' => $e['event']->church->name ?? __('giya.events.any_place'), 'date' => null, 'glyph' => 'star', 'id' => 'pe'.$e['event']->id],
             ]);
         }
-        foreach ($passport['eventsDone'] as $c) {
-            $items->push([
-                'kind'   => 'event',
-                'url'    => route('passport.event', $c->event),
-                'name'   => $c->event->title,
-                'photo'  => null,
-                'earned' => $c->completed_at,
-                'sub'    => '',
-                'pct'    => 100,
-                'seal'   => ['title' => $c->event->title, 'place' => $c->event->church->name ?? __('giya.events.any_place'), 'date' => $c->completed_at, 'glyph' => 'star', 'id' => 'pd'.$c->id],
-            ]);
-        }
-        $earnedCount = $items->whereNotNull('earned')->count();
+        $earnedCount = $passport['ledger']->count();
         $items = $items->whereNotNull('earned')->sortByDesc(fn ($i) => $i['earned']->timestamp)
             ->concat($items->whereNull('earned'))->values();
+        $icon = ['trip' => 'giya-route', 'visita' => 'giya-route', 'event' => 'star-fill', 'mass' => 'giya-spires'];
+        $kindLabel = ['trip' => 'giya.book.kind_trip', 'visita' => 'giya.book.kind_visita', 'event' => 'giya.book.kind_event', 'mass' => 'giya.book.kind_mass'];
     @endphp
 
     <section class="pp-section" aria-labelledby="ppStamps">
         <div class="pp-h-row">
             <h3 class="pp-h" id="ppStamps">{{ __('giya.book.my_stamps') }}</h3>
             @if ($items->isNotEmpty())
-                <span class="pp-h-note">{{ __('giya.book.earned_of', ['n' => $earnedCount, 'total' => $items->count()]) }}</span>
+                <span class="pp-h-note">{{ trans_choice('giya.book.trip_stamps', $earnedCount, ['count' => $earnedCount]) }}</span>
             @endif
         </div>
 
@@ -72,14 +81,10 @@
             <ul class="pb-grid">
                 @foreach ($items as $i => $it)
                     <li>
-                        <a @class(['pb-card', 'is-event' => $it['kind'] === 'event', 'is-approved' => $it['earned']]) href="{{ $it['url'] }}">
-                            @if ($it['photo'])
-                                <img class="pb-card-photo" src="{{ $it['photo'] }}" alt="" loading="lazy">
-                            @else
-                                <span class="pb-card-icon" aria-hidden="true"><i class="bi bi-star-fill"></i></span>
-                            @endif
+                        <a @class(['pb-card', 'is-event' => $it['kind'] === 'event', 'is-approved' => $it['earned']]) @if ($it['url']) href="{{ $it['url'] }}" @endif>
+                            <span class="pb-card-icon" aria-hidden="true"><i class="bi bi-{{ $icon[$it['kind']] }}"></i></span>
                             <span class="pb-card-body">
-                                <span class="pb-card-kind">{{ __($it['kind'] === 'event' ? 'giya.book.kind_event' : 'giya.book.kind_church') }}</span>
+                                <span class="pb-card-kind">{{ __($kindLabel[$it['kind']]) }}@if ($it['count'] > 1), {{ trans_choice('giya.book.trip_stamps', $it['count'], ['count' => $it['count']]) }}@endif</span>
                                 <span class="pb-card-name">{{ $it['name'] }}</span>
                                 @if ($it['earned'])
                                     <span class="pb-earned"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.book.earned_on', ['date' => $it['earned']->translatedFormat('M j, Y')]) }}</span>
