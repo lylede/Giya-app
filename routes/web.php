@@ -82,6 +82,8 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::post('/profile/review', [ProfileController::class, 'storeReview'])->middleware(['throttle:giya-actions', 'confirmed.email'])->name('profile.review');
 
+    Route::patch('/profile/parish', [ProfileController::class, 'updateParish'])->middleware('throttle:giya-actions')->name('profile.parish');
+
     /* Pilgrim Passport: a page per church, badges collected there, the church stamp */
     Route::get('/passport/events/{event}', [\App\Http\Controllers\PassportEventController::class, 'show'])->name('passport.event');
     Route::get('/passport/events/{event}/{task}', [\App\Http\Controllers\PassportEventController::class, 'task'])->name('passport.event.task');

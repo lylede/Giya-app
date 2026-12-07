@@ -23,6 +23,7 @@ class DeliverDueReminders
         if ($user = Auth::user()) {
             try {
                 Reminders::deliverIfDue($user);
+                \App\Support\MassReminders::deliverIfDue($user);
             } catch (\Throwable $e) {
                 report($e);
             }

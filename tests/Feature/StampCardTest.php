@@ -32,8 +32,9 @@ class StampCardTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // A Wednesday, so "this week" is plain.
-        Carbon::setTestNow(Carbon::parse('2026-12-09 10:00:00', 'Asia/Manila'));
+        // A Sunday morning: every "weeks ago" below is a Sunday too.
+        Carbon::setTestNow(Carbon::parse('2026-12-13 10:00:00', 'Asia/Manila'));
+        \App\Support\MassTime::forget();
 
         $this->user = $this->person('pilgrim@example.com', 'devotee');
         $cat = ChurchCategory::create(['name' => 'Church']);
@@ -69,7 +70,7 @@ class StampCardTest extends TestCase
         }
     }
 
-    public function test_one_stamp_per_week_however_many_visits(): void
+    public function test_one_stamp_per_sunday_however_many_visits(): void
     {
         $this->visitWeeksAgo(0, 0, 0, 1, 3);
 
@@ -194,9 +195,9 @@ class StampCardTest extends TestCase
         $this->assertStringContainsString(__('giya.stamps.title'), $html);
         $this->assertSame(4, substr_count($html, 'stampcard-slot is-stamped'));
         $this->assertStringContainsString(e(StampCard::rewardLabel()), $html, 'The seventh circle names the reward.');
-        $this->assertStringContainsString(e(trans_choice('giya.profile.ach_weeks', 4, ['count' => 4])), $html);
+        $this->assertStringContainsString(e(__('giya.badge.sundays_4_t')), $html);
         $this->assertStringContainsString(e(trans_choice('giya.stamps.streak', 4, ['count' => 4])), $html);
-        $this->assertStringContainsString('4/8', $html, 'A locked streak badge shows how far along it is.');
+        $this->assertStringContainsString(e(__('giya.passport.progress', ['have' => 4, 'goal' => 8])), $html, 'A locked streak badge shows how far along it is.');
     }
 
     public function test_admin_sets_the_reward_on_the_stamp_card_tab(): void
@@ -219,5 +220,83 @@ class StampCardTest extends TestCase
     {
         $this->actingAs($this->user)->patch(route('admin.stamps.reward'), ['type' => 'premium_month'])
             ->assertStatus(403);
+    }
+
+    public function test_a_weekday_visit_is_not_a_sunday_stamp(): void
+    {
+        VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
+            'visited_at' => now()->subDays(4), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->assertSame(0, StampCard::for($this->user)['total'], 'Wednesday is not Mass on the weekend.');
+    }
+
+    public function test_with_mass_times_only_a_check_in_at_mass_counts(): void
+    {
+        \App\Models\Schedule::create(['church_id' => $this->church->id, 'event_name' => 'Sunday Mass', 'event_type' => 'Mass',
+            'start_time' => '06:00:00', 'end_time' => '07:00:00', 'status' => 'Published', 'is_recurring' => true,
+            'recurrence' => 'Weekly (Sunday)', 'recurrence_rule' => ['type' => 'weekly', 'days' => [0]],
+            'created_at' => now(), 'updated_at' => now()]);
+        \App\Support\MassTime::forget();
+
+        $visit = fn ($at) => VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
+            'visited_at' => Carbon::parse($at, 'Asia/Manila'), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+
+        $visit('2026-12-06 14:00');   // a Sunday afternoon, no Mass then
+        $this->assertSame(0, StampCard::for($this->user)['total']);
+
+        $visit('2026-12-13 05:40');   // 20 minutes before the 6 AM Mass
+        $this->assertSame(1, StampCard::for($this->user)['total']);
+    }
+
+    public function test_the_card_shows_a_gospel_line(): void
+    {
+        $this->visitWeeksAgo(0);
+        $verse = StampCard::for($this->user)['verse'];
+
+        $this->actingAs($this->user)->get(route('profile'))->assertOk()
+            ->assertSee(e($verse[0]), false);
+    }
+
+    public function test_my_parish_is_saved_and_shows_its_next_mass(): void
+    {
+        $this->actingAs($this->user)->from(route('profile'))
+            ->patch(route('profile.parish'), ['church_id' => $this->church->id])->assertRedirect(route('profile'));
+
+        $this->assertSame($this->church->id, $this->user->fresh()->preferences->home_church_id);
+        $this->actingAs($this->user)->get(route('profile'))->assertSee(__('giya.parish.title'))->assertSee('Santo Niño');
+        $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertSee(__('giya.parish.is_yours'));
+    }
+
+    public function test_the_saturday_reminder_names_the_parish_once(): void
+    {
+        $this->user->preferencesOrDefault()->update(['home_church_id' => $this->church->id, 'notify_mass_schedule' => true]);
+        Carbon::setTestNow(Carbon::parse('2026-12-19 17:00:00', 'Asia/Manila'));   // a Saturday, 5 PM
+
+        $this->assertTrue(\App\Support\MassReminders::deliverFor($this->user));
+        $this->assertFalse(\App\Support\MassReminders::deliverFor($this->user), 'Once a weekend.');
+
+        $note = \App\Models\Notification::where('user_id', $this->user->id)->where('title', __('giya.parish.remind_title'))->sole();
+        $this->assertStringContainsString('Santo Niño', $note->message);
+    }
+
+    public function test_no_reminder_after_mass_or_with_reminders_off(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-19 18:30:00', 'Asia/Manila'));
+        VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
+            'visited_at' => now(), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertFalse(\App\Support\MassReminders::deliverFor($this->user), 'Already at the anticipated Mass.');
+
+        $other = $this->person('other@example.com', 'devotee');
+        $other->preferencesOrDefault()->update(['notify_mass_schedule' => false]);
+        $this->assertFalse(\App\Support\MassReminders::deliverFor($other));
+    }
+
+    public function test_the_passport_tab_is_now_part_of_overview(): void
+    {
+        $html = $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-tab="passport"', $html);
+        $this->assertStringContainsString('id="passport"', $html);
+        $this->assertStringContainsString(__('giya.book.pages'), $html);
     }
 }

@@ -23,14 +23,20 @@ class PilgrimPassport
      * Keys are also the language keys (giya.badge.<key>_t / _b).
      */
     private const BADGES = [
-        'first_visit'     => ['icon' => 'geo-alt-fill',  'goal' => 1],
-        'first_basilica'  => ['icon' => 'giya-spires',   'goal' => 1],
-        'churches_10'     => ['icon' => 'giya-tally',    'goal' => 10],
-        'visita_complete' => ['icon' => 'giya-seven',    'goal' => 1],
-        'candles_10'      => ['icon' => 'giya-candle',   'goal' => 10],
-        'photos_5'        => ['icon' => 'camera-fill',   'goal' => 5],
-        'quests_25'       => ['icon' => 'award-fill',    'goal' => 25],
-        'churches_25'     => ['icon' => 'trophy-fill',   'goal' => 25],
+        'first_visit'     => ['icon' => 'giya-footprint', 'goal' => 1],
+        'visita_complete' => ['icon' => 'giya-seven',     'goal' => 1],
+        // Coming back to Sunday Mass (the stamp card's weekends in a row).
+        'sundays_4'       => ['icon' => 'giya-candle',    'goal' => 4],
+        'sundays_8'       => ['icon' => 'giya-road',      'goal' => 8],
+        'sundays_12'      => ['icon' => 'giya-magellan',  'goal' => 12],
+        'sundays_52'      => ['icon' => 'trophy-fill',    'goal' => 52],
+        'card_filled'     => ['icon' => 'giya-tally',     'goal' => 1],
+        'first_basilica'  => ['icon' => 'giya-spires',    'goal' => 1],
+        'churches_10'     => ['icon' => 'geo-alt-fill',   'goal' => 10],
+        'churches_25'     => ['icon' => 'giya-nearby',    'goal' => 25],
+        'candles_10'      => ['icon' => 'giya-candle',    'goal' => 10],
+        'photos_5'        => ['icon' => 'camera-fill',    'goal' => 5],
+        'quests_25'       => ['icon' => 'award-fill',     'goal' => 25],
     ];
 
     /**
@@ -40,13 +46,18 @@ class PilgrimPassport
     {
         $have = self::counts($user);
 
+        // Earned ones first, in their own order; then the rest, closest first.
         return collect(self::BADGES)->map(fn ($b, $key) => [
             'key'    => $key,
             'icon'   => $b['icon'],
             'have'   => min($have[$key], $b['goal']),
             'goal'   => $b['goal'],
             'earned' => $have[$key] >= $b['goal'],
-        ])->values()->all();
+        ])->values()
+            ->sortBy([
+                fn ($a, $b) => (int) $b['earned'] <=> (int) $a['earned'],
+                fn ($a, $b) => $a['earned'] ? 0 : ($b['have'] / $b['goal']) <=> ($a['have'] / $a['goal']),
+            ])->values()->all();
     }
 
     /** @return string[] keys of the badges earned */
@@ -103,7 +114,16 @@ class PilgrimPassport
             ->whereHas('itineraryType', fn ($q) => $q->whereRaw('LOWER(name) = ?', ['visita iglesia']))
             ->count();
 
-        $quests = QuestCompletion::where('user_id', $user->id);
+        // Badges collected on passport pages (trip quests are copied there too).
+        $quests = PassportBook::ready()
+            ? \App\Models\PassportBadge::where('user_id', $user->id)
+            : QuestCompletion::where('user_id', $user->id);
+        $badge = PassportBook::ready() ? 'badge' : 'quest';
+
+        [, $bestSundays] = StampCard::streaks(StampCard::weeks($user->id));
+        $cards = \App\Models\StampReward::ready()
+            ? \App\Models\StampReward::where('user_id', $user->id)->whereNotNull('card_number')->count()
+            : 0;
 
         return [
             'first_visit'     => $churches,
@@ -111,9 +131,14 @@ class PilgrimPassport
             'churches_10'     => $churches,
             'churches_25'     => $churches,
             'visita_complete' => $visita,
-            'candles_10'      => (clone $quests)->where('quest', 'candle')->count(),
-            'photos_5'        => (clone $quests)->where('quest', 'photo')->whereNotNull('photo_url')->count(),
+            'candles_10'      => (clone $quests)->where($badge, 'candle')->count(),
+            'photos_5'        => (clone $quests)->whereNotNull('photo_url')->count(),
             'quests_25'       => (clone $quests)->count(),
+            'sundays_4'       => $bestSundays,
+            'sundays_8'       => $bestSundays,
+            'sundays_12'      => $bestSundays,
+            'sundays_52'      => $bestSundays,
+            'card_filled'     => $cards,
         ];
     }
 }

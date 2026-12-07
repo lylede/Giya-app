@@ -8901,7 +8901,7 @@ html[data-theme="dark"] .vq-stamp { color: var(--gold-light); }
 .pp { display: flex; flex-direction: column; gap: 22px; }
 .pp-title { margin: 0; font-family: var(--font-title); font-size: 1.75rem; }
 .pp-intro { margin: 4px 0 0; color: var(--text-muted); font-size: .9375rem; }
-.pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 420px; }
 .pp-stat { background: var(--surface, #fff); border-radius: var(--radius-lg); padding: 12px 14px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); }
 .pp-stat b { font-size: 1.6rem; color: var(--primary-ink, var(--primary)); font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pp-stat span { font-size: .8125rem; color: var(--text-muted); }
@@ -9134,3 +9134,42 @@ html[data-theme="dark"] .pb-card.is-event { background: #2E2516; }
 .pe-task { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
 .pe-task-photo { display: flex; align-items: center; gap: 4px; font-size: .75rem; white-space: nowrap; }
 @media (max-width: 640px) { .pe-task { grid-template-columns: 1fr auto; } .pe-task input[data-f="description"] { grid-column: 1 / -1; } }
+
+/* A line from the Gospels on the stamp card. */
+.stampcard-verse { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--gold); border-radius: 0 10px 10px 0; background: rgba(215, 169, 74, .1); }
+.stampcard-verse p { margin: 0; font-family: var(--font-title); font-size: .9375rem; font-style: italic; line-height: 1.5; }
+.stampcard-verse cite { display: block; margin-top: 4px; font-size: .6875rem; font-style: normal; font-weight: 700; color: var(--sc-ink); }
+
+/* ── Profile Overview: achievements, My Parish, passport, bottom row ── */
+.ach-card { margin-bottom: 16px; }
+.ach-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ach-title { margin: 0; }
+.ach-count { font-size: .75rem; font-weight: 700; color: var(--text-muted); }
+.ach-list .pp-badge.is-extra { display: none; }
+.ach-list.is-all .pp-badge.is-extra { display: flex; }
+.ach-more { margin-top: 12px; }
+
+.parish-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.parish-icon { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--primary-dark); color: #F5E9D9; font-size: 1.125rem; }
+.parish-text { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+.parish-title { margin: 0; font-size: .6875rem; font-weight: 800; letter-spacing: .06em; color: var(--text-muted); }
+.parish-name { font-size: .9375rem; font-weight: 700; color: var(--text); text-decoration: none; }
+.parish-name:hover { color: var(--primary); }
+.parish-next { font-size: .8125rem; color: var(--text-muted); }
+.parish-change summary { cursor: pointer; font-size: .8125rem; font-weight: 700; color: var(--primary); list-style: none; }
+.parish-change summary::-webkit-details-marker { display: none; }
+.parish-change[open] { flex-basis: 100%; }
+.parish-change[open] summary { margin-bottom: 8px; }
+.parish-form { display: flex; gap: 8px; }
+.parish-form select { flex: 1; min-width: 0; }
+
+.profile-passport { margin-bottom: 16px; scroll-margin-top: 130px; }
+.profile-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 720px) { .profile-bottom { grid-template-columns: 1fr; } }
+.church-parish-row { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+.church-parish-tag { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 700; color: #2F7A4A; }
+.ach-list { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+@media (max-width: 480px) {
+  .ach-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ach-list .pp-badge { padding: 12px 8px; }
+}

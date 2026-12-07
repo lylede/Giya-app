@@ -155,6 +155,22 @@
 
 <div class="church-detail-page page-wrap">
 
+    {{-- My Parish: where this pilgrim goes to Sunday Mass. --}}
+    @auth
+        @php $isParish = (int) \App\Models\DevoteePreference::where('user_id', auth()->id())->value('home_church_id') === $church->id; @endphp
+        <div class="church-parish-row">
+            @if ($isParish)
+                <span class="church-parish-tag"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.parish.is_yours') }}</span>
+            @else
+                <form method="POST" action="{{ route('profile.parish') }}">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="church_id" value="{{ $church->id }}">
+                    <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-giya-spires" aria-hidden="true"></i> {{ __('giya.parish.set_here') }}</button>
+                </form>
+            @endif
+        </div>
+    @endauth
+
     {{-- This church's page in the pilgrim's Passport: its badges and stamp. --}}
     @if ($passportPage)
         <a href="{{ route('passport.page', $church) }}" @class(['church-passport-link', 'is-approved' => $passportPage['stamp']])>

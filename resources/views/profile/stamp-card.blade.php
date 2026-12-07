@@ -1,7 +1,8 @@
 {{--
     The pilgrim stamp card (App\Support\StampCard), drawn like a café loyalty
-    card: one stamp a week with a church visit, seven to a card, the seventh
-    circle is the reward the admin set.
+    card: one stamp for each weekend at Sunday Mass, seven to a card, the
+    seventh circle is the reward the admin set. A line from the Gospels
+    goes with the latest stamp.
 --}}
 @php
     $sc = $stampCard;
@@ -47,6 +48,11 @@
             </li>
         @endfor
     </ol>
+
+    <blockquote class="stampcard-verse">
+        <p>{{ $sc['verse'][1] }}</p>
+        <cite>{{ $sc['verse'][0] }}</cite>
+    </blockquote>
 
     <div class="stampcard-foot">
         @if ($sc['given'] && $sc['filled'] === $sc['per_card'])

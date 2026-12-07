@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 
 // Fiestas and other dated events, pushed to every devotee with notifications on.
 \Illuminate\Support\Facades\Schedule::command('giya:event-reminders')->everyFiveMinutes()->withoutOverlapping();
+
+// Sunday Mass: a reminder on Saturday at 5 PM, Cebu time, naming the pilgrim's parish.
+\Illuminate\Support\Facades\Schedule::command('giya:mass-reminders')->saturdays()->at('17:00')->timezone('Asia/Manila')->withoutOverlapping();

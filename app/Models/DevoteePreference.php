@@ -14,7 +14,7 @@ class DevoteePreference extends Model
     protected $fillable = [
         'user_id', 'font_size', 'theme_style', 'language',
         'notify_mass_schedule', 'notify_itinerary',
-        'notify_feast_day', 'notify_saved_destination',
+        'notify_feast_day', 'notify_saved_destination', 'home_church_id',
         'created_at', 'updated_at',
     ];
 
@@ -31,5 +31,11 @@ class DevoteePreference extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** My Parish: where the pilgrim goes to Sunday Mass. */
+    public function homeChurch(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Church::class, 'home_church_id');
     }
 }

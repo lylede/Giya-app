@@ -279,7 +279,7 @@
                 @endif
                 @if ($openPages > 0)
                     <p class="rate-stamps-more">{{ trans_choice('giya.book.trip_open', $openPages, ['count' => $openPages]) }}
-                        <a href="{{ route('profile', ['tab' => 'passport']) }}">{{ __('giya.book.see_passport') }}</a></p>
+                        <a href="{{ route('profile').'#passport' }}">{{ __('giya.book.see_passport') }}</a></p>
                 @endif
             </div>
             <p class="rate-ask">{{ __('giya.plan.rate_ask') }}</p>

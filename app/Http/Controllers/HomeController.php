@@ -106,7 +106,7 @@ class HomeController extends Controller
             ],
             'quest' => [
                 'url'  => ! $user ? route('login')
-                    : ($event ? route('passport.event', $event) : route('profile', ['tab' => 'passport'])),
+                    : ($event ? route('passport.event', $event) : route('profile').'#passport'),
                 'live' => $event
                     ? __('giya.home.live_event', ['event' => \Illuminate\Support\Str::limit($event->title, 22), 'date' => $event->ends_on->translatedFormat('M j')])
                     : ($user && $stamps ? trans_choice('giya.home.live_stamps', $stamps, ['count' => $stamps]) : __('giya.home.live_quest')),

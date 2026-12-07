@@ -2,7 +2,10 @@
 @section('title', __('giya.nav.profile'))
 
 @section('content')
-@php $activeTab = request('tab', 'overview'); @endphp
+@php
+    // The Passport tab moved into Overview; old links to it land there.
+    $activeTab = request('tab', 'overview') === 'passport' ? 'overview' : request('tab', 'overview');
+@endphp
 {{-- ───────────────────────── Profile header ─────────────────────────── --}}
 <header class="profile-header-card">
     <span style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(215,169,74,0.1)"></span>
@@ -51,7 +54,7 @@
 {{-- ───────────────────────────── Tabs ───────────────────────────────── --}}
 <div style="background:#fff;border-bottom:1px solid var(--border);position:sticky;top:64px;z-index:100">
     <div class="profile-tabs-strip" style="max-width:900px;margin:0 auto;display:flex;padding:0 20px;overflow-x:auto">
-        @foreach ([['overview',__('giya.profile.overview')],['passport',__('giya.passport.tab')],['visits',__('giya.profile.visit_history')],['itineraries',__('giya.profile.itineraries')],['favorites',__('giya.profile.favorites')],['preferences',__('giya.profile.preferences')]] as $i => [$id, $label])
+        @foreach ([['overview',__('giya.profile.overview')],['visits',__('giya.profile.visit_history')],['itineraries',__('giya.profile.itineraries')],['favorites',__('giya.profile.favorites')],['preferences',__('giya.profile.preferences')]] as $i => [$id, $label])
             <button type="button" @class(['profile-tab', 'is-active' => $id === $activeTab])
                     data-tab="{{ $id }}" onclick="GiyaProfile.show('{{ $id }}', this)">{{ $label }}</button>
         @endforeach
@@ -64,8 +67,47 @@
     <section class="profile-panel @if($activeTab !== 'overview') d-none @endif" id="panel-overview">
         @include('profile.stamp-card', ['stampCard' => $stampCard])
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px" class="profile-grid">
+        @include('profile.parish', ['prefs' => $prefs])
 
+        @include('profile.achievements', ['badges' => $passport['badges']])
+
+        {{-- The Pilgrim Passport, which had its own tab: church pages and
+             their stamps, events, and visit photos. Old links to the tab
+             (?tab=passport) open Overview here. --}}
+        <div id="passport" class="profile-passport">
+            @include('profile.passport', ['passport' => $passport])
+        </div>
+
+        {{-- Recent visits and the account, side by side at the bottom. --}}
+        <div class="profile-grid profile-bottom">
+            <div class="card card-body">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="form-label-sm" style="margin:0">{{ __('giya.profile.recent_visits') }}</div>
+                    <button type="button" class="section-link" onclick="GiyaProfile.show('visits', document.querySelector('[data-tab=visits]'))">
+                        {{ __('giya.common.view_all') }} →
+                    </button>
+                </div>
+
+                @forelse ($visits->take(4) as $visit)
+                    <div class="history-item" style="margin-bottom:8px">
+                        {{-- The church's own photograph. It is already loaded for this
+                         row, and it tells a devotee which church this was far
+                         faster than the same building glyph on every line. --}}
+                    @if ($visit->church)
+                        <img class="history-thumb gs-img" src="{{ $visit->church->imagePath() }}" alt="" loading="lazy">
+                    @else
+                        <span class="history-icon"><i class="bi bi-giya-spires" style="font-size: 1.125rem;color:var(--primary)"></i></span>
+                    @endif
+                        <div style="flex:1;min-width:0">
+                            <div style="font-size: 0.875rem;font-weight:700;color:var(--text)">{{ $visit->church_name }}</div>
+                            <div style="font-size: 0.75rem;color:var(--text-muted)">{{ $visit->visited_at?->format('M j, Y') }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <x-empty-state icon="giya-spires" :title="__('giya.profile.no_visits')"
+                                   :desc="__('giya.profile.no_visits_d')" />
+                @endforelse
+            </div>
             <div class="card card-body">
                 <div class="form-label-sm" style="margin-bottom:14px">{{ __('giya.profile.account_info') }}</div>
                 @php
@@ -152,95 +194,10 @@
                     @endif
                 </div>
             </div>
-
-            {{--
-                The two cards sit in a stretching grid, so this one is always as
-                tall as Account Information beside it. What changed is where the
-                spare height goes: the badge grid now takes it, rather than the
-                badges staying their own size and leaving a band of nothing
-                underneath. The rows share whatever is left over, so the card
-                ends level with its neighbour whether that neighbour is showing
-                a Premium line or a free account's usage bar and button.
-            --}}
-            <div class="card card-body" style="display:flex;flex-direction:column">
-                <div class="form-label-sm" style="margin-bottom:14px">{{ __('giya.profile.achievements') }}</div>
-                {{-- Rows grow into the spare height but stop at 132px: let them
-                     take all of it and a free account's taller card stretched
-                     each badge to 183px, leaving the icon adrift in the middle
-                     of a mostly empty tile. Whatever is left over after the cap
-                     becomes even spacing above, between and below the rows, so
-                     the card still ends level with its neighbour. --}}
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);
-                            grid-template-rows:repeat(2,minmax(74px,132px));
-                            gap:10px;flex:1;min-height:0;align-content:space-evenly">
-                    @php $best = $stampCard['best']; @endphp
-                    @foreach ([
-                        /*
-                           Two for getting started (the first church, and the
-                           seven of a Visita Iglesia), then four for coming
-                           back: weeks in a row with a church visit, and a
-                           filled stamp card. A locked streak shows how far
-                           along it is.
-                        */
-                        ['giya-footprint', __('giya.profile.ach_first'), $user->total_churches_visited >= 1, null],
-                        ['giya-seven',     __('giya.plan.visita'),       $user->total_churches_visited >= 7, null],
-                        ['giya-candle',    trans_choice('giya.profile.ach_weeks', 4, ['count' => 4]),   $best >= 4,  [$best, 4]],
-                        ['giya-road',      trans_choice('giya.profile.ach_weeks', 8, ['count' => 8]),   $best >= 8,  [$best, 8]],
-                        ['giya-magellan',  trans_choice('giya.profile.ach_weeks', 12, ['count' => 12]), $best >= 12, [$best, 12]],
-                        ['giya-tally',     __('giya.profile.ach_card'), $stampCard['completed'] >= 1, [$stampCard['total'] % 7 ?: ($stampCard['completed'] ? 7 : 0), 7]],
-                    ] as [$icon, $name, $earned, $progress])
-                        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 6px;border-radius:12px;text-align:center;border:1.5px solid var(--border);{{ $earned ? 'background:rgba(215,169,74,0.09);border-color:rgba(215,169,74,0.35)' : 'background:var(--bg);opacity:.45' }}">
-                            <i class="bi bi-{{ $icon }}" style="font-size: 1.25rem;color:{{ $earned ? 'var(--gold)' : 'var(--text-muted)' }}"></i>
-                            <span style="font-size: .75rem;font-weight:700;color:var(--text);line-height:1.25">{{ $name }}</span>
-                            @unless ($earned)
-                                @if ($progress)
-                                    <span class="ach-progress">{{ min($progress[0], $progress[1]) }}/{{ $progress[1] }}</span>
-                                @else
-                                    <i class="bi bi-lock-fill" style="font-size: 0.5625rem;color:var(--text-muted)"></i>
-                                @endif
-                            @endunless
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-
-        <div class="card card-body">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div class="form-label-sm" style="margin:0">{{ __('giya.profile.recent_visits') }}</div>
-                <button type="button" class="section-link" onclick="GiyaProfile.show('visits', document.querySelector('[data-tab=visits]'))">
-                    {{ __('giya.common.view_all') }} →
-                </button>
-            </div>
-
-            @forelse ($visits->take(4) as $visit)
-                <div class="history-item" style="margin-bottom:8px">
-                    {{-- The church's own photograph. It is already loaded for this
-                     row, and it tells a devotee which church this was far
-                     faster than the same building glyph on every line. --}}
-                @if ($visit->church)
-                    <img class="history-thumb gs-img" src="{{ $visit->church->imagePath() }}" alt="" loading="lazy">
-                @else
-                    <span class="history-icon"><i class="bi bi-giya-spires" style="font-size: 1.125rem;color:var(--primary)"></i></span>
-                @endif
-                    <div style="flex:1;min-width:0">
-                        <div style="font-size: 0.875rem;font-weight:700;color:var(--text)">{{ $visit->church_name }}</div>
-                        <div style="font-size: 0.75rem;color:var(--text-muted)">{{ $visit->visited_at?->format('M j, Y') }}</div>
-                    </div>
-                </div>
-            @empty
-                <x-empty-state icon="giya-spires" :title="__('giya.profile.no_visits')"
-                               :desc="__('giya.profile.no_visits_d')" />
-            @endforelse
         </div>
     </section>
 
     {{-- ── Visit history ── --}}
-    {{-- The Pilgrim Passport: a stamp per church, badges, visit photos. --}}
-    <section class="profile-panel @if($activeTab !== 'passport') d-none @endif" id="panel-passport">
-        @include('profile.passport', ['passport' => $passport])
-    </section>
-
     <section class="profile-panel @if($activeTab !== 'visits') d-none @endif" id="panel-visits">
         <h2 class="section-title" style="font-size: 1.25rem">{{ __('giya.profile.visit_history') }}</h2>
 

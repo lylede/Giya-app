@@ -61,7 +61,7 @@
                     <p class="earned-reward"><i class="bi bi-gift" aria-hidden="true"></i> {{ __('giya.events.you_got', ['reward' => $e['reward']]) }}</p>
                 @endforeach
                 <div class="earned-actions">
-                    <a class="btn btn-primary" href="{{ $earned->count() === 1 ? $earned[0]['url'] : route('profile', ['tab' => 'passport']) }}">{{ __('giya.book.see_passport') }}</a>
+                    <a class="btn btn-primary" href="{{ $earned->count() === 1 ? $earned[0]['url'] : route('profile').'#passport' }}">{{ __('giya.book.see_passport') }}</a>
                     <button type="button" class="btn btn-ghost" data-modal-close>{{ __('giya.common.close') }}</button>
                 </div>
             </div>

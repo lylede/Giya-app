@@ -265,6 +265,22 @@ class ProfileController extends Controller
         return response()->json(['ok' => true, 'field' => $field, 'value' => $value]);
     }
 
+    /** My Parish: where the pilgrim goes to Sunday Mass, or none. */
+    public function updateParish(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['church_id' => ['nullable', 'integer', 'exists:churches,id']]);
+
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->preferencesOrDefault()->update(['home_church_id' => $data['church_id'] ?? null, 'updated_at' => now()]);
+
+        $church = isset($data['church_id']) ? \App\Models\Church::find($data['church_id']) : null;
+
+        return back()->with('success', $church
+            ? __('giya.parish.saved', ['church' => $church->name])
+            : __('giya.parish.cleared'));
+    }
+
     public function updatePreferences(Request $request): RedirectResponse
     {
         $data = $request->validate([

@@ -13,13 +13,15 @@ use Illuminate\Support\Facades\DB;
 /**
  * The pilgrim stamp card on Profile, like a coffee shop's loyalty card.
  *
- * One stamp for every week (Monday to Sunday) with at least one church
- * visit, however many churches that week held: the card rewards coming
- * back, not visiting a lot in one day. Seven stamps fill a card, and the
+ * One stamp for every weekend the pilgrim goes to Sunday Mass: a check-in
+ * on a Saturday (the anticipated Mass) or a Sunday during one of the
+ * church's Mass times, or any weekend check-in at a church whose Mass
+ * times are not entered yet (MassTime). The card rewards coming back to
+ * Mass, not visiting many churches in one day. Seven stamps fill a card, and the
  * seventh gives the reward the admin set (Transactions > Stamp card).
  * Then a fresh card starts.
  *
- * The same weeks give the streak achievements: weeks in a row with a visit.
+ * The same weekends give the streak achievements: Sundays in a row.
  */
 class StampCard
 {
@@ -55,20 +57,29 @@ class StampCard
         return StampReward::describe($type, $value);
     }
 
-    /** The Monday of the week a moment falls in, in GIYA's own time zone. */
+    /**
+     * The weekend a moment belongs to, named by its Saturday, in GIYA's own
+     * time zone. On a weekday it is the coming weekend.
+     */
     public static function weekOf(Carbon|string $at): string
     {
-        return Carbon::parse($at)->timezone(config('app.timezone'))
-            ->startOfWeek(Carbon::MONDAY)->toDateString();
+        $day = Carbon::parse($at)->timezone(config('app.timezone'))->startOfDay();
+
+        return match (true) {
+            $day->isSaturday() => $day->toDateString(),
+            $day->isSunday()   => $day->subDay()->toDateString(),
+            default            => $day->next(Carbon::SATURDAY)->toDateString(),
+        };
     }
 
-    /** @return array<int, string> the Mondays of the weeks with a visit, oldest first */
+    /** @return array<int, string> the weekends (their Saturdays) with Sunday Mass, oldest first */
     public static function weeks(int $userId): array
     {
         return VisitHistory::where('user_id', $userId)
             ->whereNotNull('visited_at')
-            ->pluck('visited_at')
-            ->map(fn ($at) => self::weekOf($at))
+            ->get(['church_id', 'visited_at'])
+            ->filter(fn ($v) => MassTime::countsAsSundayMass((int) $v->church_id, $v->visited_at))
+            ->map(fn ($v) => self::weekOf($v->visited_at))
             ->unique()->sort()->values()->all();
     }
 
@@ -86,8 +97,8 @@ class StampCard
             $prev = $week;
         }
 
-        /* The run still counts as current while this week is not over: a
-           pilgrim who went last week has until Sunday to keep it going. */
+        /* The run still counts as current until the coming weekend is over:
+           a pilgrim who went last Sunday has until this Sunday. */
         $thisWeek = self::weekOf($now);
         $lastWeek = Carbon::parse($thisWeek)->subWeek()->toDateString();
         $current = in_array($prev, [$thisWeek, $lastWeek], true) ? $run : 0;
@@ -123,7 +134,8 @@ class StampCard
         $total = count($weeks);
         [$current, $best] = self::streaks($weeks);
         $thisWeek = self::weekOf(now());
-        $stampedNow = in_array($thisWeek, $weeks, true);
+        // "Stamped now" only means something on the weekend itself.
+        $stampedNow = MassTime::isWeekend(now()->timezone(config('app.timezone'))) && in_array($thisWeek, $weeks, true);
 
         $done = intdiv($total, self::PER_CARD);
         $filled = $total % self::PER_CARD;
@@ -146,7 +158,9 @@ class StampCard
             'card'        => $card,
             'filled'      => $filled,
             'per_card'    => self::PER_CARD,
-            'stamps'      => array_map(fn ($w) => Carbon::parse($w), $stamps),
+            'stamps'      => array_map(fn ($w) => Carbon::parse($w)->addDay(), $stamps),   // the Sunday
+            // A line from the Gospels with the latest stamp, or for the coming Sunday.
+            'verse'       => GospelVerses::forWeekend(Carbon::parse($stamps ? end($stamps) : $thisWeek)),
             'completed'   => $done,
             'total'       => $total,
             'stamped_now' => $stampedNow,
@@ -154,7 +168,7 @@ class StampCard
             'best'        => $best,
             'reward'      => $given ? $given->label() : self::rewardLabel(),
             'given'       => $given,
-            'ends'        => Carbon::parse($thisWeek)->endOfWeek(Carbon::SUNDAY),
+            'ends'        => Carbon::parse($thisWeek)->addDay(),
         ];
     }
 
