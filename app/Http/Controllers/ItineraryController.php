@@ -285,10 +285,6 @@ class ItineraryController extends Controller
             : collect();
 
         $rateNow = request()->boolean('rate') && $stops->isNotEmpty() && $stops->every->is_visited;
-        if ($rateNow && \App\Support\StampLedger::ready()) {
-            // The end-of-trip window shows the trip's stamps, so the "You earned" window need not.
-            \App\Models\CardStamp::where('source', 'trip')->where('source_id', $itinerary->id)->whereNull('seen_at')->update(['seen_at' => now()]);
-        }
         if ($rateNow) {
             // The sheet shows them, so the "You earned this stamp" window need not.
             \App\Models\ChurchStamp::whereIn('id', $tripStamps->pluck('id'))->whereNull('seen_at')->update(['seen_at' => now()]);

@@ -24,6 +24,8 @@
             if (!el) return;
             el.classList.remove('is-open');
             document.body.style.overflow = '';
+            // Lets a page open the next window when this one closes.
+            el.dispatchEvent(new CustomEvent('giya:modal-closed', { bubbles: true }));
         },
     };
 

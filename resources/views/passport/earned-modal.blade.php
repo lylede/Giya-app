@@ -1,15 +1,15 @@
 {{--
     "You earned a stamp!": shown once, on the next page a pilgrim opens after
-    a trip of 4 or more churches gives its 2 stamps, an event is approved, or
-    an administrator gives stamps. Not for single churches. The
+    a trip of 4 or more churches gives its 2 stamps (on the trip's map, right
+    after the last church, before the end-of-trip window), an event is
+    approved, or an administrator gives stamps. Not for single churches. The
     bell has the same news. Shown stamps are marked seen at once, so a
     reload does not show them again.
 --}}
 @php
     $earned = collect();
     if (auth()->check() && \App\Support\PassportBook::ready()
-        && ! request()->routeIs('plan.quests.stamp', 'passport.page', 'passport.event')
-        && ! (request()->routeIs('plan.show') && request()->boolean('rate'))) {
+        && ! request()->routeIs('plan.quests.stamp', 'passport.page', 'passport.event')) {
         try {
             /* Card stamps not seen yet: a finished trip's two (named after the
                trip, not its churches) and stamps given by hand. Church stamps
@@ -73,8 +73,14 @@
                     <p class="earned-reward"><i class="bi bi-gift" aria-hidden="true"></i> {{ __('giya.events.you_got', ['reward' => $e['reward']]) }}</p>
                 @endforeach
                 <div class="earned-actions">
-                    <a class="btn btn-primary" href="{{ route('profile.stamps') }}">{{ __('giya.book.see_card') }}</a>
-                    <button type="button" class="btn btn-ghost" data-modal-close>{{ __('giya.common.close') }}</button>
+                    @if (request()->routeIs('plan.show'))
+                        {{-- On the trip's map: carry on to the end-of-trip window. --}}
+                        <button type="button" class="btn btn-primary" data-modal-close>{{ __('giya.hub.continue') }}</button>
+                        <a class="btn btn-ghost" href="{{ route('profile.stamps') }}">{{ __('giya.book.see_card') }}</a>
+                    @else
+                        <a class="btn btn-primary" href="{{ route('profile.stamps') }}">{{ __('giya.book.see_card') }}</a>
+                        <button type="button" class="btn btn-ghost" data-modal-close>{{ __('giya.common.close') }}</button>
+                    @endif
                 </div>
             </div>
         </div>

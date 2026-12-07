@@ -1008,7 +1008,17 @@ const GiyaActive = window.GiyaActive = (function () {
         });
 
         // Arriving from the bell's reminder to comment.
-        if (@json($rateNow)) setTimeout(openRate, 300);
+        if (@json($rateNow)) {
+            // A "You earned a stamp!" window first, then the end-of-trip window when it closes.
+            // The window is drawn after this script, so look for it once the page is in.
+            const afterEarned = function () {
+                const earned = document.getElementById('earnedModal');
+                if (earned) earned.addEventListener('giya:modal-closed', function () { setTimeout(openRate, 250); }, { once: true });
+                else setTimeout(openRate, 300);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterEarned);
+            else afterEarned();
+        }
     }
 
     render();

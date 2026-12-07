@@ -318,4 +318,25 @@ class StampLedgerTest extends TestCase
         $this->assertSame(1, \App\Models\Notification::where('user_id', $this->user->id)->where('title', __('giya.photos.removed_title'))->count());
         $this->actingAs($this->user)->delete(route('admin.passport.photos.remove', $flagged), ['reason' => 'x'])->assertStatus(403);
     }
+
+    /** Right after the last church, the trip's map pops "You earned a stamp!" before the end-of-trip window. */
+    public function test_the_trip_map_pops_the_earned_window_after_the_last_church(): void
+    {
+        $trip = $this->trip(4);
+        StampLedger::sync($this->user);
+        $this->assertSame(2, CardStamp::where('source', 'trip')->whereNull('seen_at')->count());
+
+        // The last church's page shows the stamps but leaves the pop-up for the map.
+        $last = $trip->stops()->orderByDesc('stop_order')->first();
+        $this->actingAs($this->user)->get(route('plan.quests.stamp', [$trip, $last]))->assertOk();
+        $this->assertSame(2, CardStamp::where('source', 'trip')->whereNull('seen_at')->count());
+
+        $this->actingAs($this->user)->get(route('plan.show', [$trip, 'rate' => 1]))->assertOk()
+            ->assertSee('id="earnedModal"', false)
+            ->assertSee(trans_choice('giya.book.earned_trip', 2, ['name' => $trip->name, 'count' => 2]))
+            ->assertSee(__('giya.hub.continue'));
+
+        // Once seen, it does not come back.
+        $this->actingAs($this->user)->get(route('plan.show', [$trip, 'rate' => 1]))->assertDontSee('id="earnedModal"', false);
+    }
 }

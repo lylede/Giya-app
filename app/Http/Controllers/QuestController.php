@@ -182,11 +182,10 @@ class QuestController extends Controller
             'quests'    => count(VisitQuests::doneKeys($stop, (int) Auth::id())),
             'questsOf'  => count(VisitQuests::forStop($stop, (int) Auth::id())),
             'visited'   => $stops->where('is_visited', true)->count(),
-            // The last church: the trip's 2 card stamps (shown here, so the window
-            // need not show them again), or why the trip has none.
+            // The last church: the trip's 2 card stamps, or why the trip has none.
+            // The "You earned a stamp!" window still pops up on the trip's map.
             'trip'      => $last = ! $stops->first(fn ($s) => ! $s->is_visited) ? \App\Support\StampLedger::tripStatus($itinerary) : null,
-            'tripStamps' => $last ? tap(\App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $itinerary->id)->get(),
-                fn ($c) => $c->isNotEmpty() && \App\Models\CardStamp::whereIn('id', $c->pluck('id'))->update(['seen_at' => now()])) : collect(),
+            'tripStamps' => $last ? \App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $itinerary->id)->get() : collect(),
             'newBadges' => $badges->whereIn('key', $newKeys)->values(),
             'nextBadge' => $badges->where('earned', false)->sortByDesc(fn ($b) => $b['have'] / max(1, $b['goal']))->first(),
         ]);

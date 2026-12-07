@@ -115,7 +115,8 @@ class ArrivalNotificationTest extends TestCase
         // The link opens the trip with the rating sheet ready.
         $html = $this->actingAs($this->user)->get($note->url)->assertOk()->getContent();
         $this->assertStringContainsString('id="rateModal"', $html);
-        $this->assertStringContainsString('if (true) setTimeout(openRate', $html);
+        $this->assertStringContainsString('if (true) {', $html);
+        $this->assertStringContainsString('setTimeout(openRate', $html);
     }
 
     public function test_comments_are_saved_and_wait_for_an_admin(): void
