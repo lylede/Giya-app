@@ -242,6 +242,10 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::patch('/destinations/{church}/move',  [AdminChurchController::class, 'move'])->name('destinations.move');
     Route::delete('/destinations/{church}',      [AdminChurchController::class, 'destroy'])->name('destinations.destroy');
     // What to see at a church (the Highlights tab; ChurchHighlightController).
+    Route::post('/destinations/{church}/services', [\App\Http\Controllers\Admin\ChurchServiceController::class, 'store'])->name('services.store');
+    Route::post('/destinations/{church}/services/fill', [\App\Http\Controllers\Admin\ChurchServiceController::class, 'fill'])->name('services.fill');
+    Route::patch('/services/{service}', [\App\Http\Controllers\Admin\ChurchServiceController::class, 'update'])->name('services.update');
+    Route::delete('/services/{service}', [\App\Http\Controllers\Admin\ChurchServiceController::class, 'destroy'])->name('services.destroy');
     Route::post('/destinations/{church}/highlights', [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'store'])->name('highlights.store');
     Route::patch('/highlights/{highlight}',          [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'update'])->name('highlights.update');
     Route::delete('/highlights/{highlight}',         [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'destroy'])->name('highlights.destroy');

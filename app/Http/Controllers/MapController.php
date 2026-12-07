@@ -197,6 +197,11 @@ class MapController extends Controller
                 ->latest('updated_at')->limit(3)->get()
             : collect();
 
-        return view('churches.show', compact('church', 'passportPage', 'stories'));
+        // Sacraments and services with their fees (the Services tab).
+        $services = \App\Models\ChurchService::ready()
+            ? $church->services()->where('is_active', true)->get()
+            : collect();
+
+        return view('churches.show', compact('church', 'passportPage', 'stories', 'services'));
     }
 }

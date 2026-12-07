@@ -715,3 +715,33 @@ html[data-theme="dark"] .church-hero-category { color: #241C18; }
 .mass-week-note { margin: 8px 0 0; font-size: .75rem; color: var(--text-muted); }
 .church-review-photo { display: block; width: 100%; max-width: 320px; max-height: 220px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
 .church-comment-hint a { font-weight: 700; color: var(--primary); }
+
+/* ── Services: sacraments and their fees ─────────────────────────────── */
+.svc-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.svc-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--card-bg, #fff); border: 1px solid var(--border); }
+.svc-top { display: flex; align-items: flex-start; gap: 12px; }
+.svc-icon { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: var(--gold-bg, #F7EBD3); color: var(--primary); font-size: 1.2rem; }
+.svc-name { flex: 1; min-width: 0; }
+.svc-name h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.svc-when { margin: 3px 0 0; font-size: .8125rem; color: var(--text-muted); }
+.svc-when .bi { margin-right: 3px; }
+.svc-price { text-align: right; flex-shrink: 0; max-width: 45%; }
+.svc-price b { display: block; font-size: 1.0625rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+.svc-price b.is-ask { font-size: .8125rem; font-weight: 600; color: var(--text-muted); }
+.svc-price small { display: block; font-size: .75rem; color: var(--text-muted); }
+.svc-reqs { border-top: 1px dashed var(--border); padding-top: 8px; }
+.svc-reqs summary { cursor: pointer; font-size: .8125rem; font-weight: 700; color: var(--primary); }
+.svc-reqs ul { margin: 8px 0 0; padding-left: 20px; font-size: .875rem; line-height: 1.55; }
+.svc-how { margin: 0; font-size: .8125rem; color: var(--text-muted); line-height: 1.5; }
+.svc-how .bi { color: var(--gold); margin-right: 3px; }
+.svc-empty { margin-top: 16px; padding: 22px; border-radius: 14px; border: 1px dashed var(--border); text-align: center; color: var(--text-muted); }
+.svc-empty .bi { font-size: 1.6rem; color: var(--gold); }
+.svc-empty p { margin: 6px 0 0; }
+.svc-office { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: rgba(215, 169, 74, .12); border: 1px solid rgba(215, 169, 74, .35); }
+.svc-office b { font-size: .9375rem; }
+.svc-office p { margin: 2px 0 0; font-size: .8125rem; color: var(--text-muted); max-width: 46ch; }
+.svc-office-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 480px) {
+  .svc-top { flex-wrap: wrap; }
+  .svc-price { text-align: left; max-width: none; width: 100%; padding-left: 56px; }
+}

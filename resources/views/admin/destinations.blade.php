@@ -89,6 +89,7 @@
                 <button type="button" role="tab" class="dm-side-tab is-on" data-tab="details">Details</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="schedule">Schedule</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="highlights">Highlights</button>
+                <button type="button" role="tab" class="dm-side-tab" data-tab="services">Services</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="passport">Church page</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="feedback">Comments</button>
             </div>
@@ -360,6 +361,72 @@
 
 {{-- A church's own passport badge: added to the standard ones every church
      has. Action and method are set in JavaScript from the church's panel. --}}
+<div class="modal" id="svModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content dm-form-modal">
+            <div class="dm-modal-head">
+                <div class="modal-title is-flush"><i class="bi bi-giya-spires"></i> <span id="svModalTitle">Add a service</span></div>
+                <button type="button" class="ai-panel-close" data-modal-close aria-label="Close"><i class="bi bi-x"></i></button>
+            </div>
+            <form method="POST" id="svForm">
+                @csrf
+                <input type="hidden" name="_method" id="svMethod" value="POST">
+                <div class="dm-row">
+                    <div class="field">
+                        <label class="dm-label" for="svKind">Service</label>
+                        <select id="svKind" name="kind" class="giya-input" required>
+                            @foreach (array_keys(\App\Models\ChurchService::KINDS) as $k)
+                                <option value="{{ $k }}">{{ __('giya.svc.k_'.$k, [], 'en') }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="dm-label" for="svName">Name on the page <span class="dm-opt">(optional)</span></label>
+                        <input id="svName" name="name" class="giya-input" maxlength="120" placeholder="e.g. Private baptism">
+                    </div>
+                </div>
+                <div class="dm-row">
+                    <div class="field">
+                        <label class="dm-label" for="svMin">Fee (₱)</label>
+                        <input id="svMin" type="number" name="price_min" class="giya-input" min="0" step="0.01" placeholder="Empty: ask the office">
+                    </div>
+                    <div class="field">
+                        <label class="dm-label" for="svMax">Up to (₱) <span class="dm-opt">(if it varies)</span></label>
+                        <input id="svMax" type="number" name="price_max" class="giya-input" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="svNote">About the fee <span class="dm-opt">(optional)</span></label>
+                    <input id="svNote" name="price_note" class="giya-input" maxlength="120" placeholder="Per child, includes the certificate. Or: love offering">
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="svWhen">When</label>
+                    <input id="svWhen" name="schedule" class="giya-input" maxlength="160" placeholder="Sundays, 11:00 AM, after the 10:00 Mass">
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="svReq">Requirements <span class="dm-opt">(one per line)</span></label>
+                    <textarea id="svReq" name="requirements" class="giya-input" rows="4" maxlength="2000" placeholder="Birth certificate (PSA)&#10;Godparents' confirmation certificates&#10;Parents' marriage contract"></textarea>
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="svHow">How to book <span class="dm-opt">(optional)</span></label>
+                    <input id="svHow" name="how_to" class="giya-input" maxlength="300" placeholder="Register at the parish office at least two weeks before.">
+                </div>
+                <div class="dm-row">
+                    <div class="dm-bg-checks"><label><input type="checkbox" name="is_active" value="1" id="svActive" checked> Show it on the church page</label></div>
+                    <div class="field dm-hl-order">
+                        <label class="dm-label" for="svOrder">Order</label>
+                        <input id="svOrder" type="number" name="sort_order" class="giya-input" min="0" max="999" value="0">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary is-grow">Save service</button>
+                    <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <div class="modal" id="bgModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content dm-form-modal">
@@ -960,6 +1027,35 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                     : '<p class="dm-side-empty"><i class="bi bi-gem"></i> Nothing yet. Add what pilgrims can look for here: an old image, a relic, a painted ceiling, a bell.</p>');
         }
 
+        if (tab === 'services') {
+            if (!d) { sideBody.innerHTML = wait; return; }
+            const sv = d.services;
+            if (!sv) { sideBody.innerHTML = '<p class="dm-side-empty">Run "php artisan migrate" to add services.</p>'; return; }
+            html = '<div class="dm-side-actions"><button type="button" class="btn btn-primary btn-sm" data-sv-add><i class="bi bi-plus-lg"></i> Add service</button>'
+                 + '<form method="POST" action="' + esc(sv.fill) + '"><input type="hidden" name="_token" value="' + CSRF + '">'
+                 + '<button class="btn btn-outline btn-sm" title="Baptism, confirmation, wedding and funeral, without fees">Add the usual four</button></form></div>'
+                 + (sv.from.length
+                    ? '<form method="POST" action="' + esc(sv.fill) + '" class="dm-sv-copy"><input type="hidden" name="_token" value="' + CSRF + '">'
+                      + '<select name="from" class="giya-input is-compact" aria-label="Copy the services of another church" required><option value="">Copy from another church…</option>'
+                      + sv.from.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('')
+                      + '</select><button class="btn btn-outline btn-sm">Copy</button></form>' : '')
+                 + (sv.items.length
+                    ? '<ul class="dm-hls">' + sv.items.map(function (x, i) {
+                        return '<li class="dm-hl' + (x.active ? '' : ' is-off') + '">'
+                             + '<span class="dm-hl-noimg"><i class="bi bi-' + esc(x.icon) + '"></i></span>'
+                             + '<div class="dm-hl-text"><b>' + esc(x.title) + '</b>'
+                             + '<small class="dm-tag' + (x.price_min !== null || x.price_max !== null ? ' is-ok' : '') + '">' + esc(x.price) + '</small>'
+                             + (x.active ? '' : ' <small class="dm-tag">Hidden</small>')
+                             + (x.schedule ? '<span>' + esc(x.schedule) + '</span>' : '') + '</div>'
+                             + '<div class="dm-hl-act">'
+                             + '<button type="button" class="btn btn-sm btn-outline dm-icon-btn" data-sv-edit="' + i + '" aria-label="Edit ' + esc(x.title) + '"><i class="bi bi-pencil-square"></i></button>'
+                             + '<form method="POST" action="' + esc(x.delete) + '" data-confirm-title="Remove this service?" data-confirm="&quot;' + esc(x.title) + '&quot; leaves the church page." data-confirm-ok="Remove">'
+                             + '<input type="hidden" name="_token" value="' + CSRF + '"><input type="hidden" name="_method" value="DELETE">'
+                             + '<button class="btn btn-sm btn-outline dm-icon-btn" aria-label="Remove ' + esc(x.title) + '"><i class="bi bi-trash3"></i></button></form>'
+                             + '</div></li>'; }).join('') + '</ul>'
+                    : '<p class="dm-side-empty"><i class="bi bi-giya-spires"></i> No services yet. Add baptism, confirmation, weddings, funerals and their fees, so pilgrims know what to bring and what it costs.</p>');
+        }
+
         if (tab === 'passport') {
             if (!d) { sideBody.innerHTML = wait; return; }
             const pb = d.passport;
@@ -1017,6 +1113,26 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         GiyaUI.Modal.open('hlModal');
     }
 
+    /* Add or edit one of the church's services. */
+    function openService(item) {
+        const f = document.getElementById('svForm');
+        f.reset();
+        f.action = item ? item.update : sideData.services.add;
+        document.getElementById('svMethod').value = item ? 'PATCH' : 'POST';
+        document.getElementById('svModalTitle').textContent = item ? 'Edit ' + item.title : 'Add a service';
+        document.getElementById('svKind').value = item ? item.kind : 'baptism';
+        document.getElementById('svName').value = item ? (item.name || '') : '';
+        document.getElementById('svMin').value = item && item.price_min !== null ? Number(item.price_min) : '';
+        document.getElementById('svMax').value = item && item.price_max !== null ? Number(item.price_max) : '';
+        document.getElementById('svNote').value = item ? (item.price_note || '') : '';
+        document.getElementById('svWhen').value = item ? (item.schedule || '') : '';
+        document.getElementById('svReq').value = item ? (item.requirements || '') : '';
+        document.getElementById('svHow').value = item ? (item.how_to || '') : '';
+        document.getElementById('svActive').checked = item ? !!item.active : true;
+        document.getElementById('svOrder').value = item ? item.order : sideData.services.items.length;
+        GiyaUI.Modal.open('svModal');
+    }
+
     /* Add or edit one of the church's own passport badges. */
     function openBadge(item) {
         const f = document.getElementById('bgForm');
@@ -1034,6 +1150,9 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
 
     sideBody.addEventListener('click', function (e) {
         if (e.target.closest('[data-act="edit"]')) { openModal(sideId); return; }
+        if (e.target.closest('[data-sv-add]')) { openService(null); return; }
+        const sve = e.target.closest('[data-sv-edit]');
+        if (sve) { openService(sideData.services.items[Number(sve.dataset.svEdit)]); return; }
         if (e.target.closest('[data-bg-add]')) { openBadge(null); return; }
         const bge = e.target.closest('[data-bg-edit]');
         if (bge) { openBadge(sideData.passport.items[Number(bge.dataset.bgEdit)]); return; }
@@ -1338,7 +1457,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         if (saved && saved.lat && saved.lng) {
             picker.map.setView([saved.lat, saved.lng], 16);
             // Back on the tab the admin was saving from (Highlights).
-            openSide(saved.id, {{ \Illuminate\Support\Js::from(in_array(request('panel'), ['details', 'schedule', 'highlights', 'passport', 'feedback'], true) ? request('panel') : null) }});
+            openSide(saved.id, {{ \Illuminate\Support\Js::from(in_array(request('panel'), ['details', 'schedule', 'highlights', 'services', 'passport', 'feedback'], true) ? request('panel') : null) }});
         } else {
             try {
                 const v = JSON.parse(sessionStorage.getItem(KEY) || 'null');

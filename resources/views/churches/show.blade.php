@@ -191,6 +191,7 @@
     <div class="church-tabs" role="tablist" aria-label="{{ __('giya.church.details_aria') }}">
         <a href="#church-info" class="church-tab is-active" id="church-info-tab" role="tab" aria-selected="true" aria-controls="church-info">{{ __('giya.church.info') }}</a>
         <a href="#church-schedule" class="church-tab" id="church-schedule-tab" role="tab" aria-selected="false" aria-controls="church-schedule" tabindex="-1">{{ __('giya.church.schedule') }}</a>
+        <a href="#church-services" class="church-tab" id="church-services-tab" role="tab" aria-selected="false" aria-controls="church-services" tabindex="-1">{{ __('giya.svc.tab') }}</a>
         <a href="#church-reviews" class="church-tab" id="church-reviews-tab" role="tab" aria-selected="false" aria-controls="church-reviews" tabindex="-1">{{ __('giya.church.reviews') }}</a>
         <a href="#church-guidelines" class="church-tab" id="church-guidelines-tab" role="tab" aria-selected="false" aria-controls="church-guidelines" tabindex="-1">{{ __('giya.church.guidelines') }}</a>
     </div>
@@ -392,6 +393,68 @@
             @endforelse
         </section>
     </div>
+
+    {{-- ─────────────── Services: sacraments and their fees ─────────────── --}}
+    <section id="church-services" role="tabpanel" aria-labelledby="church-services-tab" data-church-panel hidden class="church-detail-section">
+        <h2 class="section-title church-section-title">{{ __('giya.svc.title') }}</h2>
+        <p class="church-guide-intro">{{ __('giya.svc.intro', ['church' => $church->name]) }}</p>
+
+        @if ($services->isEmpty())
+            <div class="svc-empty">
+                <i class="bi bi-giya-spires" aria-hidden="true"></i>
+                <p>{{ __('giya.svc.none') }}</p>
+            </div>
+        @else
+            <ul class="svc-list">
+                @foreach ($services as $sv)
+                    @php $reqs = $sv->requirementList(); @endphp
+                    <li class="svc-card">
+                        <div class="svc-top">
+                            <span class="svc-icon" aria-hidden="true"><i class="bi bi-{{ $sv->icon() }}"></i></span>
+                            <div class="svc-name">
+                                <h3>{{ $sv->title() }}</h3>
+                                @if ($sv->schedule)<p class="svc-when"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ $sv->schedule }}</p>@endif
+                            </div>
+                            <div class="svc-price">
+                                <b @class(['is-ask' => $sv->price_min === null && $sv->price_max === null])>{{ $sv->priceLabel() }}</b>
+                                @if ($sv->price_note)<small>{{ $sv->price_note }}</small>@endif
+                            </div>
+                        </div>
+                        @if ($reqs)
+                            <details class="svc-reqs">
+                                <summary>{{ trans_choice('giya.svc.reqs', count($reqs), ['count' => count($reqs)]) }}</summary>
+                                <ul>
+                                    @foreach ($reqs as $req)<li>{{ $req }}</li>@endforeach
+                                </ul>
+                            </details>
+                        @endif
+                        @if ($sv->how_to)
+                            <p class="svc-how"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ $sv->how_to }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        {{-- Fees change: the parish office has the final word. --}}
+        <div class="svc-office">
+            <div>
+                <b>{{ __('giya.svc.office_title') }}</b>
+                <p>{{ __('giya.svc.office_body') }}</p>
+            </div>
+            <div class="svc-office-actions">
+                @foreach (array_slice($church->phoneNumbers(), 0, 1) as [$shown, $dial])
+                    <a class="btn btn-primary btn-sm" href="tel:{{ $dial }}"><i class="bi bi-telephone" aria-hidden="true"></i> {{ __('giya.svc.call') }}</a>
+                @endforeach
+                @if ($church->contact_email)
+                    <a class="btn btn-outline btn-sm" href="mailto:{{ trim(explode(',', $church->contact_email)[0]) }}"><i class="bi bi-envelope" aria-hidden="true"></i> {{ __('giya.svc.email') }}</a>
+                @endif
+                @if ($church->facebook_url)
+                    <a class="btn btn-outline btn-sm" href="{{ $church->facebook_url }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ __('giya.church.facebook') }}</a>
+                @endif
+            </div>
+        </div>
+    </section>
 
     <section id="church-reviews" role="tabpanel" aria-labelledby="church-reviews-tab" data-church-panel hidden class="church-detail-section">
         @php $comments = $church->feedback; @endphp

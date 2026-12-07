@@ -207,6 +207,21 @@ class ChurchController extends Controller
                     'delete'      => route('admin.highlights.destroy', $h),
                 ])->values(),
             ],
+            // Sacraments and services with their fees (church page, Services tab).
+            'services' => \App\Models\ChurchService::ready() ? [
+                'add'   => route('admin.services.store', $church),
+                'fill'  => route('admin.services.fill', $church),
+                // Churches with a list to copy from.
+                'from'  => \App\Models\Church::whereKeyNot($church->id)->whereHas('services')->orderBy('name')->get(['id', 'name', 'municipality'])
+                    ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name.($c->municipality ? ' ('.$c->municipality.')' : '')])->values(),
+                'items' => $church->services()->get()->map(fn ($s) => [
+                    'id' => $s->id, 'kind' => $s->kind, 'name' => $s->name, 'title' => $s->title(), 'icon' => $s->icon(),
+                    'price' => $s->priceLabel(), 'price_min' => $s->price_min, 'price_max' => $s->price_max,
+                    'price_note' => $s->price_note, 'schedule' => $s->schedule, 'requirements' => $s->requirements,
+                    'how_to' => $s->how_to, 'active' => $s->is_active, 'order' => $s->sort_order,
+                    'update' => route('admin.services.update', $s), 'delete' => route('admin.services.destroy', $s),
+                ])->values(),
+            ] : null,
             // Passport page: the standard badges, and this church's own.
             'passport' => [
                 'add'      => route('admin.badges.store', $church),

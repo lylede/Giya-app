@@ -9481,3 +9481,9 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .ft-table td:nth-child(5) { white-space: normal; min-width: 150px; }
 .ft-table .badge { white-space: nowrap; }
 .ft-actions .st-remove .giya-input { min-width: 120px; width: 140px; }
+
+/* Admin > Destinations > a church > Services. */
+.dm-sv-copy { display: flex; gap: 6px; margin: 0 0 10px; }
+.dm-sv-copy .giya-input { flex: 1; min-width: 0; }
+.dm-hl.is-off { opacity: .6; }
+.dm-opt { font-weight: 400; color: var(--text-muted); }

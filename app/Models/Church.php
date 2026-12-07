@@ -83,6 +83,12 @@ class Church extends Model
     }
 
     /** What to see here, in the admin's order (ChurchHighlight). */
+    /** Sacraments and services with their fees (church page, Services tab). */
+    public function services()
+    {
+        return $this->hasMany(ChurchService::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function highlights(): HasMany
     {
         return $this->hasMany(ChurchHighlight::class)->orderBy('sort_order')->orderBy('id');
