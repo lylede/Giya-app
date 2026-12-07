@@ -9516,3 +9516,7 @@ html[data-theme="dark"] .dm-tag.is-warn { color: var(--gold); }
   background: rgba(201, 162, 39, .1); font-size: .8125rem; line-height: 1.45; color: var(--text); }
 .dm-sv-est .bi { margin-top: 2px; color: #7A5A00; flex-shrink: 0; }
 .dm-hl-text .dm-tag + .dm-tag { margin-top: 3px; }
+
+/* Church page header, dark theme: maroon is too dark to read there. */
+html[data-theme="dark"] .pb-kicker,
+html[data-theme="dark"] .pb-church-link { color: var(--primary-light); }

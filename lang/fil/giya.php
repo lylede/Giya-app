@@ -1360,6 +1360,7 @@ return [
         'rewards' => 'Aking mga gantimpala',
         'reward_view' => 'Tingnan ang sertipiko',
         'reward_title' => 'Makikita sa iyong profile',
+        'back_church' => 'Bumalik sa impormasyon ng simbahan',
     ],
 
     'events' => [

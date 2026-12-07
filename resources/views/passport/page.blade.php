@@ -7,7 +7,8 @@
 --}}
 @section('content')
 <div class="pb-wrap">
-    <a class="vq-back" href="{{ route('profile.stamps') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.book.back') }}</a>
+    {{-- The church's information page is where this page is opened from. --}}
+    <a class="vq-back" href="{{ route('churches.show', $church) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.book.back_church') }}</a>
 
     <article @class(['pb-page', 'is-approved' => $stamp])>
         <header class="pb-head">
@@ -16,7 +17,6 @@
                 <span class="pb-kicker">{{ __('giya.book.kicker') }}</span>
                 <h1>{{ $church->name }}</h1>
                 <p>{{ $church->municipality ?: $church->location }}</p>
-                <a class="pb-church-link" href="{{ route('churches.show', $church) }}">{{ __('giya.book.church_link') }}</a>
             </div>
             <div @class(['pb-seal-spot', 'is-new' => $justStamped])>
                 @include('passport.seal', ['church' => $church, 'stamp' => $stamp, 'size' => 132])

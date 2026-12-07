@@ -1370,6 +1370,7 @@ return [
         'rewards' => 'My rewards',
         'reward_view' => 'View certificate',
         'reward_title' => 'Shown on your profile',
+        'back_church' => 'Back to church info',
     ],
 
     'events' => [

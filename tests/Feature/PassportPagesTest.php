@@ -122,7 +122,10 @@ class PassportPagesTest extends TestCase
 
         $this->actingAs($this->user)->get(route('passport.page', $this->church))->assertOk()
             ->assertSee(__('giya.book.got_of', ['got' => 1, 'need' => 3]))
-            ->assertSee(__('giya.book.seal_pending_aria', ['church' => $this->church->name]));
+            ->assertSee(__('giya.book.seal_pending_aria', ['church' => $this->church->name]))
+            // Back goes to the church's information page, where it was opened from.
+            ->assertSee('href="'.route('churches.show', $this->church).'"', false)
+            ->assertSee(__('giya.book.back_church'));
 
         $this->collect('candle');
         $this->collect('photo', ['photo' => UploadedFile::fake()->image('me.jpg', 600, 600)]);
