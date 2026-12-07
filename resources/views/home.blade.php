@@ -87,19 +87,16 @@
         <div class="section-real">
         <div class="home-grid home-grid-sm" data-reveal>
             @foreach ([
-                /* GIYA's own icons: a church inside a place marker, a route
-                   with its stops and a flag, the seven churches, and Giya's
-                   own head - rather than a map, a notebook, an office block
-                   and a speech bubble standing in for them. */
-                /* Each card carries its own parameters, because two of them
-                   now go to the same route and differ only by them: the map
-                   to browse, and the map in planning mode. */
-                ['giya-nearby',    __('giya.home.card_nearby'), __('giya.home.card_nearby_d'), 'map', []],
-                ['giya-route',     __('giya.home.card_plan'),   __('giya.home.card_plan_d'),   auth()->check() ? 'map' : 'login', auth()->check() ? ['plan' => 1] : []],
-                ['giya-seven',     __('giya.home.card_visita'), __('giya.home.card_visita_d'), auth()->check() ? 'plan.visita' : 'login', []],
-                ['giya-assistant', __('giya.home.card_ask'),    __('giya.home.card_ask_d'),    auth()->check() ? 'chatbot' : 'login', []],
-            ] as [$icon, $title, $desc, $route, $params])
-                <a href="{{ route($route, $params) }}" class="card card-hover home-card">
+                /* GIYA's own icons: a church inside a place marker, a votive
+                   candle for the quests and stamps, the seven churches, and
+                   Giya's own head. Planning a custom route is in Plan in the
+                   top bar. Each card has a live line about today. */
+                ['giya-nearby',    __('giya.home.card_nearby'), __('giya.home.card_nearby_d'), $journey['nearby']],
+                ['giya-candle',    __('giya.home.card_quest'),  __('giya.home.card_quest_d'),  $journey['quest']],
+                ['giya-seven',     __('giya.home.card_visita'), __('giya.home.card_visita_d'), $journey['visita']],
+                ['giya-assistant', __('giya.home.card_ask'),    __('giya.home.card_ask_d'),    $journey['ask']],
+            ] as [$icon, $title, $desc, $card])
+                <a href="{{ $card['url'] }}" class="card card-hover home-card">
                     {{-- The same wave as the plan hub: a pale shape behind the
                          solid accent, both anchored off the top-right corner
                          and clipped to the card. Two of these cards lead to
@@ -136,8 +133,9 @@
                         <span class="home-card-title">{{ $title }}</span>
                     </span>
                     <span class="home-card-desc">{{ $desc }}</span>
+                    <span @class(['home-card-live', 'is-hot' => $card['hot'] ?? false])>{{ $card['live'] }}</span>
                     <span class="home-card-go">
-                        {{ $route === 'login' ? __('giya.home.sign_in_go') : __('giya.home.get_started') }}
+                        {{ str_contains($card['url'], '/login') ? __('giya.home.sign_in_go') : __('giya.home.get_started') }}
                         <i class="bi bi-chevron-right"></i>
                     </span>
                 </a>

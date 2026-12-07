@@ -1152,14 +1152,12 @@ html[data-theme="dark"] .google-consent a { color: var(--gold-light, #E9C77E); }
   --card-ink: #fff;
   --card-accent-soft: #B4685B;
 
-  /* Roughly three quarters of the plan card's wave, for a card roughly half
-     its height: about 82px across the corner and 56 down. */
-  --b1-size: 122px; --b1-right: -40px; --b1-top: -66px;
-  --b2-size: 106px; --b2-right: -34px; --b2-top: -60px;
-
-  /* A smaller shape on a smaller card still has less distance to cover, so
-     the scale comes down with it rather than staying at the hub's ten. */
-  --wave-scale: 8.5;
+  /* A quiet accent at rest, about 36px into the corner, so the icon and
+     the title lead. The wave still floods the card on hover, so the small
+     shape needs a larger scale to reach the far corner. */
+  --b1-size: 66px; --b1-right: -26px; --b1-top: -38px;
+  --b2-size: 56px; --b2-right: -22px; --b2-top: -34px;
+  --wave-scale: 17;
 }
 
 .home-card-icon {
@@ -1176,7 +1174,7 @@ html[data-theme="dark"] .google-consent a { color: var(--gold-light, #E9C77E); }
 /* The icon and the title sit side by side: they say the same thing, so they
    read as one label, and the card is a row shorter on a phone. The sentence
    under them keeps the card's full width. */
-.home-card-head { display: flex; align-items: center; gap: 12px; padding-right: 44px; }
+.home-card-head { display: flex; align-items: center; gap: 12px; padding-right: 22px; }
 .home-card-head .home-card-icon { flex-shrink: 0; }
 /* Every card icon in the robot's style, so the four Home cards and the two
    Plan Hub cards read as one family with the Ask Giya AI head: a white frame
@@ -1255,6 +1253,26 @@ html[data-theme="dark"] .google-consent a { color: var(--gold-light, #E9C77E); }
 }
 
 .home-card:hover, .home-card:focus-visible { border-color: var(--card-accent); }
+
+/* The whole card is the link: it lifts a little under the pointer, and a
+   keyboard user gets a clear ring. */
+.home-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.home-card:hover { transform: translateY(-2px); }
+.home-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .home-card:hover { transform: none; } }
+
+/* A live line about today: churches open now, the event running. */
+.home-card-live {
+  display: flex; align-items: center; gap: 6px;
+  font-size: .75rem; font-weight: 600; color: var(--text);
+  transition: color .35s ease;
+}
+.home-card-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+.home-card-live.is-hot::before { background: var(--gold); box-shadow: 0 0 0 3px rgba(215, 169, 74, .25); }
+.home-card:hover .home-card-live,
+.home-card:focus-visible .home-card-live { color: var(--card-ink); }
+.home-card:hover .home-card-live::before,
+.home-card:focus-visible .home-card-live::before { background: var(--card-ink); }
 
 .home-card:hover .home-card-title,
 .home-card:hover .home-card-desc,

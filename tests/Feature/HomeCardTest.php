@@ -54,6 +54,7 @@ class HomeCardTest extends TestCase
            should be deciding a colour in the markup. */
         $this->assertSame(4, substr_count($html, 'home-card-icon'));
         $this->assertSame(4, substr_count($html, 'home-card-title'));
+        $this->assertSame(4, substr_count($html, 'home-card-live'));
         $this->assertStringNotContainsString('background:var(--gold-bg);display:flex', $html);
         $this->assertStringNotContainsString('--card-accent:', $html);
     }
@@ -74,5 +75,20 @@ class HomeCardTest extends TestCase
            with every real declaration of it deleted, because the comment
            above them says the name too. Size is a geometry question and the
            browser probe measures it against the card it sits on. */
+    }
+
+    public function test_the_second_card_starts_a_quest_and_opens_the_running_event(): void
+    {
+        $html = $this->home();
+        $this->assertStringContainsString(__('giya.home.card_quest'), $html);
+        $this->assertStringNotContainsString('Plan Pilgrimage', $html);
+
+        $user = \App\Models\User::create(['name' => 'Juan', 'email' => 'juan@example.com', 'password_hash' => bcrypt('x'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
+        $event = \App\Models\PassportEvent::create(['title' => 'Selfie with the priest', 'starts_on' => today(), 'ends_on' => today()->addWeek(), 'is_active' => true]);
+
+        $html = $this->actingAs($user)->withCookie(\App\Http\Controllers\OnboardingController::COOKIE, '1')->get('/home')->getContent();
+        $this->assertStringContainsString('href="'.route('passport.event', $event).'" class="card card-hover home-card"', $html);
+        $this->assertStringContainsString(e(__('giya.home.live_event', ['event' => 'Selfie with the priest', 'date' => $event->ends_on->translatedFormat('M j')])), $html);
     }
 }

@@ -147,7 +147,7 @@ class SetLocaleTest extends TestCase
             'chat.title', 'chat.panel_aria', 'upgrade.premium',
             'profile.ach_hopper',
             // The feature's name, as in the app: a Passport is a Passport.
-            'passport.tab', 'passport.title', 'book.page_title', 'book.kicker',
+            'passport.tab', 'passport.title', 'book.page_title', 'book.kicker', 'home.card_visita',
 
             // Words Cebuano and Filipino speakers use unchanged. "Akawnt"
             // for Account is not an improvement, and nobody writes it.
