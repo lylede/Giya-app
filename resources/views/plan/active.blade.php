@@ -255,9 +255,10 @@
     </div>
 </div>
 
-{{-- "Rate your pilgrimage": opens after the last stop, or from the bell's
-     reminder (?rate=1). Stars for each church visited, an optional comment,
-     all sent together. "Later" keeps the reminder in the bell. --}}
+{{-- End of the pilgrimage: opens after the last stop, or from the bell's
+     reminder (?rate=1). A comment for each church visited (churches are not
+     rated) and optional stars for GIYA itself, all sent together. "Later"
+     keeps the reminder in the bell. --}}
 <div class="plan-modal" id="rateModal" hidden role="dialog" aria-modal="true" aria-labelledby="rateTitle">
     <div class="plan-modal-box rate-box">
         <div id="rateForm">
@@ -280,7 +281,7 @@
             <p class="rate-error" id="rateError" hidden>{{ __('giya.plan.rate_need_one') }}</p>
             <div class="plan-modal-actions">
                 <button type="button" class="btn btn-ghost" data-rate-later>{{ __('giya.plan.rate_later') }}</button>
-                <button type="button" class="btn btn-primary" id="rateSend"><i class="bi bi-star-fill"></i> {{ __('giya.plan.rate_send') }}</button>
+                <button type="button" class="btn btn-primary" id="rateSend"><i class="bi bi-giya-comment"></i> {{ __('giya.plan.rate_send') }}</button>
             </div>
         </div>
         <div id="rateThanks" class="rate-thanks" hidden>
@@ -930,11 +931,10 @@ const GiyaActive = window.GiyaActive = (function () {
         window.location.href = questsFor(stopId);
     }
 
-    /* ---- "Rate your pilgrimage" ---- */
+    /* ---- End of the pilgrimage: comments on the churches ---- */
     const rateModal = document.getElementById('rateModal');
-    const rateUrl   = @js(route('plan.ratings', $itinerary));
-    const GIVEN     = @json($stops->mapWithKeys(fn ($s) => [$s->id => ($given[$s->church_id] ?? null) ? ['rating' => $given[$s->church_id]->rating, 'comment' => $given[$s->church_id]->comment] : null]));
-    const STAR_LABEL = @json(__('giya.plan.rate_stars'));
+    const rateUrl   = @js(route('plan.comments', $itinerary));
+    const GIVEN     = {{ \Illuminate\Support\Js::from($stops->mapWithKeys(fn ($s) => [$s->id => ($given[$s->church_id] ?? null) ? ['comment' => $given[$s->church_id]->comment] : null])) }};
     const COMMENT_PH = @json(__('giya.plan.rate_comment'));
     const PROGRESS   = @json(__('giya.plan.rate_progress', ['done' => ':done', 'total' => ':total']));
     const picked = {};
@@ -942,16 +942,6 @@ const GiyaActive = window.GiyaActive = (function () {
     function escapeHtml(v) {
         return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function starsHtml(id, value) {
-        let out = '<div class="rate-stars" role="radiogroup" data-stars="' + id + '">';
-        for (let n = 1; n <= 5; n++) {
-            out += '<button type="button" class="rate-star' + (n <= value ? ' is-on' : '') + '" role="radio"' +
-                   ' aria-checked="' + (n === value) + '" data-star="' + n + '"' +
-                   ' aria-label="' + escapeHtml(STAR_LABEL.replace(':n', n)) + '">★</button>';
-        }
-        return out + '</div>';
     }
 
     function openRate() {
@@ -963,11 +953,10 @@ const GiyaActive = window.GiyaActive = (function () {
 
         document.getElementById('rateList').innerHTML = done.map(function (s) {
             const g = GIVEN[s.id] || {};
-            if (g.rating && !picked[s.id]) picked[s.id] = g.rating;
             return '<div class="rate-item">' +
                 '<p class="rate-name">' + escapeHtml(s.name) + '</p>' +
-                starsHtml(s.id, picked[s.id] || 0) +
-                '<textarea class="giya-input rate-comment" rows="1" maxlength="2000" data-comment="' + s.id + '"' +
+                '<textarea class="giya-input rate-comment" rows="2" maxlength="2000" data-comment="' + s.id + '"' +
+                ' aria-label="' + escapeHtml(s.name) + '"' +
                 ' placeholder="' + escapeHtml(COMMENT_PH) + '">' + escapeHtml(g.comment || '') + '</textarea>' +
             '</div>';
         }).join('');
@@ -1002,23 +991,22 @@ const GiyaActive = window.GiyaActive = (function () {
                 document.getElementById('rateError').hidden = true;
             }
         });
+        rateModal.addEventListener('input', function () { document.getElementById('rateError').hidden = true; });
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && !rateModal.hidden) closeRate();
         });
 
         document.getElementById('rateSend').addEventListener('click', function () {
-            const ratings = {};
-            Object.keys(picked).forEach(function (id) {
-                if (id === 'app') return;
-                const box = rateModal.querySelector('[data-comment="' + id + '"]');
-                ratings[id] = { rating: picked[id], comment: box ? box.value : '' };
+            const comments = {};
+            rateModal.querySelectorAll('#rateList [data-comment]').forEach(function (box) {
+                if (box.value.trim()) comments[box.dataset.comment] = box.value.trim();
             });
             const app = picked.app
                 ? { rating: picked.app, comment: rateModal.querySelector('[data-comment="app"]').value }
                 : null;
 
-            if (!Object.keys(ratings).length && !app) {
+            if (!Object.keys(comments).length && !app) {
                 document.getElementById('rateError').hidden = false;
                 return;
             }
@@ -1029,11 +1017,11 @@ const GiyaActive = window.GiyaActive = (function () {
             fetch(rateUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                body: JSON.stringify({ ratings: ratings, app: app }),
+                body: JSON.stringify({ comments: comments, app: app }),
             })
             .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
             .then(function () {
-                Object.keys(ratings).forEach(function (id) { GIVEN[id] = ratings[id]; });
+                Object.keys(comments).forEach(function (id) { GIVEN[id] = { comment: comments[id] }; });
                 document.getElementById('rateForm').hidden = true;
                 document.getElementById('rateThanks').hidden = false;
                 if (window.GiyaNotifications) window.GiyaNotifications.refresh();
@@ -1042,7 +1030,7 @@ const GiyaActive = window.GiyaActive = (function () {
             .finally(function () { btn.disabled = false; });
         });
 
-        // Arriving from the bell's "Rate the churches".
+        // Arriving from the bell's reminder to comment.
         if (@json($rateNow)) setTimeout(openRate, 300);
     }
 

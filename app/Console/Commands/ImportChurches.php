@@ -52,7 +52,7 @@ class ImportChurches extends Command
 
         if ($missing) {
             $this->error('Missing required column(s): ' . implode(', ', $missing));
-            $this->line('Expected header: name,location,category,description,address,latitude,longitude,opening_time,closing_time,rating,is_featured');
+            $this->line('Expected header: name,location,category,description,address,latitude,longitude,opening_time,closing_time,is_featured');
             fclose($handle);
 
             return self::FAILURE;
@@ -107,7 +107,6 @@ class ImportChurches extends Command
                     'longitude'    => $lng,
                     'opening_time' => trim((string) ($data['opening_time'] ?? '')) ?: null,
                     'closing_time' => trim((string) ($data['closing_time'] ?? '')) ?: null,
-                    'rating'       => (float) ($data['rating'] ?? 0),
                     'is_featured'  => filter_var($data['is_featured'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     'is_active'    => true,
                     'created_at'   => now(),

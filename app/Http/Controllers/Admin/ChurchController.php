@@ -72,6 +72,7 @@ class ChurchController extends Controller
         $category = $request->category === 'All' ? null : $request->category;
 
         $churches = Church::with('churchCategory', 'primaryImage')
+            ->withCount(['feedback as comment_count' => fn ($q) => $q->where('status', 'Approved')])
             ->search($request->search)
             ->when($category, fn ($q, $name) => $q->ofCategory($name))
             ->when($request->status === 'active', fn ($q) => $q->where('is_active', true))
@@ -80,15 +81,12 @@ class ChurchController extends Controller
             ->paginate($perPage = $this->perPage($request, 10))
             ->withQueryString();
 
-        /* For the map's "needs attention" pins: how many published Masses and
-           approved reviews each church has, and their average, in the same
-           query as the pins. */
+        /* For the map's "needs attention" pins: how many published Masses
+           each church has, in the same query as the pins. */
         $all = Church::with('churchCategory', 'primaryImage')
             ->withCount([
                 'schedules as live_schedules' => fn ($q) => $q->where('status', 'Published'),
-                'feedback as approved_reviews' => fn ($q) => $q->where('status', 'Approved'),
             ])
-            ->withAvg(['feedback as approved_rating' => fn ($q) => $q->where('status', 'Approved')], 'rating')
             ->get();
 
         return view('admin.destinations', [
@@ -150,8 +148,7 @@ class ChurchController extends Controller
     /**
      * What a church still needs, for the map's "needs attention" pins:
      * photo (only the placeholder), schedule (no published Mass or event),
-     * hidden (not shown to devotees), rating (3 or more reviews averaging
-     * under 3 stars).
+     * hidden (not shown to devotees).
      */
     public static function issues(Church $c): array
     {
@@ -159,22 +156,20 @@ class ChurchController extends Controller
         if (str_contains($c->imagePath(), 'placeholder')) $issues[] = 'photo';
         if ((int) ($c->live_schedules ?? $c->schedules()->where('status', 'Published')->count()) === 0) $issues[] = 'schedule';
         if (! $c->is_active) $issues[] = 'hidden';
-        $reviews = (int) ($c->approved_reviews ?? 0);
-        if ($reviews >= 3 && (float) $c->approved_rating < 3) $issues[] = 'rating';
 
         return $issues;
     }
 
     /**
      * Everything the map's side panel shows for one church: its photos, its
-     * Masses and events, and its reviews (pending first, then the latest).
+     * Masses and events, and its comments (pending first, then the latest).
      */
     public function panel(Church $church): \Illuminate\Http\JsonResponse
     {
         $church->loadCount([
             'schedules as live_schedules' => fn ($q) => $q->where('status', 'Published'),
             'feedback as approved_reviews' => fn ($q) => $q->where('status', 'Approved'),
-        ])->loadAvg(['feedback as approved_rating' => fn ($q) => $q->where('status', 'Approved')], 'rating');
+        ]);
 
         $schedules = $church->schedules()->orderByRaw('start_time IS NULL, start_time')->get();
         $reviews = $church->feedback()->with('user:id,name')
@@ -213,12 +208,10 @@ class ChurchController extends Controller
                 ])->values(),
             ],
             'feedback' => [
-                'average' => $church->approved_rating ? round((float) $church->approved_rating, 1) : null,
                 'count'   => (int) $church->approved_reviews,
                 'pending' => $church->feedback()->where('status', 'Pending')->count(),
                 'items'   => $reviews->map(fn ($f) => [
                     'id'      => $f->id,
-                    'rating'  => (int) $f->rating,
                     'comment' => $f->comment,
                     'by'      => $f->user->name ?? 'Devotee',
                     'when'    => optional($f->created_at)->format('M j, Y'),

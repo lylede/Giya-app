@@ -20,13 +20,13 @@ class DashboardController extends Controller
             'stats' => [
                 /* GIYA's own icons, and a tone each so a row of five reads as
                    five things rather than one thing repeated. An itinerary is
-                   a route, not a notebook; feedback is a rating, not a speech
+                   a route, not a notebook; feedback is a comment, so a speech
                    bubble; a devotee is a pilgrim, not a generic person. */
                 ['label' => 'Total Users',  'value' => User::count(),             'icon' => 'giya-pilgrim', 'tone' => 'primary'],
                 ['label' => 'Destinations', 'value' => Church::active()->count(), 'icon' => 'giya-spires',  'tone' => 'gold'],
                 ['label' => 'Total Visits', 'value' => VisitHistory::count(),     'icon' => 'giya-nearby',  'tone' => 'green'],
                 ['label' => 'Itineraries',  'value' => Itinerary::count(),        'icon' => 'giya-route',   'tone' => 'blue'],
-                ['label' => 'Feedback',     'value' => Feedback::count(),         'icon' => 'giya-star',    'tone' => 'gold'],
+                ['label' => 'Comments',     'value' => Feedback::count(),         'icon' => 'giya-comment', 'tone' => 'gold'],
             ],
             'monthlyVisits'   => $this->monthlyVisits(),
             'popularChurches' => $this->popularChurches(),
@@ -106,7 +106,7 @@ class DashboardController extends Controller
         }
 
         foreach (Feedback::with('church')->orderByDesc('created_at')->take(2)->get() as $f) {
-            $items[] = ['icon' => 'giya-star', 'text' => "Feedback received for " . ($f->church->name ?? 'a destination') . " ({$f->rating}★)", 'at' => $f->created_at];
+            $items[] = ['icon' => 'giya-comment', 'text' => "New comment on " . ($f->church->name ?? 'a destination'), 'at' => $f->created_at];
         }
 
         usort($items, fn ($a, $b) => ($b['at'] ?? Carbon::minValue()) <=> ($a['at'] ?? Carbon::minValue()));
@@ -131,8 +131,8 @@ class DashboardController extends Controller
             ->filter(fn (Church $c) => str_contains($c->imagePath(), 'placeholder'))->count();
 
         $items = [
-            ['n' => Feedback::where('status', 'Pending')->count(), 'icon' => 'giya-star',
-             'one' => 'review waiting for approval', 'many' => 'reviews waiting for approval',
+            ['n' => Feedback::where('status', 'Pending')->count(), 'icon' => 'giya-comment',
+             'one' => 'comment waiting for approval', 'many' => 'comments waiting for approval',
              'url' => route('admin.feedback', ['status' => 'Pending']), 'tone' => 'gold'],
             ['n' => \App\Models\Transaction::where('status', 'Pending')->count(), 'icon' => 'credit-card',
              'one' => 'payment to check', 'many' => 'payments to check',

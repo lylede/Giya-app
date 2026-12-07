@@ -221,9 +221,6 @@
                         <div style="font-size: 0.875rem;font-weight:700;color:var(--text)">{{ $visit->church_name }}</div>
                         <div style="font-size: 0.75rem;color:var(--text-muted)">{{ $visit->visited_at?->format('M j, Y') }}</div>
                     </div>
-                    @if ($visit->rating)
-                        <x-stars :rating="$visit->rating" />
-                    @endif
                 </div>
             @empty
                 <x-empty-state icon="giya-spires" :title="__('giya.profile.no_visits')"
@@ -258,10 +255,9 @@
                         Cebu · {{ $visit->visited_at?->format('M j, Y') }}
                     </div>
                 </div>
-                @if ($visit->rating)
+                @if ($visit->commented)
                     <span class="history-actions">
-                        <x-stars :rating="$visit->rating" />
-                        <span style="font-size: 0.75rem;color:var(--text-muted)">{{ __('giya.profile.reviewed') }}</span>
+                        <span style="font-size: 0.75rem;color:var(--text-muted)"><i class="bi bi-giya-comment"></i> {{ __('giya.profile.reviewed') }}</span>
                     </span>
                 @else
                     <span class="history-actions">
@@ -334,10 +330,6 @@
                     <div style="font-size: 0.75rem;color:var(--text-muted);margin-top:2px">
                         <i class="bi bi-geo-alt-fill" style="font-size: .75rem;color:var(--gold)"></i>
                         {{ $favorite->church->location }}
-                        @if ($favorite->church->rating > 0)
-                            · <i class="bi bi-star-fill" style="font-size: .75rem;color:var(--gold)"></i>
-                            {{ number_format($favorite->church->rating, 1) }}
-                        @endif
                     </div>
                 </div>
                 <span class="history-actions">
@@ -732,7 +724,7 @@
     <div class="modal-dialog">
         <div class="modal-content" style="border:none;border-radius:var(--radius-2xl);padding:28px">
             <div class="modal-title">
-                <i class="bi bi-star-fill" style="color:var(--gold)"></i>
+                <i class="bi bi-giya-comment" style="color:var(--gold)"></i>
                 {{ __('giya.profile.review') }} <span id="reviewChurchName"></span>
             </div>
             <form method="POST" action="{{ route('profile.review') }}">
@@ -740,23 +732,10 @@
                 <input type="hidden" name="visit_id" id="reviewVisitId">
 
                 <div class="field">
-                    <label class="form-label-sm">{{ __('giya.profile.your_rating') }}</label>
-                    <div class="star-picker" id="starPicker">
-                        @for ($i = 5; $i >= 1; $i--)
-                            <input type="radio" name="rating" id="star-{{ $i }}" value="{{ $i }}"
-                                   class="visually-hidden" required>
-                            <label for="star-{{ $i }}" title="{{ $i }} star{{ $i > 1 ? 's' : '' }}">
-                                <i class="bi bi-star-fill"></i>
-                            </label>
-                        @endfor
-                    </div>
-                    @error('rating')<span class="field-error">{{ $message }}</span>@enderror
-                </div>
-
-                <div class="field">
                     <label class="form-label-sm" for="review-comment">{{ __('giya.plan.rate_comment') }}</label>
-                    <textarea id="review-comment" name="comment" class="giya-input" rows="3"
-                              placeholder="{{ __('giya.profile.comment_ph') }}"></textarea>
+                    <textarea id="review-comment" name="comment" class="giya-input" rows="4" maxlength="2000" required
+                              placeholder="{{ __('giya.profile.comment_ph') }}">{{ old('comment') }}</textarea>
+                    @error('comment')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
 
                 <p style="font-size: 0.75rem;color:var(--text-muted);margin:0 0 12px">
@@ -803,7 +782,7 @@ const GiyaProfile = {
     review(visitId, churchName) {
         document.getElementById('reviewVisitId').value = visitId;
         document.getElementById('reviewChurchName').textContent = churchName;
-        document.querySelectorAll('#starPicker input').forEach(i => { i.checked = false; });
+        document.getElementById('review-comment').value = '';
         GiyaUI.Modal.open('reviewModal');
     },
 
@@ -973,7 +952,7 @@ document.addEventListener('change', event => {
 @if ($errors->hasAny(['current_password', 'password']))
     GiyaUI.Modal.open('changePasswordModal');
 @endif
-@if ($errors->hasAny(['rating', 'comment', 'visit_id']))
+@if ($errors->hasAny(['comment', 'visit_id']))
     GiyaUI.Modal.open('reviewModal');
 @endif
 @if ($errors->deleteAccount->any())

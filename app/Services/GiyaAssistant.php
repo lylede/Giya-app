@@ -531,10 +531,6 @@ class GiyaAssistant
             ])) ?: 'not recorded'),
         ];
 
-        if ($c->rating > 0) {
-            $lines[] = 'Average devotee rating: '.number_format($c->rating, 1).' of 5';
-        }
-
         $lines[] = 'About: '.($c->description ?: 'not recorded');
         $lines[] = 'History: '.($c->history ? "\n".$c->history : 'not recorded in GIYA');
 

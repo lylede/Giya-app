@@ -1,7 +1,7 @@
 @extends('layouts.admin')
-@section('title', 'Feedback')
+@section('title', 'Church comments')
 @section('page-title', 'Feedback')
-@section('page-subtitle', 'Church reviews and ratings from pilgrims')
+@section('page-subtitle', 'What pilgrims wrote about the churches they visited')
 
 @section('content')
 
@@ -9,7 +9,7 @@
 
 <div class="stat-row">
     @foreach ([
-        ['giya-star',        'Total',    $summary['total'],    'gold'],
+        ['giya-comment',     'Total',    $summary['total'],    'gold'],
         ['hourglass-split',  'Pending',  $summary['pending'],  'blue'],
         ['check-circle-fill','Approved', $summary['approved'], 'green'],
         ['flag-fill',        'Flagged',  $summary['flagged'],  'primary'],
@@ -34,7 +34,6 @@
             <div class="adm-item-main">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <span class="adm-item-name">{{ $item->user->name ?? 'Deleted user' }}</span>
-                    <x-stars :rating="$item->rating ?? 0" />
                     <span class="badge status-{{ $item->status === 'Approved' ? 'Completed' : ($item->status === 'Flagged' ? 'Draft' : 'Upcoming') }}">
                         {{ $item->status }}
                     </span>
@@ -58,7 +57,7 @@
         </div>
     </div>
 @empty
-    <div class="card"><x-empty-state icon="chat-dots" title="No feedback yet" /></div>
+    <div class="card"><x-empty-state icon="chat-dots" title="No comments yet" /></div>
 @endforelse
 
 <div class="mt-3"><x-pagination :paginator="$feedback" /></div>

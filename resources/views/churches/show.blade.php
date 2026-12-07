@@ -120,15 +120,12 @@
 {{-- ─────────────────── Stat strip - overlaps hero bottom edge cleanly ────────────────── --}}
 <div class="church-stat-wrap">
     <div class="church-stat-strip card">
-        {{-- A rating of 0.0 means "not rated yet", not "rated zero". Say so. --}}
         <div class="church-stat-item">
             <div class="church-stat-value is-inline">
-                <i class="bi bi-star-fill" style="color:var(--gold)" aria-hidden="true"></i>
-                {{ $church->rating > 0 ? number_format($church->rating, 1) : '-' }}
+                <i class="bi bi-giya-comment" style="color:var(--gold)" aria-hidden="true"></i>
+                {{ number_format($church->feedback->count()) }}
             </div>
-            <div class="church-stat-label">
-                {{ $church->rating > 0 ? 'Rating' : 'No ratings yet' }}
-            </div>
+            <div class="church-stat-label">{{ trans_choice('giya.church.comments_count', $church->feedback->count()) }}</div>
         </div>
 
         @if ($church->hours_label)
@@ -340,68 +337,54 @@
     </div>
 
     <section id="church-reviews" role="tabpanel" aria-labelledby="church-reviews-tab" data-church-panel hidden class="church-detail-section">
-        @php
-            $approvedFeedback = $church->feedback;
-            $ratedFeedback = $approvedFeedback->filter(fn ($feedback) => !is_null($feedback->rating));
-            $averageRating = $ratedFeedback->avg('rating');
-            $reviewCount = $approvedFeedback->count();
-        @endphp
+        @php $comments = $church->feedback; @endphp
 
         <h2 class="section-title church-section-title">{{ __('giya.church.reviews') }}</h2>
 
-        @if ($reviewCount)
-            <div class="church-reviews-layout">
-                <div class="church-review-summary card">
-                    <div class="church-review-average">
-                        <strong>{{ $averageRating ? number_format($averageRating, 1) : '-' }}</strong>
-                        @if ($averageRating)
-                            <x-stars :rating="round($averageRating)" :size="16" />
-                        @endif
-                        <span>{{ number_format($reviewCount) }} {{ $reviewCount === 1 ? 'review' : 'reviews' }}</span>
-                    </div>
-
-                    <div class="church-rating-breakdown" aria-label="{{ __('giya.church.rating_aria') }}">
-                        @for ($rating = 5; $rating >= 1; $rating--)
-                            @php
-                                $ratingCount = $ratedFeedback->where('rating', $rating)->count();
-                                $ratingPercent = $ratedFeedback->count()
-                                    ? ($ratingCount / $ratedFeedback->count()) * 100
-                                    : 0;
-                            @endphp
-                            <div class="church-rating-row">
-                                <span>{{ $rating }}</span>
-                                <div class="church-rating-track" aria-hidden="true">
-                                    <span style="width:{{ $ratingPercent }}%"></span>
-                                </div>
-                            </div>
-                        @endfor
-                    </div>
-                </div>
-
-                <div class="church-review-list">
-                    @foreach ($approvedFeedback as $feedback)
-                        <article class="church-review-card">
-                            <div class="church-review-card-header">
-                                <div>
-                                    <div class="church-review-author">{{ $feedback->user->name ?? 'Anonymous pilgrim' }}</div>
-                                    @if (!is_null($feedback->rating))
-                                        <x-stars :rating="$feedback->rating" :size="12" />
-                                    @endif
-                                </div>
-                                <time datetime="{{ $feedback->created_at?->toDateString() }}">
-                                    {{ $feedback->created_at?->format('F j, Y') ?? 'Date unavailable' }}
-                                </time>
-                            </div>
-
-                            @if ($feedback->comment)
-                                <p>{{ $feedback->comment }}</p>
+        {{-- Write a comment: only after a visit, since comments are about being there. --}}
+        @auth
+            @if ($myVisit)
+                <form method="POST" action="{{ route('profile.review') }}" class="church-comment-form card">
+                    @csrf
+                    <input type="hidden" name="visit_id" value="{{ $myVisit->id }}">
+                    <label for="churchComment" class="church-comment-label">
+                        {{ $myComment ? __('giya.church.comment_edit') : __('giya.church.comment_write') }}
+                    </label>
+                    <textarea id="churchComment" name="comment" rows="3" maxlength="2000" required
+                              placeholder="{{ __('giya.church.comment_ph') }}">{{ old('comment', $myComment?->comment) }}</textarea>
+                    @error('comment')<span class="field-error">{{ $message }}</span>@enderror
+                    <div class="church-comment-foot">
+                        <span>
+                            @if ($myComment && $myComment->status === 'Pending')
+                                {{ __('giya.church.comment_waiting') }}
+                            @else
+                                {{ __('giya.church.comment_note') }}
                             @endif
-                        </article>
-                    @endforeach
-                </div>
+                        </span>
+                        <button type="submit" class="btn btn-primary btn-sm">{{ __('giya.church.comment_post') }}</button>
+                    </div>
+                </form>
+            @else
+                <p class="church-comment-hint">{{ __('giya.church.comment_after_visit') }}</p>
+            @endif
+        @endauth
+
+        @if ($comments->count())
+            <div class="church-review-list">
+                @foreach ($comments as $feedback)
+                    <article class="church-review-card">
+                        <div class="church-review-card-header">
+                            <div class="church-review-author">{{ $feedback->user->name ?? 'Anonymous pilgrim' }}</div>
+                            <time datetime="{{ $feedback->created_at?->toDateString() }}">
+                                {{ $feedback->created_at?->format('F j, Y') ?? 'Date unavailable' }}
+                            </time>
+                        </div>
+                        <p>{{ $feedback->comment }}</p>
+                    </article>
+                @endforeach
             </div>
         @else
-            <x-empty-state icon="chat-square-text" :title="__('giya.church.no_reviews')"
+            <x-empty-state icon="giya-comment" :title="__('giya.church.no_reviews')"
                            :desc="__('giya.church.no_reviews_d')" />
         @endif
     </section>

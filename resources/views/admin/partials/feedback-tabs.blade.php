@@ -1,4 +1,4 @@
-{{-- The Feedback module has two parts: reviews of churches, and feedback
+{{-- The Feedback module has two parts: comments about churches, and feedback
      about GIYA itself. One sidebar item, these tabs to move between them. --}}
 @php
     $reviewsWaiting = \App\Models\Feedback::where('status', 'Pending')->count();
@@ -7,8 +7,8 @@
 <nav class="adm-tabs" aria-label="Feedback">
     <a href="{{ route('admin.feedback') }}" @class(['adm-tab', 'active' => request()->routeIs('admin.feedback')])
        @if (request()->routeIs('admin.feedback')) aria-current="page" @endif>
-        <i class="bi bi-giya-star"></i> Church reviews
-        @if ($reviewsWaiting) <span class="adm-tab-count" title="Waiting for review">{{ $reviewsWaiting }}</span> @endif
+        <i class="bi bi-giya-comment"></i> Church comments
+        @if ($reviewsWaiting) <span class="adm-tab-count" title="Waiting for approval">{{ $reviewsWaiting }}</span> @endif
     </a>
     <a href="{{ route('admin.app-feedback') }}" @class(['adm-tab', 'active' => request()->routeIs('admin.app-feedback*')])
        @if (request()->routeIs('admin.app-feedback*')) aria-current="page" @endif>

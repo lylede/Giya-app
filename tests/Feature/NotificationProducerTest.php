@@ -204,7 +204,7 @@ class NotificationProducerTest extends TestCase
 
         return Feedback::create([
             'user_id' => $author->id, 'church_id' => $this->church()->id,
-            'rating' => 5, 'comment' => 'Beautiful.', 'status' => $status,
+            'comment' => 'Beautiful.', 'status' => $status,
             'created_at' => now(),
         ]);
     }

@@ -134,13 +134,13 @@
                         @endif
 
                         @if ($itinerary->status === 'Completed')
-                            {{-- The stars this devotee gave, or a way to give them. --}}
+                            {{-- How many churches this devotee commented on, or a way to comment. --}}
                             <div class="saved-stars">
-                                @if (isset($myStars[$itinerary->id]))
-                                    <span><i class="bi bi-star-fill"></i> {{ __('giya.hub.you_rated', ['stars' => rtrim(rtrim(number_format((float) $myStars[$itinerary->id], 1), '0'), '.')]) }}</span>
+                                @if (isset($myComments[$itinerary->id]))
+                                    <span><i class="bi bi-giya-comment"></i> {{ trans_choice('giya.hub.you_commented', (int) $myComments[$itinerary->id]) }}</span>
                                 @else
                                     <a href="{{ route('plan.show', ['itinerary' => $itinerary, 'rate' => 1]) }}" class="btn btn-outline-gold btn-sm">
-                                        <i class="bi bi-star-fill"></i> {{ __('giya.hub.rate_btn') }}
+                                        <i class="bi bi-giya-comment"></i> {{ __('giya.hub.rate_btn') }}
                                     </a>
                                 @endif
                             </div>

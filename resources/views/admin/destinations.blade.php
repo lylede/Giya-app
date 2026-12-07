@@ -55,7 +55,6 @@
         <button type="button" class="dm-chip" data-issue="photo">No photo <b>{{ $issueCount('photo') }}</b></button>
         <button type="button" class="dm-chip" data-issue="schedule">No Mass schedule <b>{{ $issueCount('schedule') }}</b></button>
         <button type="button" class="dm-chip" data-issue="hidden">Hidden <b>{{ $issueCount('hidden') }}</b></button>
-        <button type="button" class="dm-chip" data-issue="rating">Low rating <b>{{ $issueCount('rating') }}</b></button>
     </div>
 
     <div class="dm-map-shell" id="adminMapShell">
@@ -90,7 +89,7 @@
                 <button type="button" role="tab" class="dm-side-tab is-on" data-tab="details">Details</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="schedule">Schedule</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="highlights">Highlights</button>
-                <button type="button" role="tab" class="dm-side-tab" data-tab="feedback">Feedback</button>
+                <button type="button" role="tab" class="dm-side-tab" data-tab="feedback">Comments</button>
             </div>
             <div class="dm-side-body" id="dmSideBody" role="tabpanel"></div>
         </aside>
@@ -174,7 +173,7 @@
                 <th>Name</th>
                 <th>Location</th>
                 <th>Category</th>
-                <th>Rating</th>
+                <th>Comments</th>
                 <th>Status</th>
                 <th class="col-actions">Actions</th>
             </tr>
@@ -192,9 +191,9 @@
                     <td class="cell-muted">{{ $church->location }}</td>
                     <td><span class="badge badge-gold">{{ $church->category }}</span></td>
                     <td>
-                        @if ($church->rating > 0)
-                            <i class="bi bi-star-fill cell-star"></i>
-                            {{ number_format($church->rating, 1) }}
+                        @if ($church->comment_count)
+                            <i class="bi bi-giya-comment cell-star"></i>
+                            {{ number_format($church->comment_count) }}
                         @else
                             <span class="cell-muted">-</span>
                         @endif
@@ -766,7 +765,6 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         photo:    ['camera-fill', 'No photo', 'photo'],
         schedule: ['calendar3', 'No Mass schedule', 'schedule'],
         hidden:   ['eye-slash', 'Hidden from devotees', 'details'],
-        rating:   ['star-fill', 'Low rating', 'feedback'],
     };
     let sideId = null, sideData = null, sideTab = 'details';
     const esc = GiyaUI.esc;
@@ -880,12 +878,6 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         showTab(b.dataset.goto);
     });
 
-    function stars(n) {
-        let s = '';
-        for (let i = 1; i <= 5; i++) s += '<i class="bi bi-star-fill' + (i <= Math.round(n) ? '' : ' is-off') + '"></i>';
-        return '<span class="dm-stars" aria-label="' + n + ' of 5">' + s + '</span>';
-    }
-
     function showTab(tab) {
         sideTab = tab;
         document.querySelectorAll('.dm-side-tab').forEach(function (t) {
@@ -954,18 +946,18 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         if (tab === 'feedback') {
             if (!d) { sideBody.innerHTML = wait; return; }
             const f = d.feedback;
-            html = '<div class="dm-fb-sum">' + (f.average !== null ? '<b>' + f.average + '</b>' + stars(f.average) : '<b>-</b>')
-                 + '<span>' + f.count + ' approved review' + (f.count === 1 ? '' : 's') + (f.pending ? ' · <em>' + f.pending + ' waiting</em>' : '') + '</span></div>'
+            html = '<div class="dm-fb-sum"><b>' + f.count + '</b>'
+                 + '<span>approved comment' + (f.count === 1 ? '' : 's') + (f.pending ? ', <em>' + f.pending + ' waiting</em>' : '') + '</span></div>'
                  + (f.items.length
                     ? '<ul class="dm-reviews">' + f.items.map(function (x) {
                         return '<li class="dm-review is-' + x.status.toLowerCase() + '" data-review="' + x.id + '">'
-                             + '<div class="dm-review-top">' + stars(x.rating) + '<span>' + esc(x.by) + ' · ' + esc(x.when || '') + '</span></div>'
+                             + '<div class="dm-review-top"><b>' + esc(x.by) + '</b><span>' + esc(x.when || '') + '</span></div>'
                              + (x.comment ? '<p>' + esc(x.comment) + '</p>' : '')
                              + '<div class="dm-review-act">'
                              + (x.status !== 'Approved' ? '<button type="button" class="btn btn-sm btn-primary" data-review-set="Approved" data-url="' + esc(x.update) + '">Approve</button>' : '<span class="dm-tag is-ok">Approved</span>')
                              + (x.status !== 'Flagged' ? '<button type="button" class="btn btn-sm btn-outline" data-review-set="Flagged" data-url="' + esc(x.update) + '">Hide</button>' : '<span class="dm-tag">Hidden</span>')
                              + '</div></li>'; }).join('') + '</ul>'
-                    : '<p class="dm-side-empty"><i class="bi bi-chat-square-text"></i> No reviews yet.</p>');
+                    : '<p class="dm-side-empty"><i class="bi bi-giya-comment"></i> No comments yet.</p>');
         }
 
         sideBody.innerHTML = html;
@@ -1004,7 +996,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
             sideData.feedback.items.forEach(function (x) { if (x.id === id) x.status = b.dataset.reviewSet; });
             GiyaToast.show(b.dataset.reviewSet === 'Approved' ? 'Review approved.' : 'Review hidden.');
             showTab('feedback');
-        }).catch(function () { b.disabled = false; GiyaToast.show('Could not update the review.', { error: true }); });
+        }).catch(function () { b.disabled = false; GiyaToast.show('Could not update the comment.', { error: true }); });
     });
 
     /* ---------------------------------------------------------- modal ---- */

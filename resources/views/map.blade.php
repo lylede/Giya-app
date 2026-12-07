@@ -819,7 +819,7 @@ onLocated: function (me) {
             list = list
                 .sort(function (a, b) {
                     if (a.open !== b.open) return Number(b.open) - Number(a.open);
-                    return (b.rating || 0) - (a.rating || 0) || a.name.localeCompare(b.name);
+                    return a.name.localeCompare(b.name);
                 })
                 .slice(0, FALLBACK_LIMIT);
             return list;
@@ -883,7 +883,6 @@ onLocated: function (me) {
                             ? ' &middot; ' + distances[c.id].toFixed(1) + ' km' : '') +
                     '</p>' +
                     '<p class="mx-row-tags">' +
-                        (c.rating > 0 ? '<span class="mx-star"><i class="bi bi-star-fill"></i>' + c.rating.toFixed(1) + '</span>' : '') +
                         (c.open ? '<span class="mx-tag is-open">Open</span>' : '') +
                         '<span class="mx-tag">' + escapeAttr(c.category || '') + '</span>' +
 
@@ -1359,7 +1358,6 @@ onLocated: function (me) {
                     '<h2 class="mx-card-name">' + escapeAttr(c.name) + '</h2>' +
                     '<p class="mx-card-meta">' + escapeAttr(c.category || '') + ' &middot; ' + escapeAttr(c.location || '') + '</p>' +
                     '<p class="mx-card-meta">' +
-                        (c.rating > 0 ? '<span class="mx-star"><i class="bi bi-star-fill"></i>' + c.rating.toFixed(1) + '</span> ' : '') +
                         (c.open ? '<span class="mx-tag is-open">Open</span> ' : '') +
                         (c.hours ? escapeAttr(c.hours) : '') +
                     '</p>' +

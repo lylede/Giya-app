@@ -234,7 +234,7 @@ class AdminDesignSystemTest extends TestCase
         foreach ([
             'users'        => 'giya-pilgrim',
             'destinations' => 'giya-spires',
-            'feedback'     => 'giya-star',
+            'feedback'     => 'giya-comment',
             'transactions' => 'giya-payment',
             'reports'      => 'giya-pilgrim',
         ] as $module => $icon) {

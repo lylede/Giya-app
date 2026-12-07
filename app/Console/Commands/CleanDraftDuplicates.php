@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * is shared by too many churches, so it must match exactly.
  *
  * Kept: the published one; between two drafts, the older one.
- * Nothing pilgrims made is lost: schedules, reviews, visits, itinerary stops,
+ * Nothing pilgrims made is lost: schedules, comments, visits, itinerary stops,
  * favourites and follows on the draft move to the church that is kept
  * (unless that church already has the same one), and its photo too when the
  * kept church has none.
@@ -97,7 +97,7 @@ class CleanDraftDuplicates extends Command
             DB::transaction(fn () => $this->merge($draft, $keep));
         }
 
-        $this->info('Removed '.count($pairs).' duplicate draft(s). Their schedules, reviews and visits were moved to the church that was kept.');
+        $this->info('Removed '.count($pairs).' duplicate draft(s). Their schedules, comments and visits were moved to the church that was kept.');
 
         return self::SUCCESS;
     }

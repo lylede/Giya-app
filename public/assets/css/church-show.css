@@ -275,70 +275,53 @@
     font-size:.75rem;
 }
 
-.church-reviews-layout {
-    display:grid;
-    grid-template-columns:minmax(0, 1.55fr) minmax(280px, 1fr);
-    gap:16px;
-    align-items:start;
-}
-
-.church-review-summary {
-    display:grid;
-    grid-template-columns:minmax(120px, 0.8fr) minmax(200px, 1.2fr);
-    align-items:center;
-    gap:24px;
-    padding:20px 24px;
+.church-comment-form {
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:14px 16px;
+    margin-bottom:16px;
     border:1px solid var(--border-light);
     box-shadow:var(--shadow-sm);
 }
 
-.church-review-average {
+.church-comment-label {
+    color:var(--text);
+    font-size:.8125rem;
+    font-weight:700;
+}
+
+.church-comment-form textarea {
+    width:100%;
+    min-height:76px;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--surface, #fff);
+    color:var(--text);
+    font:inherit;
+    font-size:.8125rem;
+    resize:vertical;
+}
+
+.church-comment-form textarea:focus-visible {
+    outline:2px solid var(--primary);
+    outline-offset:1px;
+}
+
+.church-comment-foot {
     display:flex;
-    flex-direction:column;
     align-items:center;
-    gap:5px;
-    text-align:center;
-}
-
-.church-review-average strong {
-    color:var(--primary);
-    font-family:var(--font-display);
-    font-size:clamp(2.5rem, 5vw, 3.25rem);
-    line-height:1;
-}
-
-.church-review-average span {
+    justify-content:space-between;
+    gap:12px;
     color:var(--text-muted);
-    font-size:0.75rem;
+    font-size:.75rem;
 }
 
-.church-rating-breakdown {
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-}
-
-.church-rating-row {
-    display:grid;
-    grid-template-columns:12px 1fr;
-    align-items:center;
-    gap:8px;
+.church-comment-hint {
+    margin:0 0 16px;
     color:var(--text-muted);
-    font-size:0.75rem;
-}
-
-.church-rating-track {
-    height:10px;
-    overflow:hidden;
-    border-radius:999px;
-    background:var(--gold-bg);
-}
-
-.church-rating-track span {
-    display:block;
-    height:100%;
-    border-radius:inherit;
-    background:var(--gold);
+    font-size:.8125rem;
 }
 
 .church-review-list {
@@ -560,18 +543,8 @@
     }
 }
 
-@media (max-width: 700px) {
-    .church-reviews-layout,
-    .church-review-summary {
-        grid-template-columns:1fr;
-    }
 
-    .church-review-summary {
-        gap:20px;
-    }
-}
-
-/* Stat box: one even row (rating, hours, visits). */
+/* Stat box: one even row (comments, hours, visits). */
 .church-stat-strip {
     display:grid;
     grid-auto-flow:column;

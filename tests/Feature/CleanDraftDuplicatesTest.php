@@ -48,7 +48,7 @@ class CleanDraftDuplicatesTest extends TestCase
         $this->schedule($keep, 'Fiesta of San Roque');
         $this->schedule($draft, 'Fiesta of San Roque');      // same as the kept one: not copied
         $this->schedule($draft, 'Novena to San Roque');      // new: moves
-        DB::table('feedback')->insert(['user_id' => $user->id, 'church_id' => $draft->id, 'rating' => 5, 'status' => 'Approved', 'created_at' => now()]);
+        DB::table('feedback')->insert(['user_id' => $user->id, 'church_id' => $draft->id, 'comment' => 'Lovely.', 'status' => 'Approved', 'created_at' => now()]);
 
         $this->artisan('giya:clean-drafts --delete')->assertSuccessful();
 

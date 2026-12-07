@@ -54,8 +54,8 @@ class AdminMapWorkspaceTest extends TestCase
             'status' => 'Published', 'created_at' => now(), 'updated_at' => now()]);
         $user = User::create(['name' => 'Rev', 'email' => 'r@example.com', 'password_hash' => bcrypt('x'),
             'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
-        Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'rating' => 5, 'comment' => 'Old', 'status' => 'Approved', 'created_at' => now()->subDay()]);
-        Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'rating' => 2, 'comment' => 'New', 'status' => 'Pending', 'created_at' => now()]);
+        Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'comment' => 'Old', 'status' => 'Approved', 'created_at' => now()->subDay()]);
+        Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'comment' => 'New', 'status' => 'Pending', 'created_at' => now()]);
 
         $json = $this->actingAs($this->admin)->getJson(route('admin.destinations.panel', $this->church))->assertOk()->json();
 
@@ -80,7 +80,7 @@ class AdminMapWorkspaceTest extends TestCase
     {
         $user = User::create(['name' => 'Rev', 'email' => 'r2@example.com', 'password_hash' => bcrypt('x'),
             'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
-        $f = Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'rating' => 4, 'status' => 'Pending', 'created_at' => now()]);
+        $f = Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'status' => 'Pending', 'created_at' => now()]);
 
         $this->actingAs($this->admin)->patchJson(route('admin.feedback.update', $f), ['status' => 'Approved'])
             ->assertOk()->assertJson(['status' => 'Approved']);

@@ -54,9 +54,9 @@ class VisitHistory extends Model
         return $this->church?->name ?? 'Unknown church';
     }
 
-    /** The rating the devotee left for this specific visit, if any. */
-    public function getRatingAttribute(): ?int
+    /** Whether the devotee left a comment about this visit. */
+    public function getCommentedAttribute(): bool
     {
-        return $this->feedback()->value('rating');
+        return $this->feedback()->exists();
     }
 }

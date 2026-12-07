@@ -88,7 +88,7 @@
                 </option>
 
                 <option value="feedback" @selected($selectedReport === 'feedback')>
-                    Feedback Report
+                    Church Comments Report
                 </option>
 
                 <option value="visits" @selected($selectedReport === 'visits')>
@@ -282,11 +282,7 @@
     <x-stat-tile icon="giya-route" label="Itineraries" :value="$summary['itineraries']" tone="gold" />
     <x-stat-tile icon="giya-nearby" label="Pilgrimage Visits" :value="$summary['visits']" tone="green" />
 
-    <x-stat-tile icon="giya-star" label="Feedback" :value="$summary['feedback']" tone="blue">
-        @if ($summary['feedback'] > 0)
-            <x-slot:sub>{{ number_format($summary['average_rating'], 2) }}★ average</x-slot:sub>
-        @endif
-    </x-stat-tile>
+    <x-stat-tile icon="giya-comment" label="Church Comments" :value="$summary['feedback']" tone="blue" />
 
     <x-stat-tile icon="giya-payment" label="Paid Revenue"
                  value="₱{{ number_format($summary['revenue'], 2) }}" tone="primary">
@@ -383,8 +379,8 @@
 
         <div class="report-section-head">
             <h3 class="report-section-title">
-                <i class="bi bi-giya-star"></i>
-                Recent Feedback
+                <i class="bi bi-giya-comment"></i>
+                Recent Comments
             </h3>
         </div>
 
@@ -396,7 +392,7 @@
                     <tr>
                         <th>User</th>
                         <th>Destination</th>
-                        <th>Rating</th>
+                        <th>Comment</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -417,8 +413,8 @@
                                 {{ $feedback->church?->name ?? 'Unknown destination' }}
                             </td>
 
-                            <td class="report-rating giya-num">
-                                {{ $feedback->rating }}★
+                            <td>
+                                {{ \Illuminate\Support\Str::limit($feedback->comment, 60) }}
                             </td>
 
                             <td>

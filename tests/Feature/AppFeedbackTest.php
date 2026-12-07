@@ -60,7 +60,7 @@ class AppFeedbackTest extends TestCase
 
         foreach (['admin.feedback', 'admin.app-feedback'] as $page) {
             $html = $this->actingAs($admin)->get(route($page))->assertOk()
-                ->assertSee('Church reviews')->assertSee('App feedback')->getContent();
+                ->assertSee('Church comments')->assertSee('App feedback')->getContent();
 
             // One sidebar item for both, and it is lit on both pages.
             $this->assertSame(0, substr_count($html, '>App Feedback<'), "{$page} still has its own sidebar item");

@@ -25,7 +25,7 @@
     <ul>
         <li><strong>Account:</strong> your name, email address and password. The password is stored only as a secure hash; nobody at GIYA can read it.</li>
         <li><strong>Profile:</strong> a photo if you upload one, your language and theme, and your reminder settings.</li>
-        <li><strong>Your pilgrimages:</strong> itineraries you save, churches you mark as visited, favourites, churches you follow, and the ratings and reviews you write.</li>
+        <li><strong>Your pilgrimages:</strong> itineraries you save, churches you mark as visited, favourites, churches you follow, the comments you write about churches, and the feedback you give about GIYA.</li>
         <li><strong>Giya AI:</strong> the messages you send to Giya AI and its replies.</li>
         <li><strong>Payments:</strong> the plan you bought, the amount, the date and the payment reference. Card and wallet details stay with Maya; GIYA never sees or stores them.</li>
         <li><strong>Technical:</strong> your sign-in session, and your IP address and browser for security (for example, to stop too many sign-in attempts).</li>

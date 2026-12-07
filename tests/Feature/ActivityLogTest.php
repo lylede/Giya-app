@@ -100,7 +100,7 @@ class ActivityLogTest extends TestCase
     {
         $admin = $this->person('admin');
         $feedback = Feedback::create([
-            'user_id' => $admin->id, 'church_id' => $this->church()->id, 'rating' => 5, 'comment' => 'Lovely.',
+            'user_id' => $admin->id, 'church_id' => $this->church()->id, 'comment' => 'Lovely.',
             'status' => 'Pending', 'created_at' => now(), 'updated_at' => now(),
         ]);
 

@@ -44,8 +44,6 @@ class ProfileController extends Controller
                                 ->where('is_active', true)
                                 ->orderByDesc('created_at')->get(),
             'reviewCount' => Feedback::where('user_id', $user->id)->count(),
-            'reviewed'    => Feedback::where('user_id', $user->id)
-                                ->pluck('rating', 'church_id'),
             'prefs'       => $user->preferencesOrDefault(),
             // The Pilgrim Passport tab: stamps, badges and visit photos.
             'passport'    => [
@@ -292,10 +290,9 @@ class ProfileController extends Controller
     {
         $data = $request->validate([
             'visit_id' => ['required', 'integer', 'exists:visit_history,id'],
-            'rating'   => ['required', 'integer', 'between:1,5'],
-            'comment'  => ['nullable', 'string', 'max:2000'],
+            'comment'  => ['required', 'string', 'max:2000'],
         ], [
-            'rating.required' => 'Choose a star rating.',
+            'comment.required' => __('giya.profile.comment_needed'),
         ]);
 
         $visit = VisitHistory::where('id', $data['visit_id'])
@@ -306,13 +303,12 @@ class ProfileController extends Controller
             ['user_id' => Auth::id(), 'visit_history_id' => $visit->id],
             [
                 'church_id'  => $visit->church_id,
-                'rating'     => $data['rating'],
-                'comment'    => $data['comment'] ?? null,
+                'comment'    => trim($data['comment']),
                 'status'     => 'Pending',
                 'created_at' => now(),
             ]
         );
 
-        return redirect()->route('profile')->with('success', 'Thank you for your review.');
+        return redirect()->back()->with('success', __('giya.profile.comment_thanks'));
     }
 }

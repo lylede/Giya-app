@@ -101,7 +101,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
         Route::post('/stop/visited',   'markVisited')->name('stop.visited');
         // withTrashed: an old notification can point at a trip deleted since; show() sends it on.
         Route::get('/{itinerary}',     'show')->withTrashed()->name('show');
-        Route::post('/{itinerary}/ratings', 'storeRatings')->middleware('confirmed.email')->name('ratings');
+        Route::post('/{itinerary}/comments', 'storeComments')->middleware('confirmed.email')->name('comments');
         Route::delete('/{itinerary}',  'destroy')->withTrashed()->name('destroy');
         // Change the stops of a saved trip, also mid-trip (Premium; ItineraryStopController).
         Route::post('/{itinerary}/stops', [\App\Http\Controllers\ItineraryStopController::class, 'add'])->middleware('throttle:giya-actions')->name('stops.add');

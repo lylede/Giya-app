@@ -115,16 +115,14 @@ class ItineraryController extends Controller
             ->orderByDesc('updated_at')
             ->get();
 
-        /* The stars this devotee gave on each finished trip (the average of
-           their ratings for its churches), so the card says "You rated 4.5"
-           instead of offering Rate again. */
-        $myStars = Feedback::query()
+        /* How many comments this devotee wrote on each finished trip, so the
+           card says "2 comments" instead of offering Comment again. */
+        $myComments = Feedback::query()
             ->join('visit_history', 'visit_history.id', '=', 'feedback.visit_history_id')
             ->where('feedback.user_id', Auth::id())
-            ->whereNotNull('feedback.rating')
             ->groupBy('visit_history.itinerary_id')
-            ->selectRaw('visit_history.itinerary_id as trip, avg(feedback.rating) as stars')
-            ->pluck('stars', 'trip');
+            ->selectRaw('visit_history.itinerary_id as trip, count(*) as total')
+            ->pluck('total', 'trip');
 
         return view('plan.my-itineraries', [
             // In progress first, then planned, then finished.
@@ -133,8 +131,8 @@ class ItineraryController extends Controller
                 ['upcoming',  __('giya.hub.st_upcoming'),  $itineraries->whereNotIn('status', ['Active', 'Completed'])->values()],
                 ['completed', __('giya.hub.st_completed'), $itineraries->where('status', 'Completed')->values()],
             ],
-            'myStars'     => $myStars,
-            // Arriving from "View Saved Itineraries" after rating: that trip is outlined.
+            'myComments'  => $myComments,
+            // Arriving from "View Saved Itineraries" after commenting: that trip is outlined.
             'highlight'   => (int) request('trip'),
             'itineraries' => $itineraries,
             // Deleted ones are not in the list above but still spend a slot,
@@ -273,7 +271,7 @@ class ItineraryController extends Controller
 
         $stops = $itinerary->stops()->with('church')->get();
 
-        // Ratings already given on this trip, so the sheet opens filled in.
+        // Comments already written on this trip, so the sheet opens filled in.
         $given = Feedback::where('user_id', Auth::id())
             ->whereIn('visit_history_id', VisitHistory::where('user_id', Auth::id())
                 ->where('itinerary_id', $itinerary->id)->pluck('id'))
@@ -284,31 +282,30 @@ class ItineraryController extends Controller
             'itinerary' => $itinerary,
             'stops'     => $stops,
             'given'     => $given,
-            // From the bell's "Rate the churches", once every stop is visited.
+            // From the bell's reminder to comment, once every stop is visited.
             'rateNow'   => request()->boolean('rate') && $stops->isNotEmpty() && $stops->every->is_visited,
         ]);
     }
 
     /**
-     * The ratings from "Rate your pilgrimage": stars for each church visited
-     * on this trip, with an optional comment. Stars count at once; a comment
+     * The end-of-trip sheet: a comment for each church visited on this trip
+     * (churches are not rated), and optional stars for GIYA itself. A comment
      * waits for an admin before it is shown on the church page.
      */
-    public function storeRatings(Request $request, Itinerary $itinerary): JsonResponse
+    public function storeComments(Request $request, Itinerary $itinerary): JsonResponse
     {
         Gate::authorize('update', $itinerary);
 
         $data = $request->validate([
-            'ratings'           => ['nullable', 'array'],
-            'ratings.*.rating'  => ['nullable', 'integer', 'between:1,5'],
-            'ratings.*.comment' => ['nullable', 'string', 'max:2000'],
+            'comments'          => ['nullable', 'array'],
+            'comments.*'        => ['nullable', 'string', 'max:2000'],
             // "How was GIYA for this trip?": about the app, not a church.
             'app'               => ['nullable', 'array'],
             'app.rating'        => ['nullable', 'integer', 'between:1,5'],
             'app.comment'       => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $data['ratings'] = $data['ratings'] ?? [];
+        $data['comments'] = $data['comments'] ?? [];
         $saved = 0;
         $appSaved = false;
 
@@ -324,8 +321,8 @@ class ItineraryController extends Controller
         }
 
         foreach ($itinerary->stops()->where('is_visited', true)->get() as $stop) {
-            $row = $data['ratings'][$stop->id] ?? null;
-            if (! $row || empty($row['rating'])) {
+            $comment = trim((string) ($data['comments'][$stop->id] ?? ''));
+            if ($comment === '') {
                 continue;
             }
 
@@ -339,15 +336,12 @@ class ItineraryController extends Controller
                 continue;
             }
 
-            $comment = trim((string) ($row['comment'] ?? '')) ?: null;
-
             Feedback::updateOrCreate(
                 ['user_id' => Auth::id(), 'visit_history_id' => $visit->id],
                 [
                     'church_id'  => $stop->church_id,
-                    'rating'     => (int) $row['rating'],
                     'comment'    => $comment,
-                    'status'     => $comment ? 'Pending' : 'Approved',
+                    'status'     => 'Pending',
                     'created_at' => now(),
                 ]
             );
@@ -485,7 +479,7 @@ class ItineraryController extends Controller
     }
 
     /**
-     * "Rate the churches" in the bell, once a trip is finished: by the last
+     * "Comment on the churches" in the bell, once a trip is finished: by the last
      * stop being visited, or by the last stop still to come being removed
      * (ItineraryStopController).
      */

@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
  *   - `category` string  -> category_id FK into ChurchCategories
  *   - `image_url` column -> a ChurchImages row flagged is_primary
  *   - `address` merged into location (the ERD has no separate address field)
- *   - `rating` and `daily_visits` dropped; both are now derived at read time
+ *   - `rating` dropped (churches are not rated); `daily_visits` is derived at read time
  *   - `mass_schedule` json moved to ScheduleSeeder
  *
  * Run ReferenceDataSeeder first so the categories exist.

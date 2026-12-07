@@ -101,10 +101,10 @@ class Notifier
     }
 
     /**
-     * A review was published.
+     * A comment on a church was published.
      *
      * Only on the way into Approved, and only when it was something else
-     * before - re-saving an approved review must not tell its author twice.
+     * before - re-saving an approved comment must not tell its author twice.
      */
     public static function feedbackApproved(Feedback $feedback, array $changed = []): bool
     {
@@ -118,7 +118,7 @@ class Notifier
 
         $church = $feedback->church ?: Church::find($feedback->church_id);
 
-        self::notifyOne($feedback->user_id, 'Your review was published', [
+        self::notifyOne($feedback->user_id, 'Your comment was published', [
             'type'    => 'feedback',
             'message' => $church
                 ? "It is now visible on {$church->name}."

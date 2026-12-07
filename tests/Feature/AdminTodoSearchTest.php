@@ -33,10 +33,10 @@ class AdminTodoSearchTest extends TestCase
     {
         $user = User::create(['name' => 'Rev', 'email' => 'r@example.com', 'password_hash' => bcrypt('x'),
             'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
-        Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'rating' => 4, 'comment' => 'Nice', 'status' => 'Pending', 'created_at' => now()]);
+        Feedback::create(['user_id' => $user->id, 'church_id' => $this->church->id, 'comment' => 'Nice', 'status' => 'Pending', 'created_at' => now()]);
 
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('review waiting for approval')
+            ->assertSee('comment waiting for approval')
             ->assertSee('published church with no Mass schedule')
             ->assertSee('issue=schedule', false)
             ->assertDontSee('payment to check');

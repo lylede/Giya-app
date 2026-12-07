@@ -118,34 +118,38 @@ class ArrivalNotificationTest extends TestCase
         $this->assertStringContainsString('if (true) setTimeout(openRate', $html);
     }
 
-    public function test_ratings_are_saved_stars_count_at_once_and_comments_wait(): void
+    public function test_comments_are_saved_and_wait_for_an_admin(): void
     {
         $this->finishTrip();
         $trip = $this->stops[0]->itinerary_id;
 
-        $this->actingAs($this->user)->postJson(route('plan.ratings', $trip), ['ratings' => [
-            $this->stops[0]->id => ['rating' => 5, 'comment' => ''],
-            $this->stops[1]->id => ['rating' => 3, 'comment' => 'Crowded but beautiful.'],
-        ]])->assertOk()->assertJsonPath('saved', 2);
+        $this->actingAs($this->user)->postJson(route('plan.comments', $trip), ['comments' => [
+            $this->stops[0]->id => '   ',
+            $this->stops[1]->id => 'Crowded but beautiful.',
+        ]])->assertOk()->assertJsonPath('saved', 1);
 
-        $this->assertSame('Approved', Feedback::where('church_id', $this->stops[0]->church_id)->value('status'), 'Stars only: shown at once.');
-        $this->assertSame('Pending', Feedback::where('church_id', $this->stops[1]->church_id)->value('status'), 'A comment waits for an admin.');
-
-        // The stars already count on the church.
-        $this->assertSame(3.0, (float) $this->stops[1]->church->fresh()->rating);
+        // A blank box is not a comment; a written one waits for an admin.
+        $this->assertSame(0, Feedback::where('church_id', $this->stops[0]->church_id)->count());
+        $this->assertSame('Pending', Feedback::where('church_id', $this->stops[1]->church_id)->value('status'));
 
         // And the reminder has gone from the bell.
         $this->assertSame(0, Notification::where('dedupe_key', 'rate:'.$trip)->count());
 
-        // Rating again updates rather than duplicates.
-        $this->actingAs($this->user)->postJson(route('plan.ratings', $trip), ['ratings' => [
-            $this->stops[0]->id => ['rating' => 4],
+        // Writing again updates rather than duplicates.
+        $this->actingAs($this->user)->postJson(route('plan.comments', $trip), ['comments' => [
+            $this->stops[1]->id => 'Beautiful, and quieter at dawn.',
         ]])->assertOk();
-        $this->assertSame(2, Feedback::count());
-        $this->assertSame(4, Feedback::where('church_id', $this->stops[0]->church_id)->value('rating'));
+        $this->assertSame(1, Feedback::count());
+        $this->assertSame('Beautiful, and quieter at dawn.', Feedback::value('comment'));
     }
 
-    public function test_someone_else_cannot_rate_your_trip(): void
+    public function test_churches_have_no_star_rating_any_more(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('feedback', 'rating'));
+        $this->assertArrayNotHasKey('rating', $this->stops[0]->church->toArray());
+    }
+
+    public function test_someone_else_cannot_comment_on_your_trip(): void
     {
         $this->finishTrip();
         $other = User::create([
@@ -153,8 +157,8 @@ class ArrivalNotificationTest extends TestCase
             'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $this->actingAs($other)->postJson(route('plan.ratings', $this->stops[0]->itinerary_id), ['ratings' => [
-            $this->stops[0]->id => ['rating' => 1],
+        $this->actingAs($other)->postJson(route('plan.comments', $this->stops[0]->itinerary_id), ['comments' => [
+            $this->stops[0]->id => 'Not my trip.',
         ]])->assertForbidden();
     }
 
@@ -169,19 +173,19 @@ class ArrivalNotificationTest extends TestCase
         $this->assertStringNotContainsString(__('giya.hub.your_trips'), $html, 'The list lives on Saved Itineraries now.');
     }
 
-    public function test_saved_itineraries_groups_trips_and_shows_your_stars(): void
+    public function test_saved_itineraries_groups_trips_and_shows_your_comments(): void
     {
         $this->finishTrip();
         $trip = $this->stops[0]->itinerary_id;
-        $this->actingAs($this->user)->postJson(route('plan.ratings', $trip), ['ratings' => [
-            $this->stops[0]->id => ['rating' => 5], $this->stops[1]->id => ['rating' => 4],
+        $this->actingAs($this->user)->postJson(route('plan.comments', $trip), ['comments' => [
+            $this->stops[0]->id => 'Peaceful.', $this->stops[1]->id => 'Lovely choir.',
         ]]);
 
         $html = $this->actingAs($this->user)->get(route('plan.index', ['trip' => $trip]))->assertOk()->getContent();
 
         $this->assertStringContainsString(__('giya.plan.my_title'), $html);
-        $this->assertStringContainsString(e(__('giya.hub.you_rated', ['stars' => '4.5'])), $html);
-        $this->assertStringContainsString('id="trip-'.$trip.'" class="card saved-card is-highlight"', $html, 'The trip just rated is outlined.');
+        $this->assertStringContainsString(e(trans_choice('giya.hub.you_commented', 2)), $html);
+        $this->assertStringContainsString('id="trip-'.$trip.'" class="card saved-card is-highlight"', $html, 'The trip just commented on is outlined.');
     }
 
     public function test_after_rating_the_button_opens_saved_itineraries(): void
@@ -199,9 +203,9 @@ class ArrivalNotificationTest extends TestCase
 
         $this->actingAs($this->user)->get(route('plan.show', $trip))->assertOk()->assertSee(__('giya.plan.rate_app'));
 
-        // GIYA only, no church stars: still accepted.
-        $this->actingAs($this->user)->postJson(route('plan.ratings', $trip), [
-            'ratings' => [],
+        // GIYA only, no church comments: still accepted.
+        $this->actingAs($this->user)->postJson(route('plan.comments', $trip), [
+            'comments' => [],
             'app'     => ['rating' => 4, 'comment' => 'The route was easy to follow.'],
         ])->assertOk()->assertJsonPath('app', true)->assertJsonPath('saved', 0);
 
@@ -210,8 +214,8 @@ class ArrivalNotificationTest extends TestCase
         $this->assertSame(0, Notification::where('dedupe_key', 'rate:'.$trip)->count());
 
         // Both together.
-        $this->actingAs($this->user)->postJson(route('plan.ratings', $trip), [
-            'ratings' => [$this->stops[0]->id => ['rating' => 5, 'comment' => '']],
+        $this->actingAs($this->user)->postJson(route('plan.comments', $trip), [
+            'comments' => [$this->stops[0]->id => 'A quiet place to pray.'],
             'app'     => ['rating' => 5],
         ])->assertOk()->assertJsonPath('saved', 1)->assertJsonPath('app', true);
 

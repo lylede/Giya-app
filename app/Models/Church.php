@@ -14,16 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * Three former columns are now derived, so existing Blade keeps working:
  *   $church->category      -> the category NAME (relation is churchCategory)
  *   $church->image_url     -> the primary ChurchImages row
- *   $church->rating        -> average star rating (Pending and Approved; not Flagged)
  *   $church->daily_visits  -> VisitHistory count over the last 30 days
  *   $church->mass_schedule -> recurring rows from Schedules
  */
 class Church extends Model
 {
-    /* Stars count as soon as they are given; a written comment waits for an
-       admin before it is shown (Feedback::approved). Flagged never counts. */
-    public const RATED = ['Approved', 'Pending'];
-
     protected $table = 'churches';
 
     public $timestamps = false;
@@ -35,7 +30,7 @@ class Church extends Model
         'is_featured', 'is_major', 'is_active', 'created_at', 'updated_at',
     ];
 
-    protected $appends = ['category', 'image_url', 'rating', 'daily_visits'];
+    protected $appends = ['category', 'image_url', 'daily_visits'];
 
     protected function casts(): array
     {
@@ -140,18 +135,6 @@ class Church extends Model
             ->orWhereHas('churchCategory', fn ($c) => $c->whereRaw('LOWER(name) LIKE ?', [$term])));
     }
 
-    /**
-     * Sort by average approved rating. `rating` is no longer a column, so a
-     * plain orderBy('rating') would fail - this adds the average as a computed
-     * column the database can actually sort on.
-     */
-    public function scopeOrderByRating(Builder $query, string $direction = 'desc'): Builder
-    {
-        return $query
-            ->withAvg(['feedback as avg_rating' => fn ($q) => $q->whereIn('status', self::RATED)], 'rating')
-            ->orderByRaw('avg_rating '.($direction === 'asc' ? 'asc NULLS FIRST' : 'desc NULLS LAST'));
-    }
-
     /** Sort by how many visits were logged in the last 30 days. */
     public function scopeOrderByPopularity(Builder $query): Builder
     {
@@ -181,14 +164,6 @@ class Church extends Model
     {
         return $this->primaryImage?->image_url
             ?? $this->images->first()?->image_url;
-    }
-
-    public function getRatingAttribute(): float
-    {
-        return round((float) $this->feedback()
-            ->whereIn('status', self::RATED)
-            ->whereNotNull('rating')
-            ->avg('rating'), 2);
     }
 
     public function getDailyVisitsAttribute(): int

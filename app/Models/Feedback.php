@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** ERD entity: Feedback */
+/** ERD entity: Feedback. A pilgrim's comment about a church they visited. */
 class Feedback extends Model
 {
     protected $table = 'feedback';
@@ -14,13 +14,12 @@ class Feedback extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id', 'church_id', 'visit_history_id', 'rating', 'comment', 'status', 'created_at',
+        'user_id', 'church_id', 'visit_history_id', 'comment', 'status', 'created_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'rating'     => 'integer',
             'created_at' => 'datetime',
         ];
     }

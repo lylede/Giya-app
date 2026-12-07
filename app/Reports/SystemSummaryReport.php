@@ -44,7 +44,6 @@ class SystemSummaryReport extends Report
             'itineraries'  => (clone $itineraries)->count(),
             'visits'       => (clone $visits)->count(),
             'feedback'     => (clone $feedback)->count(),
-            'rating'       => (float) (clone $feedback)->avg('rating'),
             'transactions' => (clone $transactions)->count(),
             'paid'         => (clone $paid)->count(),
             'revenue'      => (float) (clone $paid)->sum('amount'),
@@ -59,8 +58,7 @@ class SystemSummaryReport extends Report
             ['Users', $m['users']],
             ['Itineraries Created', $m['itineraries']],
             ['Pilgrimage Visits', $m['visits']],
-            ['Feedback Submitted', $m['feedback']],
-            ['Average Rating', number_format($m['rating'], 2).'★'],
+            ['Church Comments', $m['feedback']],
             ['Transactions', $m['transactions']],
             ['Paid Transactions', $m['paid']],
             ['Revenue', self::peso($m['revenue'])],
@@ -81,8 +79,7 @@ class SystemSummaryReport extends Report
         Csv::put($out, ['Users', $m['users']]);
         Csv::put($out, ['Itineraries Created', $m['itineraries']]);
         Csv::put($out, ['Pilgrimage Visits', $m['visits']]);
-        Csv::put($out, ['Feedback Submitted', $m['feedback']]);
-        Csv::put($out, ['Average Rating', round($m['rating'], 2)]);
+        Csv::put($out, ['Church Comments', $m['feedback']]);
         Csv::put($out, ['Transactions', $m['transactions']]);
         Csv::put($out, ['Paid Transactions', $m['paid']]);
         Csv::put($out, ['Revenue (PHP)', self::plainAmount($m['revenue'])]);

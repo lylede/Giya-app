@@ -70,7 +70,6 @@ class ReportController extends Controller
                 'transactions'   => (clone $transactions)->count(),
                 'revenue'        => (float) (clone $transactions)->where('status', 'Paid')->sum('amount'),
                 'feedback'       => $feedbackCount,
-                'average_rating' => $feedbackCount ? round((float) (clone $feedback)->avg('rating'), 2) : 0,
                 'visits'         => (clone $visits)->count(),
                 'itineraries'    => (clone $itineraries)->count(),
             ],

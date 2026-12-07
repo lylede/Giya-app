@@ -10,12 +10,12 @@ class FeedbackReport extends RecordReport
 {
     public function title(): string
     {
-        return 'Feedback Report';
+        return 'Church Comments Report';
     }
 
     public function columns(): array
     {
-        return ['User', 'Destination', 'Rating', 'Status', 'Comment', 'Submitted At'];
+        return ['User', 'Destination', 'Status', 'Comment', 'Submitted At'];
     }
 
     protected function query(): Builder
@@ -30,7 +30,6 @@ class FeedbackReport extends RecordReport
         return $this->query()->get()->map(fn (Feedback $f) => [
             $f->user?->name ?? 'Unknown user',
             $f->church?->name ?? 'Unknown destination',
-            $f->rating.'★',
             $f->status,
             $f->comment,
             self::screenTime($f->created_at),
@@ -39,7 +38,7 @@ class FeedbackReport extends RecordReport
 
     protected function csvHeader(): array
     {
-        return ['No.', 'User', 'Destination', 'Rating', 'Status', 'Comment', 'Submitted At'];
+        return ['No.', 'User', 'Destination', 'Status', 'Comment', 'Submitted At'];
     }
 
     protected function csvRow(mixed $f, int $i): array
@@ -48,7 +47,6 @@ class FeedbackReport extends RecordReport
             $i + 1,
             $f->user?->name ?? 'Unknown user',
             $f->church?->name ?? 'Unknown destination',
-            $f->rating,
             $f->status,
             $f->comment,
             self::csvTime($f->created_at),
