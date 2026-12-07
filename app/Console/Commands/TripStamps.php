@@ -30,11 +30,29 @@ class TripStamps extends Command
         }
 
         StampLedger::sync($user);
+        $this->line('Account: '.$user->name.' (#'.$user->id.')');
         $this->line('Trip stamps this week: '.(StampLedger::tripPairThisWeek($user->id) ? 'given' : 'not yet'));
+        $this->line('Card stamps kept: '.CardStamp::kept()->where('user_id', $user->id)->count());
+
+        /* Every trip on the account, so a trip that is not "Completed" (still
+           Active, or deleted with End Pilgrimage) shows up with the reason. */
+        $all = Itinerary::withTrashed()->where('user_id', $user->id)->latest('updated_at')->limit(15)->get();
+        $this->newLine();
+        $this->line('All trips (newest first):');
+        foreach ($all as $t) {
+            $stops = $t->stops()->count();
+            $done = $t->stops()->where('is_visited', true)->count();
+            $this->line(sprintf('  #%d %s: %s, %d of %d visited%s, updated %s',
+                $t->id, $t->name, $t->status, $done, $stops, $t->trashed() ? ', DELETED' : '', $t->updated_at?->toDayDateTimeString()));
+        }
+        if ($all->isEmpty()) {
+            $this->line('  none: check that this is the account you planned the trip with.');
+        }
 
         $trips = Itinerary::where('user_id', $user->id)->where('status', 'Completed')->latest('updated_at')->limit(10)->get();
         if ($trips->isEmpty()) {
-            $this->line('No finished trips.');
+            $this->newLine();
+            $this->line('No finished trips (status Completed), so no trip stamps to give.');
         }
 
         foreach ($trips as $trip) {
