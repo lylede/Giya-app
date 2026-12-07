@@ -417,6 +417,7 @@
                             </div>
                             <div class="svc-price">
                                 <b @class(['is-ask' => $sv->price_min === null && $sv->price_max === null])>{{ $sv->priceLabel() }}</b>
+                                @if ($sv->is_estimate)<span class="svc-est">{{ __('giya.svc.estimate') }}</span>@endif
                                 @if ($sv->price_note)<small>{{ $sv->price_note }}</small>@endif
                             </div>
                         </div>
@@ -441,6 +442,7 @@
             <div>
                 <b>{{ __('giya.svc.office_title') }}</b>
                 <p>{{ __('giya.svc.office_body') }}</p>
+                @if ($services->contains('is_estimate', true))<p>{{ __('giya.svc.estimate_note') }}</p>@endif
             </div>
             <div class="svc-office-actions">
                 @foreach (array_slice($church->phoneNumbers(), 0, 1) as [$shown, $dial])

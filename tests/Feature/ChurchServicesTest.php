@@ -72,17 +72,52 @@ class ChurchServicesTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.services.fill', $first))->assertRedirect();
         $this->assertSame(['baptism', 'confirmation', 'wedding', 'funeral'], $first->services()->pluck('kind')->all());
-        $this->assertSame(__('giya.svc.price_ask'), $first->services()->first()->priceLabel());
+        $baptism = $first->services()->first();
+        $this->assertSame('₱500 to ₱1,500', $baptism->priceLabel());
+        $this->assertTrue($baptism->is_estimate);
 
         // Again: nothing doubles up.
         $this->actingAs($admin)->post(route('admin.services.fill', $first))->assertRedirect();
         $this->assertSame(4, $first->services()->count());
 
-        $first->services()->where('kind', 'wedding')->update(['price_min' => 5000]);
+        $first->services()->where('kind', 'wedding')->update(['price_min' => 5000, 'price_max' => null, 'is_estimate' => false]);
         $this->actingAs($admin)->post(route('admin.services.fill', $second), ['from' => $first->id])->assertRedirect();
         $this->assertSame('₱5,000', $second->services()->where('kind', 'wedding')->first()->priceLabel());
 
         $this->actingAs($this->person('devotee'))->post(route('admin.services.fill', $second))->assertStatus(403);
+    }
+
+    public function test_estimates_fill_only_what_has_no_price_and_show_as_estimates(): void
+    {
+        $admin = $this->person();
+        $church = $this->church();
+        $church->services()->create(['kind' => 'baptism', 'price_min' => 300, 'price_note' => 'Our own fee', 'is_active' => true]);
+        $church->services()->create(['kind' => 'wedding', 'schedule' => 'Saturdays', 'is_active' => true]);
+
+        $this->assertSame(3, ChurchService::fillEstimates($church));
+
+        $baptism = $church->services()->where('kind', 'baptism')->sole();
+        $this->assertSame('₱300', $baptism->priceLabel());
+        $this->assertFalse($baptism->is_estimate);
+        $this->assertSame('Our own fee', $baptism->price_note);
+
+        $wedding = $church->services()->where('kind', 'wedding')->sole();
+        $this->assertSame('₱5,000 to ₱20,000', $wedding->priceLabel());
+        $this->assertTrue($wedding->is_estimate);
+        $this->assertSame('Saturdays', $wedding->schedule);
+        $this->assertSame(4, $church->services()->count());
+        $this->assertSame(0, ChurchService::fillEstimates($church));
+
+        $this->actingAs($admin)->getJson(route('admin.destinations.panel', $church))->assertOk()
+            ->assertJsonPath('services.items.1.estimate', true);
+        $this->get(route('churches.show', $church))->assertOk()
+            ->assertSee(__('giya.svc.estimate'))->assertSee(__('giya.svc.estimate_note'));
+
+        // The admin confirms the parish fee: no longer an estimate.
+        $this->actingAs($admin)->patch(route('admin.services.update', $wedding), ['kind' => 'wedding', 'price_min' => 7000, 'is_active' => '1'])->assertRedirect();
+        $this->assertFalse($wedding->fresh()->is_estimate);
+        $this->actingAs($admin)->patch(route('admin.services.update', $wedding), ['kind' => 'wedding', 'is_estimate' => '1', 'is_active' => '1'])->assertRedirect();
+        $this->assertFalse($wedding->fresh()->is_estimate, 'No fee, nothing to estimate.');
     }
 
     public function test_pilgrims_see_the_services_on_the_church_page(): void

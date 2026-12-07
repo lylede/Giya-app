@@ -1549,5 +1549,7 @@ return [
         'k_blessing' => 'Bendisyon sa balay o sakyanan',
         'k_certificate' => 'Mga sertipiko (bunyag, kumpil, kasal)',
         'k_other' => 'Laing serbisyo',
+        'estimate' => 'Gibanabana nga bayad',
+        'estimate_note' => 'Ang mga bayad nga may "Gibanabana nga bayad" kay kasagarang kantidad sa Sugbo, wala pa gikompirmar sa parokya.',
     ],
 ];

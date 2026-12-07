@@ -745,3 +745,10 @@ html[data-theme="dark"] .church-hero-category { color: #241C18; }
   .svc-top { flex-wrap: wrap; }
   .svc-price { text-align: left; max-width: none; width: 100%; padding-left: 56px; }
 }
+
+/* An estimated fee (typical Cebu amount) until the parish confirms it. */
+.svc-est {
+  display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+  background: rgba(201, 162, 39, .16); color: #7A5A00; font-size: .6875rem; font-weight: 700;
+}
+html[data-theme="dark"] .svc-est { color: var(--gold); }

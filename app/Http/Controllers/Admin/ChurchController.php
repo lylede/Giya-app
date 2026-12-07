@@ -218,7 +218,7 @@ class ChurchController extends Controller
                     'id' => $s->id, 'kind' => $s->kind, 'name' => $s->name, 'title' => $s->title(), 'icon' => $s->icon(),
                     'price' => $s->priceLabel(), 'price_min' => $s->price_min, 'price_max' => $s->price_max,
                     'price_note' => $s->price_note, 'schedule' => $s->schedule, 'requirements' => $s->requirements,
-                    'how_to' => $s->how_to, 'active' => $s->is_active, 'order' => $s->sort_order,
+                    'how_to' => $s->how_to, 'active' => $s->is_active, 'estimate' => (bool) $s->is_estimate, 'order' => $s->sort_order,
                     'update' => route('admin.services.update', $s), 'delete' => route('admin.services.destroy', $s),
                 ])->values(),
             ] : null,

@@ -1549,5 +1549,7 @@ return [
         'k_blessing' => 'Bendisyon ng bahay o sasakyan',
         'k_certificate' => 'Mga sertipiko (binyag, kumpil, kasal)',
         'k_other' => 'Ibang serbisyo',
+        'estimate' => 'Tinatayang bayad',
+        'estimate_note' => 'Ang mga bayad na may "Tinatayang bayad" ay karaniwang halaga sa Cebu, hindi pa kumpirmado ng parokyang ito.',
     ],
 ];

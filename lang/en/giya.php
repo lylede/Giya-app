@@ -1559,5 +1559,7 @@ return [
         'k_blessing' => 'House or car blessing',
         'k_certificate' => 'Certificates (baptism, confirmation, marriage)',
         'k_other' => 'Other service',
+        'estimate' => 'Estimated fee',
+        'estimate_note' => 'Fees marked "Estimated fee" are typical amounts in Cebu, not yet confirmed by this parish.',
     ],
 ];

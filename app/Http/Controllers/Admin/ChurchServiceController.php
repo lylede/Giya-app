@@ -66,9 +66,9 @@ class ChurchServiceController extends Controller
     }
 
     /**
-     * Add the usual services (baptism, confirmation, wedding, funeral) that
-     * the church does not list yet, with no price: the page says to ask the
-     * parish office until a fee is filled in. Or copy another church's list.
+     * Add the usual services (baptism, confirmation, wedding, funeral) with
+     * estimated fees, or fill estimates into ones without a price. Or copy
+     * another church's list.
      */
     public function fill(Request $request, Church $church): RedirectResponse
     {
@@ -82,21 +82,18 @@ class ChurchServiceController extends Controller
                 if ($s->kind !== 'other' && in_array($s->kind, $have, true)) {
                     continue;
                 }
-                $church->services()->create($s->only(['kind', 'name', 'price_min', 'price_max', 'price_note', 'schedule', 'requirements', 'how_to', 'is_active', 'sort_order']));
+                $church->services()->create($s->only(['kind', 'name', 'price_min', 'price_max', 'price_note', 'schedule', 'requirements', 'how_to', 'is_active', 'is_estimate', 'sort_order']));
                 $added++;
             }
 
             return $this->back($church, 'Copied '.$added.' '.\Illuminate\Support\Str::plural('service', $added).' from '.$source->name.'. Check the prices and times for this parish.');
         }
 
-        foreach (ChurchService::TYPICAL as $i => $kind) {
-            if (! in_array($kind, $have, true)) {
-                $church->services()->create(['kind' => $kind, 'sort_order' => $i, 'is_active' => true]);
-                $added++;
-            }
-        }
+        $added = ChurchService::fillEstimates($church);
 
-        return $this->back($church, 'Added '.$added.' usual '.\Illuminate\Support\Str::plural('service', $added).'. Fill in their fees and requirements.');
+        return $this->back($church, $added
+            ? 'Added estimated fees to '.$added.' usual '.\Illuminate\Support\Str::plural('service', $added).'. Confirm them with the parish and untick "Estimate".'
+            : 'The usual four already have fees.');
     }
 
     private function clean(array $data, Request $request): array
@@ -111,6 +108,7 @@ class ChurchServiceController extends Controller
             'requirements' => trim((string) ($data['requirements'] ?? '')) ?: null,
             'how_to'       => trim((string) ($data['how_to'] ?? '')) ?: null,
             'is_active'    => $request->boolean('is_active', true),
+            'is_estimate'  => $request->boolean('is_estimate') && ($data['price_min'] ?? $data['price_max'] ?? null) !== null,
         ];
     }
 

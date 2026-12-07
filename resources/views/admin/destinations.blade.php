@@ -399,6 +399,7 @@
                     <label class="dm-label" for="svNote">About the fee <span class="dm-opt">(optional)</span></label>
                     <input id="svNote" name="price_note" class="giya-input" maxlength="120" placeholder="Per child, includes the certificate. Or: love offering">
                 </div>
+                <div class="dm-bg-checks"><label><input type="checkbox" name="is_estimate" value="1" id="svEstimate"> Estimate: the parish has not confirmed this fee yet</label></div>
                 <div class="field">
                     <label class="dm-label" for="svWhen">When</label>
                     <input id="svWhen" name="schedule" class="giya-input" maxlength="160" placeholder="Sundays, 11:00 AM, after the 10:00 Mass">
@@ -1033,7 +1034,9 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
             if (!sv) { sideBody.innerHTML = '<p class="dm-side-empty">Run "php artisan migrate" to add services.</p>'; return; }
             html = '<div class="dm-side-actions"><button type="button" class="btn btn-primary btn-sm" data-sv-add><i class="bi bi-plus-lg"></i> Add service</button>'
                  + '<form method="POST" action="' + esc(sv.fill) + '"><input type="hidden" name="_token" value="' + CSRF + '">'
-                 + '<button class="btn btn-outline btn-sm" title="Baptism, confirmation, wedding and funeral, without fees">Add the usual four</button></form></div>'
+                 + '<button class="btn btn-outline btn-sm" title="Baptism, confirmation, wedding and funeral with estimated fees. Ones you already priced stay as they are.">Add the usual four</button></form></div>'
+                 + (sv.items.some(function (x) { return x.estimate; })
+                    ? '<p class="dm-sv-est"><i class="bi bi-info-circle"></i><span>Fees marked <b>Estimate</b> are typical Cebu amounts. Confirm them with the parish office, then edit and untick "Estimate".</span></p>' : '')
                  + (sv.from.length
                     ? '<form method="POST" action="' + esc(sv.fill) + '" class="dm-sv-copy"><input type="hidden" name="_token" value="' + CSRF + '">'
                       + '<select name="from" class="giya-input is-compact" aria-label="Copy the services of another church" required><option value="">Copy from another church…</option>'
@@ -1045,6 +1048,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                              + '<span class="dm-hl-noimg"><i class="bi bi-' + esc(x.icon) + '"></i></span>'
                              + '<div class="dm-hl-text"><b>' + esc(x.title) + '</b>'
                              + '<small class="dm-tag' + (x.price_min !== null || x.price_max !== null ? ' is-ok' : '') + '">' + esc(x.price) + '</small>'
+                             + (x.estimate ? ' <small class="dm-tag is-warn">Estimate</small>' : '')
                              + (x.active ? '' : ' <small class="dm-tag">Hidden</small>')
                              + (x.schedule ? '<span>' + esc(x.schedule) + '</span>' : '') + '</div>'
                              + '<div class="dm-hl-act">'
@@ -1129,6 +1133,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         document.getElementById('svReq').value = item ? (item.requirements || '') : '';
         document.getElementById('svHow').value = item ? (item.how_to || '') : '';
         document.getElementById('svActive').checked = item ? !!item.active : true;
+        document.getElementById('svEstimate').checked = item ? !!item.estimate : false;
         document.getElementById('svOrder').value = item ? item.order : sideData.services.items.length;
         GiyaUI.Modal.open('svModal');
     }
