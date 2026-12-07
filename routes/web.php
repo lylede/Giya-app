@@ -82,6 +82,8 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::post('/profile/review', [ProfileController::class, 'storeReview'])->middleware(['throttle:giya-actions', 'confirmed.email'])->name('profile.review');
 
+    Route::get('/mass', [\App\Http\Controllers\MassCheckInController::class, 'show'])->name('mass.show');
+    Route::post('/mass', [\App\Http\Controllers\MassCheckInController::class, 'store'])->middleware('throttle:giya-actions')->name('mass.store');
     Route::patch('/profile/parish', [ProfileController::class, 'updateParish'])->middleware('throttle:giya-actions')->name('profile.parish');
 
     /* Pilgrim Passport: a page per church, badges collected there, the church stamp */
@@ -129,6 +131,9 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
             Route::post('/{itinerary}/stops/{stop}/visit', 'mark')->middleware('throttle:giya-actions')->name('quests.mark');
             Route::get('/{itinerary}/stops/{stop}/stamp', 'stamp')->name('quests.stamp');
         });
+        // The story of a finished trip (TripStoryController).
+        Route::get('/{itinerary}/story', [\App\Http\Controllers\TripStoryController::class, 'edit'])->name('story');
+        Route::post('/{itinerary}/story', [\App\Http\Controllers\TripStoryController::class, 'save'])->middleware('throttle:giya-actions')->name('story.save');
         // Share with family or a parish group (SharedItineraryController).
         Route::post('/{itinerary}/share', [\App\Http\Controllers\SharedItineraryController::class, 'share'])->middleware('throttle:giya-actions')->name('share');
         Route::delete('/{itinerary}/share', [\App\Http\Controllers\SharedItineraryController::class, 'unshare'])->name('unshare');
@@ -240,6 +245,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::post('/passport/events', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeEvent'])->name('passport.events.store');
     Route::put('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateEvent'])->name('passport.events.update');
     Route::delete('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyEvent'])->name('passport.events.destroy');
+    Route::patch('/passport/mass/{stamp}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'revokeMass'])->name('passport.mass.revoke');
     Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');
     Route::put('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateQuest'])->name('passport.quests.update');
     Route::delete('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyQuest'])->name('passport.quests.destroy');
@@ -258,6 +264,8 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::get('/feedback',              [AdminFeedbackController::class, 'index'])->name('feedback');
     Route::patch('/feedback/{feedback}', [AdminFeedbackController::class, 'update'])->name('feedback.update');
     Route::get('/app-feedback', [\App\Http\Controllers\Admin\AppFeedbackController::class, 'index'])->name('app-feedback');
+    Route::get('/stories', [\App\Http\Controllers\Admin\TripStoryController::class, 'index'])->name('stories');
+    Route::patch('/stories/{story}', [\App\Http\Controllers\Admin\TripStoryController::class, 'update'])->name('stories.update');
     Route::get('/app-feedback/download', [\App\Http\Controllers\Admin\AppFeedbackController::class, 'download'])->name('app-feedback.download');
 
     Route::get('/transactions', [AdminTransactionController::class, 'index'])->name('transactions');

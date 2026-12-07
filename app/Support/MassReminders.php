@@ -81,7 +81,7 @@ class MassReminders
             (bool) $church   => __('giya.parish.remind_parish', ['church' => $church->name]),
             default          => __('giya.parish.remind_any'),
         };
-        $url = $church ? route('churches.show', $church) : route('map');
+        $url = route('mass.show');
 
         $made = Notification::insertOrIgnore([[
             'user_id'    => $user->id,

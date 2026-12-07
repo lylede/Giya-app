@@ -136,6 +136,9 @@
                         @if ($itinerary->status === 'Completed')
                             {{-- How many churches this devotee commented on, or a way to comment. --}}
                             <div class="saved-stars">
+                                <a href="{{ route('plan.story', $itinerary) }}" class="btn btn-outline btn-sm">
+                                    <i class="bi bi-pencil-square"></i> {{ __('giya.story.write_btn') }}
+                                </a>
                                 @if (isset($myComments[$itinerary->id]))
                                     <span><i class="bi bi-giya-comment"></i> {{ trans_choice('giya.hub.you_commented', (int) $myComments[$itinerary->id]) }}</span>
                                 @else

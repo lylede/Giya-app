@@ -397,6 +397,15 @@
             @endif
         @endauth
 
+        @if ($stories->isNotEmpty())
+            <h3 class="church-stories-title">{{ __('giya.story.on_church') }}</h3>
+            <div class="church-stories">
+                @foreach ($stories as $story)
+                    @include('passport.story-card', ['story' => $story])
+                @endforeach
+            </div>
+        @endif
+
         @if ($comments->count())
             <div class="church-review-list">
                 @foreach ($comments as $feedback)

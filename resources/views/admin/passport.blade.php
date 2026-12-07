@@ -8,6 +8,7 @@
 <nav class="sm-tabs" aria-label="Passport views">
     <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events</a>
     <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Quests for every church</a>
+    <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos</a>
 </nav>
 
 <div class="stat-row">
@@ -16,7 +17,42 @@
     <x-stat-tile icon="giya-tally" label="Events finished by pilgrims" :value="$summary['done']" tone="green" />
 </div>
 
-@if ($tab === 'events')
+@if ($tab === 'mass')
+    <div class="card adm-panel">
+        <div class="pl-head">
+            <div>
+                <h2 class="dm-panel-title">Sunday Mass photos</h2>
+                <p class="pl-sub">Each one gave a stamp at once. If a photo is not proof of Mass (a screenshot, a selfie at home), remove the stamp: the pilgrim is told your reason in the bell.</p>
+            </div>
+        </div>
+        @if (! $masses || $masses->isEmpty())
+            <x-empty-state icon="camera-fill" title="No Mass check-ins yet" desc="They appear here when pilgrims check in at Mass on a weekend." />
+        @else
+            <ul class="mp-grid">
+                @foreach ($masses as $m)
+                    <li @class(['mp-card', 'is-removed' => $m->revoked_at])>
+                        <a href="{{ $m->photo() }}" target="_blank" rel="noopener"><img src="{{ $m->photo() }}" alt="Mass photo from {{ $m->user->name ?? 'a pilgrim' }}" loading="lazy"></a>
+                        <div class="mp-body">
+                            <b>{{ $m->user->name ?? 'Deleted user' }}</b>
+                            <span>{{ $m->church->name ?? 'A church' }}</span>
+                            <small>{{ $m->earned_at?->format('D, M j, g:i A') }}</small>
+                            @if ($m->revoked_at)
+                                <small class="mp-removed">Removed: {{ $m->revoked_reason }}</small>
+                            @else
+                                <form method="POST" action="{{ route('admin.passport.mass.revoke', $m) }}" class="mp-form">
+                                    @csrf @method('PATCH')
+                                    <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why it is not proof" aria-label="Reason">
+                                    <button type="submit" class="btn btn-outline btn-sm">Remove stamp</button>
+                                </form>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="mt-3"><x-pagination :paginator="$masses" /></div>
+        @endif
+    </div>
+@elseif ($tab === 'events')
     <div class="card adm-panel">
         <div class="pl-head">
             <div>

@@ -86,6 +86,7 @@ class PassportController extends Controller
         }
 
         $stamp = PassportBook::collect($user, $church, $badge, $photo, $badge === 'candle' ? ($data['note'] ?? null) : null);
+        \App\Support\StampLedger::sync($user);
 
         return redirect()->route('passport.page', $church)
             ->with('just_stamped', (bool) $stamp)

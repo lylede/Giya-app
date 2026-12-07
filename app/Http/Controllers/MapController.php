@@ -204,6 +204,13 @@ class MapController extends Controller
             ? \App\Support\PassportBook::page(\Illuminate\Support\Facades\Auth::user(), $church)
             : null;
 
-        return view('churches.show', compact('church', 'myVisit', 'myComment', 'passportPage'));
+        // Approved trip stories from pilgrims whose trip stopped here.
+        $stories = \Illuminate\Support\Facades\Schema::hasTable('trip_stories')
+            ? \App\Models\TripStory::with('user', 'itinerary.stops')->where('status', 'Approved')
+                ->whereHas('itinerary.stops', fn ($q) => $q->where('church_id', $church->id))
+                ->latest('updated_at')->limit(3)->get()
+            : collect();
+
+        return view('churches.show', compact('church', 'myVisit', 'myComment', 'passportPage', 'stories'));
     }
 }

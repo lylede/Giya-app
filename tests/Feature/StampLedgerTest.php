@@ -1,0 +1,156 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CardStamp;
+use App\Models\Church;
+use App\Models\ChurchCategory;
+use App\Models\Itinerary;
+use App\Models\ItineraryStop;
+use App\Models\ItineraryType;
+use App\Models\PassportBadge;
+use App\Models\TripStory;
+use App\Models\User;
+use App\Support\PilgrimPassport;
+use App\Support\StampCard;
+use App\Support\StampLedger;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+/**
+ * Where card stamps come from: 2 for a finished trip of 3+ churches with
+ * its quests (one pair a week), 1 per passport event; and trip stories.
+ */
+class StampLedgerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow(Carbon::parse('2026-12-09 15:00:00', 'Asia/Manila'));   // a Wednesday
+        $this->user = User::create([
+            'name' => 'Juan Cruz', 'email' => 'juan@example.com', 'password_hash' => bcrypt('x'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    /** A finished trip of this many churches; with $quests, all three visit quests at each. */
+    private function trip(int $churches, bool $quests = true, string $type = 'Custom'): Itinerary
+    {
+        $cat = ChurchCategory::firstOrCreate(['name' => 'Church'], ['created_at' => now(), 'updated_at' => now()]);
+        $t = ItineraryType::firstOrCreate(['name' => $type], ['is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $trip = Itinerary::create(['user_id' => $this->user->id, 'itinerary_type_id' => $t->id, 'name' => $type.' trip '.uniqid(),
+            'status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+
+        for ($i = 0; $i < $churches; $i++) {
+            $c = Church::create(['name' => 'Church '.uniqid(), 'category_id' => $cat->id, 'location' => 'Cebu',
+                'latitude' => 10.3, 'longitude' => 123.9, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            ItineraryStop::create(['itinerary_id' => $trip->id, 'church_id' => $c->id, 'stop_order' => $i + 1,
+                'is_visited' => true, 'visited_at' => now()]);
+            foreach ($quests ? StampLedger::TRIP_QUESTS : ['pray'] as $q) {
+                PassportBadge::create(['user_id' => $this->user->id, 'church_id' => $c->id, 'badge' => $q,
+                    'photo_url' => $q === 'photo' ? '/p.jpg' : null, 'completed_at' => now()]);
+            }
+        }
+
+        return $trip;
+    }
+
+    public function test_a_finished_trip_of_three_churches_with_its_quests_gives_two_stamps(): void
+    {
+        $this->trip(3);
+        StampLedger::sync($this->user);
+
+        $this->assertSame(2, CardStamp::where('source', 'trip')->count());
+        $this->assertSame(2, StampCard::for($this->user)['total']);
+    }
+
+    public function test_quests_missing_at_one_church_mean_no_stamps_yet(): void
+    {
+        $trip = $this->trip(3, quests: false);
+        StampLedger::sync($this->user);
+
+        $this->assertSame(0, CardStamp::count());
+        $this->assertCount(3, StampLedger::tripStatus($trip)['missing']);
+    }
+
+    public function test_two_churches_are_not_enough(): void
+    {
+        $this->trip(2);
+        StampLedger::sync($this->user);
+
+        $this->assertSame(0, CardStamp::count());
+    }
+
+    public function test_a_visita_counts_the_same_and_trips_share_one_pair_a_week(): void
+    {
+        $this->trip(7, type: 'Visita Iglesia');
+        $this->trip(3);
+        StampLedger::sync($this->user);
+        StampLedger::sync($this->user);
+
+        $this->assertSame(2, CardStamp::where('source', 'trip')->count(), 'One pair a week, however many trips.');
+
+        // Next week, a new trip earns again; last week's second trip does not carry over.
+        Carbon::setTestNow(Carbon::parse('2026-12-16 15:00:00', 'Asia/Manila'));
+        StampLedger::sync($this->user);
+        $this->assertSame(2, CardStamp::where('source', 'trip')->count());
+
+        $this->trip(3);
+        StampLedger::sync($this->user);
+        $this->assertSame(4, CardStamp::where('source', 'trip')->count());
+    }
+
+    public function test_a_finished_event_gives_one_stamp(): void
+    {
+        $this->assertTrue(StampLedger::addEvent($this->user, 7));
+        $this->assertFalse(StampLedger::addEvent($this->user, 7), 'Once per event.');
+
+        $this->assertSame(1, StampCard::for($this->user)['total']);
+    }
+
+    public function test_a_trip_story_is_sent_for_approval_then_public_with_a_badge(): void
+    {
+        $trip = $this->trip(3);
+
+        $this->actingAs($this->user)->get(route('plan.story', $trip))->assertOk()->assertSee(__('giya.story.title'));
+        $this->actingAs($this->user)->post(route('plan.story.save', $trip), ['title' => 'Three churches in Liloan',
+            'body' => 'We started at dawn and lit candles for Lola at every church. The bells at the last one were beautiful.'])
+            ->assertRedirect(route('plan.story', $trip));
+
+        $story = TripStory::sole();
+        $this->assertSame('Pending', $story->status);
+
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.com', 'password_hash' => bcrypt('x'),
+            'role' => 'admin', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($admin)->get(route('admin.stories'))->assertOk()->assertSee('Three churches in Liloan');
+        $this->actingAs($admin)->patch(route('admin.stories.update', $story), ['status' => 'Approved'])->assertRedirect();
+
+        $church = $trip->stops()->first()->church;
+        $this->actingAs($this->user)->get(route('churches.show', $church))->assertSee('Three churches in Liloan');
+
+        $badge = collect(PilgrimPassport::badges($this->user))->firstWhere('key', 'story_1');
+        $this->assertTrue($badge['earned']);
+    }
+
+    public function test_a_story_needs_a_few_sentences_and_a_finished_trip_of_your_own(): void
+    {
+        $trip = $this->trip(3);
+        $this->actingAs($this->user)->post(route('plan.story.save', $trip), ['title' => 'Short', 'body' => 'Nice.'])
+            ->assertSessionHasErrors('body');
+
+        $other = User::create(['name' => 'Other', 'email' => 'o@example.com', 'password_hash' => bcrypt('x'),
+            'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($other)->get(route('plan.story', $trip))->assertForbidden();
+    }
+}

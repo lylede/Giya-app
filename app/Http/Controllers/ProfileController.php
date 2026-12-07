@@ -25,7 +25,7 @@ class ProfileController extends Controller
         $user = Auth::user();
 
         // In case a visit was recorded somewhere that did not hand out its reward.
-        \App\Support\StampCard::grant($user);
+        \App\Support\StampLedger::sync($user);
 
         return view('profile', [
             'user'        => $user,

@@ -28,13 +28,18 @@ class PassportAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = $request->query('view') === 'quests' ? 'quests' : 'events';
+        $tab = in_array($request->query('view'), ['quests', 'mass'], true) ? $request->query('view') : 'events';
 
         return view('admin.passport', [
             'tab'      => $tab,
             'events'   => PassportEvent::with('church', 'tasks')->withCount('completions as finished_count')
                 ->orderByDesc('starts_on')->orderByDesc('id')->get(),
             'quests'   => PassportQuest::orderBy('sort_order')->orderBy('id')->get(),
+            // Sunday Mass check-ins with their photo, newest first.
+            'masses'   => $tab === 'mass' && \App\Support\StampLedger::ready()
+                ? \App\Models\CardStamp::with('user:id,name,email', 'church:id,name')->where('source', 'mass')
+                    ->latest('earned_at')->paginate(24)->withQueryString()
+                : null,
             'churches' => Church::active()->orderBy('name')->get(['id', 'name']),
             'summary'  => [
                 'stamps'  => ChurchStamp::count(),
@@ -138,6 +143,20 @@ class PassportAdminController extends Controller
         $event->tasks()->whereNotIn('id', $keep)->delete();
 
         return $event;
+    }
+
+    /* ── Mass photos ────────────────────────────────────────────────────── */
+
+    /** Remove a Mass stamp whose photo is not proof of Mass. The pilgrim is told why. */
+    public function revokeMass(Request $request, \App\Models\CardStamp $stamp): RedirectResponse
+    {
+        abort_unless($stamp->source === 'mass', 404);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+
+        \App\Support\StampLedger::revoke($stamp, $data['reason']);
+
+        return redirect()->route('admin.passport', ['view' => 'mass'])
+            ->with('success', 'Removed the Mass stamp of '.($stamp->user->name ?? 'a pilgrim').'. They were told why.');
     }
 
     /* ── Quests for every church ────────────────────────────────────────── */

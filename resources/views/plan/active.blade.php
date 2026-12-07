@@ -282,6 +282,7 @@
                         <a href="{{ route('profile').'#passport' }}">{{ __('giya.book.see_passport') }}</a></p>
                 @endif
             </div>
+            <p class="rate-story"><a href="{{ route('plan.story', $itinerary) }}"><i class="bi bi-pencil-square" aria-hidden="true"></i> {{ __('giya.story.write_cta') }}</a></p>
             <p class="rate-ask">{{ __('giya.plan.rate_ask') }}</p>
             <div id="rateList" class="rate-list"></div>
             {{-- About GIYA itself, not a church: goes to the admins' App Feedback. --}}

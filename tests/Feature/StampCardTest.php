@@ -58,28 +58,67 @@ class StampCardTest extends TestCase
         ]);
     }
 
-    /** A visit this many weeks ago (0 is this week). */
+    /** A Sunday Mass stamp this many weeks ago (0 is this Sunday), as the Mass check-in gives. */
     private function visitWeeksAgo(int ...$weeks): void
     {
-        foreach ($weeks as $w) {
-            VisitHistory::create([
+        foreach (array_unique($weeks) as $w) {
+            $at = now()->subWeeks($w);
+            $visit = VisitHistory::create([
                 'user_id' => $this->user->id, 'church_id' => $this->church->id,
-                'visited_at' => now()->subWeeks($w), 'completion_status' => 'Completed',
+                'visited_at' => $at, 'completion_status' => 'Completed',
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            \App\Models\CardStamp::create(['user_id' => $this->user->id, 'source' => 'mass', 'source_id' => $visit->id,
+                'period' => StampCard::weekOf($at), 'church_id' => $this->church->id, 'photo_url' => '/x.jpg', 'earned_at' => $at]);
         }
     }
 
-    public function test_one_stamp_per_sunday_however_many_visits(): void
+    private function massCheckIn(array $where = ['lat' => 10.29, 'lng' => 123.9])
     {
-        $this->visitWeeksAgo(0, 0, 0, 1, 3);
+        return $this->actingAs($this->user)->post(route('mass.store'),
+            $where + ['photo' => \Illuminate\Http\UploadedFile::fake()->image('mass.jpg', 800, 600)]);
+    }
+
+    public function test_one_mass_stamp_per_weekend_with_a_photo(): void
+    {
+        $this->massCheckIn()->assertRedirect(route('profile'))->assertSessionHasNoErrors();
+        $this->massCheckIn()->assertSessionHasErrors('mass');
 
         $card = StampCard::for($this->user);
-
-        $this->assertSame(3, $card['total']);
-        $this->assertSame(3, $card['filled']);
-        $this->assertSame(1, $card['card']);
+        $this->assertSame(1, $card['total']);
         $this->assertTrue($card['stamped_now']);
+        $this->assertSame('mass', $card['stamps'][0]->source);
+    }
+
+    public function test_mass_check_in_needs_a_photo_a_church_and_a_weekend(): void
+    {
+        $this->actingAs($this->user)->post(route('mass.store'), ['lat' => 10.29, 'lng' => 123.9])->assertSessionHasErrors('photo');
+        $this->massCheckIn(['lat' => 10.40, 'lng' => 123.70])->assertSessionHasErrors('mass');
+
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Manila'));   // a Wednesday
+        $this->massCheckIn()->assertSessionHasErrors('mass');
+        $this->assertSame(0, \App\Models\CardStamp::count());
+    }
+
+    public function test_a_visit_alone_is_not_a_stamp(): void
+    {
+        VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
+            'visited_at' => now(), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->assertSame(0, StampCard::for($this->user)['total']);
+    }
+
+    public function test_an_admin_can_remove_a_fake_mass_stamp(): void
+    {
+        $this->massCheckIn();
+        $stamp = \App\Models\CardStamp::sole();
+        $admin = $this->person('admin@example.com', 'admin');
+
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'mass']))->assertOk()->assertSee('Remove stamp');
+        $this->actingAs($admin)->patch(route('admin.passport.mass.revoke', $stamp), ['reason' => 'A screenshot, not a photo from Mass'])->assertRedirect();
+
+        $this->assertSame(0, StampCard::for($this->user)['total']);
+        $this->assertSame(1, \App\Models\Notification::where('user_id', $this->user->id)->where('title', __('giya.ledger.revoked_title'))->count());
     }
 
     public function test_streaks_count_weeks_in_a_row(): void
@@ -104,6 +143,7 @@ class StampCardTest extends TestCase
     public function test_a_full_card_gives_an_extra_itinerary_once(): void
     {
         $this->visitWeeksAgo(0, 1, 2, 3, 4, 5, 6);
+        \App\Models\StampReward::query()->delete();
 
         $this->assertSame(3, Itinerary::limitFor($this->user->id));
 
@@ -222,32 +262,6 @@ class StampCardTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_a_weekday_visit_is_not_a_sunday_stamp(): void
-    {
-        VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
-            'visited_at' => now()->subDays(4), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
-
-        $this->assertSame(0, StampCard::for($this->user)['total'], 'Wednesday is not Mass on the weekend.');
-    }
-
-    public function test_with_mass_times_only_a_check_in_at_mass_counts(): void
-    {
-        \App\Models\Schedule::create(['church_id' => $this->church->id, 'event_name' => 'Sunday Mass', 'event_type' => 'Mass',
-            'start_time' => '06:00:00', 'end_time' => '07:00:00', 'status' => 'Published', 'is_recurring' => true,
-            'recurrence' => 'Weekly (Sunday)', 'recurrence_rule' => ['type' => 'weekly', 'days' => [0]],
-            'created_at' => now(), 'updated_at' => now()]);
-        \App\Support\MassTime::forget();
-
-        $visit = fn ($at) => VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
-            'visited_at' => Carbon::parse($at, 'Asia/Manila'), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
-
-        $visit('2026-12-06 14:00');   // a Sunday afternoon, no Mass then
-        $this->assertSame(0, StampCard::for($this->user)['total']);
-
-        $visit('2026-12-13 05:40');   // 20 minutes before the 6 AM Mass
-        $this->assertSame(1, StampCard::for($this->user)['total']);
-    }
-
     public function test_the_card_shows_a_gospel_line(): void
     {
         $this->visitWeeksAgo(0);
@@ -282,8 +296,7 @@ class StampCardTest extends TestCase
     public function test_no_reminder_after_mass_or_with_reminders_off(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-19 18:30:00', 'Asia/Manila'));
-        VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id,
-            'visited_at' => now(), 'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+        $this->visitWeeksAgo(0);   // checked in at the anticipated Mass
         $this->assertFalse(\App\Support\MassReminders::deliverFor($this->user), 'Already at the anticipated Mass.');
 
         $other = $this->person('other@example.com', 'devotee');

@@ -97,6 +97,10 @@ class PassportEvents
             StampCard::give($user, $event->reward_type, $event->rewardValue(), ['event_id' => $event->id]);
         }
 
+        // One stamp on the 7-stamp card for every event finished.
+        StampLedger::addEvent($user, $event->id);
+        StampCard::grant($user);
+
         $title = __('giya.events.note_title', ['event' => $event->title]);
         $body = $event->rewardLabel()
             ? __('giya.events.note_reward', ['reward' => $event->rewardLabel()])

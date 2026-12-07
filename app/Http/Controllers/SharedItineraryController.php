@@ -59,6 +59,11 @@ class SharedItineraryController extends Controller
             'owner'     => $itinerary->user?->firstName() ?? 'A pilgrim',
             'mine'      => Auth::id() === $itinerary->user_id,
             'atLimit'   => Auth::check() && Itinerary::atFreeLimit(Auth::user()),
+            // The owner's story of this trip, once an admin approved it.
+            'story'     => \Illuminate\Support\Facades\Schema::hasTable('trip_stories')
+                ? \App\Models\TripStory::with('user', 'itinerary')->where('itinerary_id', $itinerary->id)
+                    ->where('user_id', $itinerary->user_id)->where('status', 'Approved')->first()
+                : null,
         ]);
     }
 

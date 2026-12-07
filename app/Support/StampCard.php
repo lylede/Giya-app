@@ -13,15 +13,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * The pilgrim stamp card on Profile, like a coffee shop's loyalty card.
  *
- * One stamp for every weekend the pilgrim goes to Sunday Mass: a check-in
- * on a Saturday (the anticipated Mass) or a Sunday during one of the
- * church's Mass times, or any weekend check-in at a church whose Mass
- * times are not entered yet (MassTime). The card rewards coming back to
- * Mass, not visiting many churches in one day. Seven stamps fill a card, and the
- * seventh gives the reward the admin set (Transactions > Stamp card).
- * Then a fresh card starts.
+ * Stamps come from StampLedger: 2 for a finished trip of 3+ churches with
+ * its quests (one pair a week), 1 for each passport event, and 1 for each
+ * weekend at Mass with a photo. Seven stamps fill a card, and the seventh
+ * gives the reward the admin set (Transactions > Stamp card). Then a fresh
+ * card starts.
  *
- * The same weekends give the streak achievements: Sundays in a row.
+ * The Mass weekends give the streak achievements: Sundays in a row.
  */
 class StampCard
 {
@@ -72,15 +70,10 @@ class StampCard
         };
     }
 
-    /** @return array<int, string> the weekends (their Saturdays) with Sunday Mass, oldest first */
+    /** @return array<int, string> the weekends (their Saturdays) with a Mass stamp, oldest first */
     public static function weeks(int $userId): array
     {
-        return VisitHistory::where('user_id', $userId)
-            ->whereNotNull('visited_at')
-            ->get(['church_id', 'visited_at'])
-            ->filter(fn ($v) => MassTime::countsAsSundayMass((int) $v->church_id, $v->visited_at))
-            ->map(fn ($v) => self::weekOf($v->visited_at))
-            ->unique()->sort()->values()->all();
+        return StampLedger::massWeekends($userId);
     }
 
     /** Runs of weeks in a row: [current, best]. */
@@ -130,25 +123,26 @@ class StampCard
     /** Everything the card on Profile shows. */
     public static function for(User $user): array
     {
-        $weeks = self::weeks($user->id);
-        $total = count($weeks);
-        [$current, $best] = self::streaks($weeks);
+        $all = StampLedger::stamps($user->id)->values();
+        $total = $all->count();
+        [$current, $best] = self::streaks(self::weeks($user->id));
         $thisWeek = self::weekOf(now());
-        // "Stamped now" only means something on the weekend itself.
-        $stampedNow = MassTime::isWeekend(now()->timezone(config('app.timezone'))) && in_array($thisWeek, $weeks, true);
+        $massNow = StampLedger::massThisWeekend($user->id);
+        $stampedNow = (bool) $massNow;
 
         $done = intdiv($total, self::PER_CARD);
         $filled = $total % self::PER_CARD;
         $card = $done + 1;
 
-        /* Just filled this week: keep showing the full card with its reward
-           until next week's stamp starts the new one. */
-        if ($filled === 0 && $done > 0 && $stampedNow) {
+        /* Just filled: keep showing the full card with its reward for a week,
+           until the next stamp starts the new one. */
+        if ($filled === 0 && $done > 0 && $all->last()?->earned_at?->gt(now()->subWeek())) {
             $card = $done;
             $filled = self::PER_CARD;
         }
 
-        $stamps = array_slice($weeks, ($card - 1) * self::PER_CARD, $filled);
+        $stamps = $all->slice(($card - 1) * self::PER_CARD, $filled)->values();
+        $lastMass = $all->where('source', 'mass')->last();
 
         $given = StampReward::ready()
             ? StampReward::where('user_id', $user->id)->where('card_number', $card)->first()
@@ -158,9 +152,11 @@ class StampCard
             'card'        => $card,
             'filled'      => $filled,
             'per_card'    => self::PER_CARD,
-            'stamps'      => array_map(fn ($w) => Carbon::parse($w)->addDay(), $stamps),   // the Sunday
-            // A line from the Gospels with the latest stamp, or for the coming Sunday.
-            'verse'       => GospelVerses::forWeekend(Carbon::parse($stamps ? end($stamps) : $thisWeek)),
+            'stamps'      => $stamps,   // CardStamp rows: source trip, event or mass
+            // A line from the Gospels with the latest Mass stamp, or for the coming Sunday.
+            'verse'       => GospelVerses::forWeekend(Carbon::parse($lastMass ? $lastMass->period : $thisWeek)),
+            'is_weekend'  => MassTime::isWeekend(now()->timezone(config('app.timezone'))),
+            'trip_done'   => StampLedger::ready() && (bool) StampLedger::tripPairThisWeek($user->id),
             'completed'   => $done,
             'total'       => $total,
             'stamped_now' => $stampedNow,
@@ -184,7 +180,7 @@ class StampCard
             return [];
         }
 
-        $done = intdiv(count(self::weeks($user->id)), self::PER_CARD);
+        $done = intdiv(StampLedger::stamps($user->id)->count(), self::PER_CARD);
         $have = (int) StampReward::where('user_id', $user->id)->max('card_number');
         $given = [];
 

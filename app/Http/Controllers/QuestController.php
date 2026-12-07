@@ -122,6 +122,8 @@ class QuestController extends Controller
         // The same quest is a badge on that church's passport page.
         $stamped = PassportBook::collect(Auth::user(), $stop->church, $quest, $photo,
             $quest === 'candle' ? ($data['note'] ?? null) : null);
+        // A finished trip's last quest can earn its two card stamps.
+        \App\Support\StampLedger::sync(Auth::user());
 
         return redirect()->route('plan.quests', ['itinerary' => $itinerary->id, 'stop' => $stop->id])
             ->with('success', $stamped ? __('giya.book.stamped_toast') : __('giya.quest.done_toast'));

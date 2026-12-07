@@ -37,6 +37,10 @@ class PilgrimPassport
         'candles_10'      => ['icon' => 'giya-candle',    'goal' => 10],
         'photos_5'        => ['icon' => 'camera-fill',    'goal' => 5],
         'quests_25'       => ['icon' => 'award-fill',     'goal' => 25],
+        // Sharing the experience: approved trip stories.
+        'story_1'         => ['icon' => 'pencil-square',  'goal' => 1],
+        'story_5'         => ['icon' => 'giya-comment',   'goal' => 5],
+        'story_10'        => ['icon' => 'trophy-fill',    'goal' => 10],
     ];
 
     /**
@@ -121,6 +125,9 @@ class PilgrimPassport
         $badge = PassportBook::ready() ? 'badge' : 'quest';
 
         [, $bestSundays] = StampCard::streaks(StampCard::weeks($user->id));
+        $stories = \Illuminate\Support\Facades\Schema::hasTable('trip_stories')
+            ? \App\Models\TripStory::where('user_id', $user->id)->where('status', 'Approved')->count()
+            : 0;
         $cards = \App\Models\StampReward::ready()
             ? \App\Models\StampReward::where('user_id', $user->id)->whereNotNull('card_number')->count()
             : 0;
@@ -139,6 +146,9 @@ class PilgrimPassport
             'sundays_12'      => $bestSundays,
             'sundays_52'      => $bestSundays,
             'card_filled'     => $cards,
+            'story_1'         => $stories,
+            'story_5'         => $stories,
+            'story_10'        => $stories,
         ];
     }
 }

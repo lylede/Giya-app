@@ -28,6 +28,10 @@
         @endforeach
     </ol>
 
+    @if ($story)
+        @include('passport.story-card', ['story' => $story])
+    @endif
+
     <div class="shared-actions">
         @guest
             <p class="shared-help">{{ __('giya.share.guest_help') }}</p>

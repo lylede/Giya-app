@@ -461,7 +461,7 @@ class ItineraryController extends Controller
 
         // A new week with a visit is a new stamp; a full card gives its reward.
         if ($user = Auth::user()) {
-            \App\Support\StampCard::grant($user);
+            \App\Support\StampLedger::sync($user);
         }
 
         return $last;
