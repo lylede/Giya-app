@@ -207,6 +207,24 @@ class ChurchController extends Controller
                     'delete'      => route('admin.highlights.destroy', $h),
                 ])->values(),
             ],
+            // Passport page: the standard badges, and this church's own.
+            'passport' => [
+                'add'      => route('admin.badges.store', $church),
+                'standard' => collect(\App\Support\PassportBook::badgesFor($church))
+                    ->whereNull('custom')->pluck('title')->values(),
+                'stamps'   => \App\Support\PassportBook::ready()
+                    ? \App\Models\ChurchStamp::where('church_id', $church->id)->count() : 0,
+                'items'    => \App\Support\PassportBook::ready() ? $church->passportBadges()->get()->map(fn ($b) => [
+                    'id'          => $b->id,
+                    'title'       => $b->title,
+                    'description' => $b->description,
+                    'photo'       => $b->needs_photo,
+                    'required'    => $b->is_required,
+                    'order'       => $b->sort_order,
+                    'update'      => route('admin.badges.update', $b),
+                    'delete'      => route('admin.badges.destroy', $b),
+                ])->values() : [],
+            ],
             'feedback' => [
                 'count'   => (int) $church->approved_reviews,
                 'pending' => $church->feedback()->where('status', 'Pending')->count(),

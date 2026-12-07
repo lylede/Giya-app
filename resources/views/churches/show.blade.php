@@ -155,6 +155,18 @@
 
 <div class="church-detail-page page-wrap">
 
+    {{-- This church's page in the pilgrim's Passport: its badges and stamp. --}}
+    @if ($passportPage)
+        <a href="{{ route('passport.page', $church) }}" @class(['church-passport-link', 'is-approved' => $passportPage['stamp']])>
+            <span class="church-passport-seal">@include('passport.seal', ['church' => $church, 'stamp' => $passportPage['stamp'], 'size' => 44, 'id' => 'cp'.$church->id])</span>
+            <span class="church-passport-text">
+                <b>{{ __('giya.book.on_church') }}</b>
+                <span>{{ $passportPage['stamp'] ? __('giya.book.approved_title') : __('giya.book.got_of', ['got' => $passportPage['got'], 'need' => $passportPage['need']]) }}</span>
+            </span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+    @endif
+
     {{-- The first thing most visitors want: when is the next Mass. --}}
     @php $nextMass = $church->nextMass(); @endphp
     @if ($nextMass)

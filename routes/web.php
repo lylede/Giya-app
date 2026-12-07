@@ -82,6 +82,13 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::post('/profile/review', [ProfileController::class, 'storeReview'])->middleware(['throttle:giya-actions', 'confirmed.email'])->name('profile.review');
 
+    /* Pilgrim Passport: a page per church, badges collected there, the church stamp */
+    Route::get('/passport/{church}', [\App\Http\Controllers\PassportController::class, 'page'])->name('passport.page');
+    Route::get('/passport/{church}/{badge}', [\App\Http\Controllers\PassportController::class, 'badge'])
+        ->where('badge', 'pray|candle|highlight|photo|b[0-9]+')->name('passport.badge');
+    Route::post('/passport/{church}/{badge}', [\App\Http\Controllers\PassportController::class, 'collect'])
+        ->where('badge', 'pray|candle|highlight|photo|b[0-9]+')->middleware('throttle:giya-actions')->name('passport.collect');
+
     /* Plan / Itineraries - static segments registered before {itinerary} */
     Route::prefix('plan')->name('plan.')->controller(ItineraryController::class)->where(['itinerary' => '[0-9]+'])->group(function () {
         Route::get('/',                'hub')->name('hub');
@@ -224,6 +231,9 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::post('/destinations/{church}/highlights', [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'store'])->name('highlights.store');
     Route::patch('/highlights/{highlight}',          [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'update'])->name('highlights.update');
     Route::delete('/highlights/{highlight}',         [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'destroy'])->name('highlights.destroy');
+    Route::post('/destinations/{church}/badges', [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'store'])->name('badges.store');
+    Route::patch('/church-badges/{badge}',       [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'update'])->name('badges.update');
+    Route::delete('/church-badges/{badge}',      [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'destroy'])->name('badges.destroy');
 
     Route::get('/schedules',              [AdminScheduleController::class, 'index'])->name('schedules');
     Route::post('/schedules',             [AdminScheduleController::class, 'store'])->name('schedules.store');

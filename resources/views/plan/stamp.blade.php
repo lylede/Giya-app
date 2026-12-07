@@ -13,20 +13,19 @@
 @endphp
 <div class="vq-page is-stamp">
     <div class="vq-stamp-card">
-        <svg class="vq-stamp" viewBox="0 0 200 200" role="img"
-             aria-label="{{ __('giya.stamp.aria', ['church' => $church->name, 'date' => $date->translatedFormat('j F Y')]) }}">
-            <defs><path id="vqRing" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0"/></defs>
-            <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="4"/>
-            <circle cx="100" cy="100" r="86" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            <circle cx="100" cy="100" r="58" class="vq-stamp-fill" stroke="currentColor" stroke-width="1.5"/>
-            <text font-size="12.5" font-weight="800" fill="currentColor" letter-spacing="1.6"><textPath href="#vqRing" textLength="460">{{ $ring }}</textPath></text>
-            <path d="M100 66v38M86 80h28" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-            <text x="100" y="128" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">{{ mb_strtoupper($date->translatedFormat('j M Y')) }}</text>
-            <text x="100" y="143" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">{{ mb_strtoupper(__('giya.stamp.stop', ['n' => $position, 'total' => $total])) }}</text>
-        </svg>
+        <div class="vq-stamp-wrap">
+            @include('passport.seal', ['church' => $church, 'stamp' => $book['stamp'], 'size' => 168])
+        </div>
 
-        <h1>{{ __('giya.stamp.title') }}</h1>
-        <p class="vq-lead">{{ __('giya.stamp.body', ['church' => $church->name, 'done' => $quests, 'total' => $questsOf]) }}</p>
+        <h1>{{ $book['stamp'] ? __('giya.book.approved_title') : __('giya.stamp.title') }}</h1>
+        <p class="vq-lead">
+            @if ($book['stamp'])
+                {{ __('giya.book.approved_body', ['church' => $church->name]) }}
+            @else
+                {{ __('giya.book.progress_body', ['church' => $church->name, 'got' => $book['got'], 'need' => $book['need']]) }}
+            @endif
+        </p>
+        <a class="vq-link" href="{{ route('passport.page', $church) }}">{{ __('giya.book.open_page') }}</a>
 
         @foreach ($newBadges as $b)
             <div class="vq-badge-new" role="status">

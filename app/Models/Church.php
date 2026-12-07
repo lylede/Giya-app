@@ -88,6 +88,12 @@ class Church extends Model
         return $this->hasMany(ChurchHighlight::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /** Badges an admin added to this church's passport page. */
+    public function passportBadges(): HasMany
+    {
+        return $this->hasMany(ChurchBadge::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function itineraryStops(): HasMany
     {
         return $this->hasMany(ItineraryStop::class);

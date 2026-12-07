@@ -199,6 +199,11 @@ class MapController extends Controller
                 ->latest('created_at')->first();
         }
 
-        return view('churches.show', compact('church', 'myVisit', 'myComment'));
+        // The pilgrim's passport page for this church: badges collected and the stamp.
+        $passportPage = \Illuminate\Support\Facades\Auth::check() && \App\Support\PassportBook::ready()
+            ? \App\Support\PassportBook::page(\Illuminate\Support\Facades\Auth::user(), $church)
+            : null;
+
+        return view('churches.show', compact('church', 'myVisit', 'myComment', 'passportPage'));
     }
 }

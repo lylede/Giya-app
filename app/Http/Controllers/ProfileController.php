@@ -54,10 +54,12 @@ class ProfileController extends Controller
             'passport'    => [
                 'stats'  => \App\Support\PilgrimPassport::stats($user),
                 'badges' => \App\Support\PilgrimPassport::badges($user),
-                'stamps' => \App\Support\PilgrimPassport::stamps($user),
-                'photos' => \App\Models\QuestCompletion::with('church')->where('user_id', $user->id)
-                                ->where('quest', 'photo')->whereNotNull('photo_url')
-                                ->latest('completed_at')->limit(12)->get(),
+                // A page per church: its badges and, once they are all in, its stamp.
+                'pages'  => \App\Support\PassportBook::pages($user),
+                'photos' => \App\Support\PassportBook::ready()
+                    ? \App\Models\PassportBadge::with('church')->where('user_id', $user->id)
+                        ->whereNotNull('photo_url')->latest('completed_at')->limit(12)->get()
+                    : collect(),
             ],
         ]);
     }

@@ -81,7 +81,7 @@ class PilgrimPassport
         $have = self::counts($user);
 
         return [
-            'stamps'   => $have['churches_10'],
+            'stamps'   => PassportBook::stampCount($user),
             'badges'   => count(self::earnedKeys($user)),
             'quests'   => $have['quests_25'],
             'churches' => Church::active()->count(),

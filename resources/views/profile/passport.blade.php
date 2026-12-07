@@ -39,20 +39,35 @@
 
     <section class="pp-section" aria-labelledby="ppStamps">
         <div class="pp-h-row">
-            <h3 class="pp-h" id="ppStamps">{{ __('giya.passport.stamps') }}</h3>
-            <span class="pp-h-note">{{ __('giya.passport.of_churches', ['n' => $passport['stamps']->count(), 'total' => $passport['stats']['churches']]) }}</span>
+            <h3 class="pp-h" id="ppStamps">{{ __('giya.book.pages') }}</h3>
+            <span class="pp-h-note">{{ __('giya.book.stamped_of', ['n' => $passport['stats']['stamps'], 'total' => $passport['pages']->count()]) }}</span>
         </div>
+        <p class="pp-intro">{{ __('giya.book.pages_intro') }}</p>
 
-        @if ($passport['stamps']->isEmpty())
+        @if ($passport['pages']->isEmpty())
             <p class="pp-empty"><i class="bi bi-giya-pilgrim" aria-hidden="true"></i> {{ __('giya.passport.empty') }}</p>
         @else
-            <ul class="pp-stamps">
-                @foreach ($passport['stamps'] as $i => $s)
-                    <li class="pp-stamp">
-                        <a href="{{ route('churches.show', $s['church']) }}">
-                            <img src="{{ $s['church']->imagePath() }}" alt="" loading="lazy" style="transform: rotate({{ [-6, 4, -3, 5, -5, 3][$i % 6] }}deg)">
-                            <span class="pp-stamp-name">{{ $s['church']->name }}</span>
-                            <span class="pp-stamp-date">{{ $s['first']->translatedFormat('j M Y') }}</span>
+            <ul class="pb-grid">
+                @foreach ($passport['pages'] as $i => $p)
+                    <li>
+                        <a @class(['pb-card', 'is-approved' => $p['stamp']]) href="{{ route('passport.page', $p['church']) }}">
+                            <img class="pb-card-photo" src="{{ $p['church']->imagePath() }}" alt="" loading="lazy">
+                            <span class="pb-card-body">
+                                <span class="pb-card-name">{{ $p['church']->name }}</span>
+                                <span class="pb-card-sub">
+                                    @if ($p['stamp'])
+                                        {{ __('giya.book.approved_on', ['date' => $p['stamp']->stamped_at->translatedFormat('M j, Y')]) }}
+                                    @else
+                                        {{ __('giya.book.got_of', ['got' => $p['got'], 'need' => $p['need']]) }}
+                                    @endif
+                                </span>
+                                @unless ($p['stamp'])
+                                    <span class="pb-bar" aria-hidden="true"><span style="width: {{ round($p['got'] / max(1, $p['need']) * 100) }}%"></span></span>
+                                @endunless
+                            </span>
+                            <span class="pb-card-seal" style="transform: rotate({{ [-10, 7, -5, 9, -8, 4][$i % 6] }}deg)">
+                                @include('passport.seal', ['church' => $p['church'], 'stamp' => $p['stamp'], 'size' => 64, 'id' => 'g'.$p['church']->id])
+                            </span>
                         </a>
                     </li>
                 @endforeach

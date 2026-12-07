@@ -7,6 +7,7 @@ use App\Models\Itinerary;
 use App\Models\ItineraryStop;
 use App\Models\QuestCompletion;
 use App\Support\PhotoShrink;
+use App\Support\PassportBook;
 use App\Support\PilgrimPassport;
 use App\Support\Uploads;
 use App\Support\VisitQuests;
@@ -118,8 +119,12 @@ class QuestController extends Controller
             ]
         );
 
+        // The same quest is a badge on that church's passport page.
+        $stamped = PassportBook::collect(Auth::user(), $stop->church, $quest, $photo,
+            $quest === 'candle' ? ($data['note'] ?? null) : null);
+
         return redirect()->route('plan.quests', ['itinerary' => $itinerary->id, 'stop' => $stop->id])
-            ->with('success', __('giya.quest.done_toast'));
+            ->with('success', $stamped ? __('giya.book.stamped_toast') : __('giya.quest.done_toast'));
     }
 
     public function mark(Itinerary $itinerary, int $stop): RedirectResponse
@@ -171,6 +176,8 @@ class QuestController extends Controller
             'next'      => $stops->first(fn ($s) => ! $s->is_visited),
             'quests'    => count(VisitQuests::doneKeys($stop, (int) Auth::id())),
             'questsOf'  => count(VisitQuests::forStop($stop, (int) Auth::id())),
+            // This church's passport page: its stamp, or how many badges are left.
+            'book'      => PassportBook::page(Auth::user(), $stop->church),
             'newBadges' => $badges->whereIn('key', $newKeys)->values(),
             'nextBadge' => $badges->where('earned', false)->sortByDesc(fn ($b) => $b['have'] / max(1, $b['goal']))->first(),
         ]);

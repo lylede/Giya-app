@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Support;
+
+use App\Http\Controllers\VisitController;
+use App\Models\Church;
+use App\Models\ChurchBadge;
+use App\Models\ChurchStamp;
+use App\Models\Notification;
+use App\Models\PassportBadge;
+use App\Models\User;
+use App\Models\VisitHistory;
+use App\Services\RoutePlanner;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * The Pilgrim Passport as a book of church pages, like visa pages.
+ *
+ * Every church has a page. On it are badges, earned by small quests done at
+ * the church: the standard ones every church has (pray, light a candle, find
+ * the highlight where it has one, take a photo) and any an admin added for
+ * that church ("Photo with the Santo Niño"). Once every required badge is
+ * collected, over one visit or several, the church's official stamp is
+ * given: the visa is approved.
+ *
+ * A badge is collected at the church: the phone's location must be within
+ * the church area, or the pilgrim checked in there today (from the map or a
+ * trip). Quests done on a trip stop count too (QuestController).
+ */
+class PassportBook
+{
+    public const STANDARD = ['pray', 'candle', 'highlight', 'photo'];
+
+    private const ICONS = [
+        'pray'      => 'giya-pilgrim',
+        'candle'    => 'giya-candle',
+        'highlight' => 'gem',
+        'photo'     => 'camera-fill',
+    ];
+
+    public static function ready(): bool
+    {
+        static $ready = null;
+
+        return $ready ??= Schema::hasTable('church_stamps');
+    }
+
+    /**
+     * The badges on a church's page, in order.
+     *
+     * @return array<int, array{key: string, title: string, desc: string, icon: string, photo: bool, required: bool, custom: ?ChurchBadge}>
+     */
+    public static function badgesFor(Church $church): array
+    {
+        $out = [];
+        foreach (self::STANDARD as $key) {
+            if ($key === 'highlight' && ! $church->highlights()->exists()) {
+                continue;
+            }
+            $out[] = [
+                'key'      => $key,
+                'title'    => __('giya.book.std_'.$key),
+                'desc'     => __('giya.book.std_'.$key.'_d'),
+                'icon'     => self::ICONS[$key],
+                'photo'    => $key === 'photo',
+                'required' => true,
+                'custom'   => null,
+            ];
+        }
+
+        foreach ($church->passportBadges()->get() as $b) {
+            $out[] = [
+                'key'      => $b->key(),
+                'title'    => $b->title,
+                'desc'     => (string) $b->description,
+                'icon'     => $b->needs_photo ? 'camera-fill' : 'giya-footprint',
+                'photo'    => $b->needs_photo,
+                'required' => $b->is_required,
+                'custom'   => $b,
+            ];
+        }
+
+        return $out;
+    }
+
+    public static function find(Church $church, string $key): ?array
+    {
+        return collect(self::badgesFor($church))->firstWhere('key', $key);
+    }
+
+    /** One church's page for a pilgrim: the badges with what they collected, and the stamp. */
+    public static function page(User $user, Church $church): array
+    {
+        $have = PassportBadge::where('user_id', $user->id)->where('church_id', $church->id)
+            ->get()->keyBy('badge');
+
+        $badges = collect(self::badgesFor($church))->map(fn ($b) => $b + [
+            'done' => $have->get($b['key']),
+        ]);
+
+        $required = $badges->where('required', true);
+
+        return [
+            'church'   => $church,
+            'badges'   => $badges->values(),
+            'need'     => $required->count(),
+            'got'      => $required->filter(fn ($b) => $b['done'])->count(),
+            'extra'    => $badges->where('required', false)->filter(fn ($b) => $b['done'])->count(),
+            'stamp'    => ChurchStamp::where('user_id', $user->id)->where('church_id', $church->id)->first(),
+            'visited'  => VisitHistory::where('user_id', $user->id)->where('church_id', $church->id)->min('visited_at'),
+        ];
+    }
+
+    /**
+     * Every page the pilgrim has started: churches they visited or collected
+     * a badge at. Stamped pages first (newest stamp first), then the rest by
+     * how close they are to their stamp.
+     */
+    public static function pages(User $user): Collection
+    {
+        if (! self::ready()) {
+            return collect();
+        }
+
+        $ids = VisitHistory::where('user_id', $user->id)->distinct()->pluck('church_id')
+            ->merge(PassportBadge::where('user_id', $user->id)->distinct()->pluck('church_id'))
+            ->unique()->values();
+
+        return Church::with(['primaryImage', 'images'])->whereIn('id', $ids)->get()
+            ->map(fn (Church $c) => self::page($user, $c))
+            ->sortBy([
+                fn ($a, $b) => (int) (bool) $b['stamp'] <=> (int) (bool) $a['stamp'],
+                fn ($a, $b) => $a['stamp'] && $b['stamp']
+                    ? $b['stamp']->stamped_at <=> $a['stamp']->stamped_at
+                    : ($b['got'] / max(1, $b['need'])) <=> ($a['got'] / max(1, $a['need'])),
+            ])->values();
+    }
+
+    /**
+     * Is the pilgrim at the church? The phone's position within the church
+     * area, or a check-in there today.
+     */
+    public static function isThere(User $user, Church $church, ?float $lat, ?float $lng): bool
+    {
+        $checkedIn = VisitHistory::where('user_id', $user->id)->where('church_id', $church->id)
+            ->where('visited_at', '>=', now()->startOfDay())->exists();
+
+        if ($checkedIn) {
+            return true;
+        }
+
+        if ($lat === null || $lng === null || $church->latitude === null || $church->longitude === null) {
+            return false;
+        }
+
+        $metres = RoutePlanner::km([$lat, $lng], [(float) $church->latitude, (float) $church->longitude]) * 1000;
+
+        return $metres <= VisitController::ACCEPT_M;
+    }
+
+    /**
+     * Collect a badge, then give the church stamp if that was the last one
+     * needed. Returns the stamp when it was given just now.
+     */
+    public static function collect(User $user, Church $church, string $key, ?string $photo = null, ?string $note = null): ?ChurchStamp
+    {
+        if (! self::ready()) {
+            return null;
+        }
+
+        $row = PassportBadge::firstOrNew(['user_id' => $user->id, 'church_id' => $church->id, 'badge' => $key]);
+        $row->fill([
+            'photo_url'    => $photo ?? $row->photo_url,
+            'note'         => $note ?? $row->note,
+            'completed_at' => $row->completed_at ?? now(),
+        ])->save();
+
+        return self::stampIfDue($user, $church);
+    }
+
+    /** Give the church stamp when every required badge is collected. */
+    public static function stampIfDue(User $user, Church $church): ?ChurchStamp
+    {
+        $page = self::page($user, $church);
+
+        if ($page['stamp'] || $page['need'] === 0 || $page['got'] < $page['need']) {
+            return null;
+        }
+
+        $stamp = ChurchStamp::firstOrCreate(
+            ['user_id' => $user->id, 'church_id' => $church->id],
+            ['stamped_at' => now()]
+        );
+
+        if ($stamp->wasRecentlyCreated) {
+            Notification::notify($user->id, __('giya.book.note_title', ['church' => $church->name]), [
+                'type'    => 'system',
+                'message' => __('giya.book.note_body'),
+                'url'     => route('passport.page', $church),
+            ]);
+
+            return $stamp;
+        }
+
+        return null;
+    }
+
+    /** How many church stamps the pilgrim has. */
+    public static function stampCount(User $user): int
+    {
+        return self::ready() ? ChurchStamp::where('user_id', $user->id)->count() : 0;
+    }
+}

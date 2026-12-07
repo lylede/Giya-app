@@ -89,6 +89,7 @@
                 <button type="button" role="tab" class="dm-side-tab is-on" data-tab="details">Details</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="schedule">Schedule</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="highlights">Highlights</button>
+                <button type="button" role="tab" class="dm-side-tab" data-tab="passport">Passport</button>
                 <button type="button" role="tab" class="dm-side-tab" data-tab="feedback">Comments</button>
             </div>
             <div class="dm-side-body" id="dmSideBody" role="tabpanel"></div>
@@ -350,6 +351,44 @@
                 <p class="dm-hint">The first highlight (lowest order) is the "Find the highlight" quest. Without a photo, the church's photo is shown.</p>
                 <div class="modal-actions">
                     <button type="submit" class="btn btn-primary is-grow">Save highlight</button>
+                    <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- A church's own passport badge: added to the standard ones every church
+     has. Action and method are set in JavaScript from the church's panel. --}}
+<div class="modal" id="bgModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content dm-form-modal">
+            <div class="dm-modal-head">
+                <div class="modal-title is-flush"><i class="bi bi-award-fill"></i> <span id="bgModalTitle">Add a badge</span></div>
+                <button type="button" class="ai-panel-close" data-modal-close aria-label="Close"><i class="bi bi-x"></i></button>
+            </div>
+            <form method="POST" id="bgForm">
+                @csrf
+                <input type="hidden" name="_method" id="bgMethod" value="POST">
+                <div class="field">
+                    <label class="dm-label" for="bgTitle">Badge</label>
+                    <input id="bgTitle" name="title" class="giya-input" maxlength="120" required placeholder="Photo with the Santo Niño">
+                </div>
+                <div class="field">
+                    <label class="dm-label" for="bgDesc">What the pilgrim does</label>
+                    <textarea id="bgDesc" name="description" class="giya-input" rows="3" maxlength="1000" placeholder="Line up at the Santo Niño chapel beside the altar and take a photo there."></textarea>
+                </div>
+                <div class="dm-bg-checks">
+                    <label><input type="checkbox" name="needs_photo" value="1" id="bgPhoto" checked> Needs a photo as proof</label>
+                    <label><input type="checkbox" name="is_required" value="1" id="bgRequired" checked> Required for the church stamp</label>
+                </div>
+                <div class="field dm-hl-order">
+                    <label class="dm-label" for="bgOrder">Order</label>
+                    <input id="bgOrder" type="number" name="sort_order" class="giya-input" min="0" max="999" value="0">
+                </div>
+                <p class="dm-hint">It is collected at the church: GIYA checks the pilgrim's location, or that they checked in there that day.</p>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary is-grow">Save badge</button>
                     <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
                 </div>
             </form>
@@ -943,6 +982,28 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
                     : '<p class="dm-side-empty"><i class="bi bi-gem"></i> Nothing yet. Add what pilgrims can look for here: an old image, a relic, a painted ceiling, a bell.</p>');
         }
 
+        if (tab === 'passport') {
+            if (!d) { sideBody.innerHTML = wait; return; }
+            const pb = d.passport;
+            html = '<div class="dm-side-actions"><button type="button" class="btn btn-primary btn-sm" data-bg-add><i class="bi bi-plus-lg"></i> Add badge</button>'
+                 + '<span class="dm-hint">' + pb.stamps + ' pilgrim' + (pb.stamps === 1 ? '' : 's') + ' got this stamp</span></div>'
+                 + '<p class="dm-bg-std"><b>Every church:</b> ' + pb.standard.map(esc).join(', ') + '</p>'
+                 + (pb.items.length
+                    ? '<ul class="dm-hls">' + pb.items.map(function (x, i) {
+                        return '<li class="dm-hl">'
+                             + '<span class="dm-hl-noimg"><i class="bi bi-' + (x.photo ? 'camera-fill' : 'award-fill') + '"></i></span>'
+                             + '<div class="dm-hl-text"><b>' + esc(x.title) + '</b>'
+                             + '<small class="dm-tag' + (x.required ? ' is-ok' : '') + '">' + (x.required ? 'Required' : 'Optional') + '</small>'
+                             + (x.description ? '<span>' + esc(x.description) + '</span>' : '') + '</div>'
+                             + '<div class="dm-hl-act">'
+                             + '<button type="button" class="btn btn-sm btn-outline dm-icon-btn" data-bg-edit="' + i + '" aria-label="Edit ' + esc(x.title) + '"><i class="bi bi-pencil-square"></i></button>'
+                             + '<form method="POST" action="' + esc(x.delete) + '" data-confirm-title="Remove this badge?" data-confirm="&quot;' + esc(x.title) + '&quot; leaves this church\'s passport page. Stamps already given stay." data-confirm-ok="Remove">'
+                             + '<input type="hidden" name="_token" value="' + CSRF + '"><input type="hidden" name="_method" value="DELETE">'
+                             + '<button class="btn btn-sm btn-outline dm-icon-btn" aria-label="Remove ' + esc(x.title) + '"><i class="bi bi-trash3"></i></button></form>'
+                             + '</div></li>'; }).join('') + '</ul>'
+                    : '<p class="dm-side-empty"><i class="bi bi-award-fill"></i> No badges of its own yet. Add something only this church has, like a photo with its patron saint.</p>');
+        }
+
         if (tab === 'feedback') {
             if (!d) { sideBody.innerHTML = wait; return; }
             const f = d.feedback;
@@ -978,8 +1039,26 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         GiyaUI.Modal.open('hlModal');
     }
 
+    /* Add or edit one of the church's own passport badges. */
+    function openBadge(item) {
+        const f = document.getElementById('bgForm');
+        f.reset();
+        f.action = item ? item.update : sideData.passport.add;
+        document.getElementById('bgMethod').value = item ? 'PATCH' : 'POST';
+        document.getElementById('bgModalTitle').textContent = item ? 'Edit badge' : 'Add a badge';
+        document.getElementById('bgTitle').value = item ? item.title : '';
+        document.getElementById('bgDesc').value = item ? (item.description || '') : '';
+        document.getElementById('bgPhoto').checked = item ? !!item.photo : true;
+        document.getElementById('bgRequired').checked = item ? !!item.required : true;
+        document.getElementById('bgOrder').value = item ? item.order : sideData.passport.items.length;
+        GiyaUI.Modal.open('bgModal');
+    }
+
     sideBody.addEventListener('click', function (e) {
         if (e.target.closest('[data-act="edit"]')) { openModal(sideId); return; }
+        if (e.target.closest('[data-bg-add]')) { openBadge(null); return; }
+        const bge = e.target.closest('[data-bg-edit]');
+        if (bge) { openBadge(sideData.passport.items[Number(bge.dataset.bgEdit)]); return; }
         if (e.target.closest('[data-hl-add]')) { openHighlight(null); return; }
         const ed = e.target.closest('[data-hl-edit]');
         if (ed) { openHighlight(sideData.highlights.items[Number(ed.dataset.hlEdit)]); return; }
@@ -1283,7 +1362,7 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         if (saved && saved.lat && saved.lng) {
             picker.map.setView([saved.lat, saved.lng], 16);
             // Back on the tab the admin was saving from (Highlights).
-            openSide(saved.id, {{ \Illuminate\Support\Js::from(in_array(request('panel'), ['details', 'schedule', 'highlights', 'feedback'], true) ? request('panel') : null) }});
+            openSide(saved.id, {{ \Illuminate\Support\Js::from(in_array(request('panel'), ['details', 'schedule', 'highlights', 'passport', 'feedback'], true) ? request('panel') : null) }});
         } else {
             try {
                 const v = JSON.parse(sessionStorage.getItem(KEY) || 'null');
