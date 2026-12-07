@@ -33,10 +33,12 @@ class TransactionController extends Controller
 
         if ($request->query('view') === 'stamps') {
             [$type, $value] = StampCard::reward();
+            $ladder = StampCard::ladder();
 
             return view('admin.stamps', [
                 'type'    => $type,
                 'value'   => $value,
+                'ladder'  => $ladder,
                 'ready'   => StampReward::ready(),
                 'rewards' => StampReward::ready()
                     ? StampReward::with('user:id,name,email')->orderByDesc('granted_at')->orderByDesc('id')->paginate(15)->withQueryString()
@@ -70,23 +72,56 @@ class TransactionController extends Controller
     }
 
     /** The reward the next full stamp card gives. Cards already filled keep theirs. */
+    /**
+     * The reward for each card: Card 1, Card 2, Card 3, and Card 4 and
+     * after. Cards already filled keep what they gave.
+     */
     public function stampReward(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'type'  => ['required', 'in:'.implode(',', StampReward::TYPES)],
-            'value' => ['nullable', 'integer', 'min:1', 'max:90'],
+            'levels'           => ['required', 'array', 'size:'.StampCard::LEVELS],
+            'levels.*.type'    => ['required', 'in:'.implode(',', StampReward::TYPES)],
+            'levels.*.value'   => ['nullable', 'integer', 'min:1', 'max:90'],
+            'levels.*.title'   => ['nullable', 'string', 'max:40'],
+        ], ['levels.*.title.max' => 'Keep the title under 40 characters.']);
+
+        $ladder = collect(array_values($data['levels']))->map(fn ($r) => StampCard::clean($r))->all();
+        SiteSetting::write([
+            'stamp_reward_ladder' => json_encode($ladder),
+            // Kept for anything that still reads one reward: the first card's.
+            'stamp_reward_type'   => $ladder[0]['type'],
+            'stamp_reward_value'  => (string) $ladder[0]['value'],
         ]);
 
-        $value = match ($data['type']) {
-            'itinerary'     => max(1, min(10, (int) ($data['value'] ?? 1))),
-            'discount'      => max(5, min(90, (int) ($data['value'] ?? 20))),
-            'premium_week'  => 7,
-            'premium_month' => 30,
-        };
+        return redirect()->route('admin.transactions', ['view' => 'stamps'])->with('success', 'Saved the rewards for each card.');
+    }
 
-        SiteSetting::write(['stamp_reward_type' => $data['type'], 'stamp_reward_value' => (string) $value]);
+    /* ── The Pilgrim Certificate's wording ─────────────────────────────── */
 
-        return redirect()->route('admin.transactions', ['view' => 'stamps'])
-            ->with('success', 'Saved. A full card now gives: '.StampReward::describe($data['type'], $value).'.');
+    public function certificate(): View
+    {
+        return view('admin.certificate', ['tpl' => \App\Support\Certificate::template(), 'sample' => \App\Support\Certificate::sample()]);
+    }
+
+    public function saveCertificate(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'heading'    => ['required', 'string', 'max:60'],
+            'intro'      => ['required', 'string', 'max:80'],
+            'body'       => ['required', 'string', 'max:400'],
+            'verse'      => ['nullable', 'string', 'max:200'],
+            'verse_ref'  => ['nullable', 'string', 'max:40'],
+            'signer'     => ['nullable', 'string', 'max:60'],
+            'signer_role'=> ['nullable', 'string', 'max:60'],
+        ]);
+        \App\Support\Certificate::save($data);
+
+        return redirect()->route('admin.certificate')->with('success', 'Saved. Every certificate, old and new, now shows this wording.');
+    }
+
+    /** The certificate as a pilgrim prints it, with sample details. */
+    public function certificatePreview(): View
+    {
+        return view('rewards.certificate', ['c' => \App\Support\Certificate::sample(), 'preview' => true]);
     }
 }

@@ -321,7 +321,7 @@ class Notifier
         self::notifyOne($reward->user_id, __('giya.stamps.note_title', ['n' => $reward->card_number]), [
             'type'       => 'system',
             'message'    => __('giya.stamps.note_body', ['reward' => $reward->label()]),
-            'url'        => route('profile'),
+            'url'        => $reward->type === 'certificate' ? route('rewards.certificate', $reward) : route('profile.stamps').'#myRewards',
             'dedupe_key' => 'stamp-card:'.$reward->user_id.':'.$reward->card_number,
         ]);
     }

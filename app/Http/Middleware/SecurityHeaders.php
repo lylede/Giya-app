@@ -62,7 +62,8 @@ class SecurityHeaders
             "connect-src 'self' https://router.project-osrm.org https://tile.openstreetmap.org".($supabase ? ' https://'.$supabase : ''),
             "worker-src 'self'",
             "manifest-src 'self'",
-            "frame-src 'none'",
+            // Only GIYA's own pages in a frame (the admin's certificate preview).
+            "frame-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self' {$maya}",

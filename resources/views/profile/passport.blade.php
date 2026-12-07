@@ -103,6 +103,29 @@
         @endif
     </section>
 
+    {{-- What full cards gave: a certificate to print, a title, Premium. --}}
+    @if ($passport['rewards']->isNotEmpty())
+        <section class="pp-section" aria-labelledby="myRewards">
+            <h3 class="pp-h" id="myRewards">{{ __('giya.book.rewards') }}</h3>
+            <ul class="sh-list">
+                @foreach ($passport['rewards'] as $r)
+                    <li class="sh-row is-reward">
+                        <span class="sh-icon" aria-hidden="true"><i class="bi bi-{{ ['certificate' => 'award-fill', 'frame' => 'star-fill', 'itinerary' => 'giya-route', 'discount' => 'giya-payment'][$r->type] ?? 'gem' }}"></i></span>
+                        <span class="sh-text">
+                            <b>{{ $r->label() }}</b>
+                            <span>{{ __('giya.stamps.card_n', ['n' => $r->card_number]) }}, {{ $r->granted_at?->translatedFormat('M j, Y') }}</span>
+                        </span>
+                        @if ($r->type === 'certificate')
+                            <a class="btn btn-outline btn-sm" href="{{ route('rewards.certificate', $r) }}">{{ __('giya.book.reward_view') }}</a>
+                        @elseif ($r->type === 'frame')
+                            <span class="sh-note">{{ __('giya.book.reward_title') }}</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- What is waiting for an administrator, or came back with a note. --}}
     @if ($passport['submissions']->isNotEmpty())
         <section class="pp-section" aria-labelledby="ppSubs">

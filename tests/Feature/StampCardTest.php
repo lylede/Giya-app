@@ -240,25 +240,68 @@ class StampCardTest extends TestCase
         $this->assertStringContainsString(e(__('giya.passport.progress', ['have' => 4, 'goal' => 8])), $html, 'A locked streak badge shows how far along it is.');
     }
 
-    public function test_admin_sets_the_reward_on_the_stamp_card_tab(): void
+    public function test_admin_sets_a_reward_for_each_card(): void
     {
         $admin = $this->person('admin@example.com', 'admin');
 
         $this->actingAs($admin)->get(route('admin.transactions', ['view' => 'stamps']))
-            ->assertOk()->assertSee('Stamp card reward')->assertSee('Extra free itineraries');
+            ->assertOk()->assertSee('Stamp card rewards')->assertSee('Card 4 and after')
+            ->assertSee('Pilgrim Certificate (printable)')->assertSee('Gold profile frame and title');
 
-        $this->actingAs($admin)->patch(route('admin.stamps.reward'), ['type' => 'discount', 'value' => 25])
-            ->assertRedirect(route('admin.transactions', ['view' => 'stamps']));
+        // By default: Card 2 a certificate, Card 3 a gold frame.
+        $this->assertSame('certificate', StampCard::reward(2)[0]);
+        $this->assertSame(['frame', 1, 'Faithful Pilgrim'], StampCard::reward(3));
 
-        $this->assertSame(['discount', 25], StampCard::reward());
+        $this->actingAs($admin)->patch(route('admin.stamps.reward'), ['levels' => [
+            ['type' => 'discount', 'value' => 25],
+            ['type' => 'certificate'],
+            ['type' => 'frame', 'title' => 'Pilgrim of Cebu'],
+            ['type' => 'premium_month'],
+        ]])->assertRedirect(route('admin.transactions', ['view' => 'stamps']));
 
-        $this->actingAs($admin)->patch(route('admin.stamps.reward'), ['type' => 'premium_month'])->assertRedirect();
-        $this->assertSame(['premium_month', 30], StampCard::reward());
+        $this->assertSame(['discount', 25, null], StampCard::reward(1));
+        $this->assertSame(['frame', 1, 'Pilgrim of Cebu'], StampCard::reward(3));
+        $this->assertSame(['premium_month', 30, null], StampCard::reward(4));
+        $this->assertSame(['premium_month', 30, null], StampCard::reward(9), 'Card 4 and after.');
+    }
+
+    public function test_full_cards_give_a_certificate_and_a_gold_title(): void
+    {
+        $this->visitWeeksAgo(...range(0, 20));   // 21 stamps: three full cards
+        StampCard::grant($this->user);
+        $rewards = StampReward::where('user_id', $this->user->id)->orderBy('card_number')->get();
+        $this->assertSame(['itinerary', 'certificate', 'frame'], $rewards->pluck('type')->all());
+
+        $cert = $rewards[1];
+        $this->actingAs($this->user)->get(route('rewards.certificate', $cert))->assertOk()
+            ->assertSee($this->user->name)->assertSee('Certificate of Pilgrimage')->assertSee($cert->certificateNo());
+        $other = $this->person('other@example.com', 'devotee');
+        $this->actingAs($other)->get(route('rewards.certificate', $cert))->assertNotFound();
+
+        $this->actingAs($this->user)->get(route('profile'))->assertOk()
+            ->assertSee('profile-avatar has-frame', false)->assertSee('Faithful Pilgrim')
+            ->assertSee(__('giya.book.rewards'))->assertSee(route('rewards.certificate', $cert), false);
+    }
+
+    public function test_admin_edits_the_certificate_template(): void
+    {
+        $admin = $this->person('admin@example.com', 'admin');
+        $this->actingAs($admin)->get(route('admin.certificate'))->assertOk()->assertSee('Certificate template');
+        $this->actingAs($admin)->get(route('admin.certificate.preview'))->assertOk()->assertSee('Juan dela Cruz');
+
+        $this->actingAs($admin)->patch(route('admin.certificate.save'), [
+            'heading' => 'Certificate of Faith', 'intro' => 'Awarded to', 'body' => ':name filled card :card.',
+            'verse' => '', 'verse_ref' => '', 'signer' => 'Fr. Pedro', 'signer_role' => 'Parish priest',
+        ])->assertRedirect(route('admin.certificate'));
+
+        $this->actingAs($admin)->get(route('admin.certificate.preview'))
+            ->assertSee('Certificate of Faith')->assertSee('Juan dela Cruz filled card 2.')->assertSee('Fr. Pedro');
+        $this->actingAs($this->user)->get(route('admin.certificate'))->assertStatus(403);
     }
 
     public function test_a_pilgrim_cannot_change_the_reward(): void
     {
-        $this->actingAs($this->user)->patch(route('admin.stamps.reward'), ['type' => 'premium_month'])
+        $this->actingAs($this->user)->patch(route('admin.stamps.reward'), ['levels' => array_fill(0, 4, ['type' => 'premium_month'])])
             ->assertStatus(403);
     }
 

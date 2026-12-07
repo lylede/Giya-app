@@ -14,16 +14,20 @@
     <div style="position:relative;max-width:900px;margin:0 auto;padding:36px 20px 28px">
 
         <div class="d-flex align-items-center gap-4 mb-4 flex-wrap">
-            @if ($user->avatarPath())
-                <img src="{{ $user->avatarPath() }}" alt="{{ $user->name }}"
-                     style="width:80px;height:80px;border-radius:18px;border:3px solid rgba(215,169,74,0.55);object-fit:cover;flex-shrink:0">
-            @else
-                <span style="width:80px;height:80px;border-radius:18px;border:3px solid rgba(215,169,74,0.55);background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size: 2rem;font-weight:700;color:var(--primary-dark);flex-shrink:0">
-                    {{ $user->initials() }}
-                </span>
-            @endif
+            @php $pilgrimTitle = \App\Models\StampReward::titleFor($user->id); @endphp
+            {{-- A gold frame from a full stamp card rings the photo. --}}
+            <span @class(['profile-avatar', 'has-frame' => $pilgrimTitle])>
+                @if ($user->avatarPath())
+                    <img src="{{ $user->avatarPath() }}" alt="{{ $user->name }}">
+                @else
+                    <span class="profile-avatar-initials">{{ $user->initials() }}</span>
+                @endif
+            </span>
             <div style="flex:1;min-width:220px">
                 <h1 style="font-family:var(--font-title);color:#fff;font-size: 1.625rem;line-height:1.2;margin:0">{{ $user->name }}</h1>
+                @if ($pilgrimTitle)
+                    <span class="profile-title"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ $pilgrimTitle }}</span>
+                @endif
                 <p style="color:rgba(255,255,255,0.7);font-size: 0.8125rem;margin:3px 0 0">{{ $user->email }}</p>
                 <p class="d-flex align-items-center gap-1" style="color:rgba(255,255,255,0.55);font-size: 0.75rem;margin:5px 0 0">
                     <i class="bi bi-calendar3" style="color:var(--gold);font-size: .75rem"></i>

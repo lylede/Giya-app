@@ -75,6 +75,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::get('/profile',            [ProfileController::class, 'index'])->name('profile');
     // My stamps has its own tab on the profile; this is its address.
     Route::get('/profile/stamps', fn () => redirect()->route('profile', ['tab' => 'stamps']))->name('profile.stamps');
+    Route::get('/rewards/{reward}/certificate', [\App\Http\Controllers\CertificateController::class, 'show'])->whereNumber('reward')->name('rewards.certificate');
     Route::patch('/profile',          [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile',         [ProfileController::class, 'destroy'])->middleware('throttle:5,1')->name('profile.destroy');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
@@ -279,6 +280,9 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
 
     Route::get('/transactions', [AdminTransactionController::class, 'index'])->name('transactions');
     Route::patch('/stamp-card', [AdminTransactionController::class, 'stampReward'])->name('stamps.reward');
+    Route::get('/stamp-card/certificate', [AdminTransactionController::class, 'certificate'])->name('certificate');
+    Route::patch('/stamp-card/certificate', [AdminTransactionController::class, 'saveCertificate'])->name('certificate.save');
+    Route::get('/stamp-card/certificate/preview', [AdminTransactionController::class, 'certificatePreview'])->name('certificate.preview');
     Route::post('/plans', [\App\Http\Controllers\Admin\PlanController::class, 'store'])->name('plans.store');
     Route::put('/plans/{plan}', [\App\Http\Controllers\Admin\PlanController::class, 'update'])->name('plans.update');
     Route::patch('/plans/{plan}/toggle', [\App\Http\Controllers\Admin\PlanController::class, 'toggle'])->name('plans.toggle');

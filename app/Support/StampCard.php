@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
  * Stamps come from StampLedger: 2 for a finished trip of 4+ churches with
  * its quests (one pair a week), 1 for each passport event, and 1 for each
  * weekend at Mass with a photo. Seven stamps fill a card, and the seventh
- * gives the reward the admin set (Transactions > Stamp card). Then a fresh
- * card starts.
+ * gives the reward the admin set for that card (Transactions > Stamp card:
+ * Card 1, 2, 3, and 4 and after; by default Card 2 a Pilgrim Certificate and
+ * Card 3 a gold profile frame with a title). Then a fresh card starts.
  *
  * The Mass weekends give the streak achievements: Sundays in a row.
  */
@@ -29,30 +30,74 @@ class StampCard
 
     public const DEFAULT_VALUE = 1;
 
-    /** The reward a card filled now would give: [type, value]. */
-    public static function reward(): array
+    /** Rewards set per card: Card 1, Card 2, Card 3, and Card 4 and after. */
+    public const LEVELS = 4;
+
+    /**
+     * The reward the admin set for one card level. Without a level set, a
+     * card gives the single reward saved before levels existed (or the
+     * default): Card 2 the certificate, Card 3 the gold frame.
+     *
+     * @return array{type: string, value: int, title: ?string}
+     */
+    public static function level(int $level): array
     {
-        $type = SiteSetting::read('stamp_reward_type', self::DEFAULT_TYPE);
-        if (! in_array($type, StampReward::TYPES, true)) {
-            $type = self::DEFAULT_TYPE;
+        $ladder = json_decode((string) SiteSetting::read('stamp_reward_ladder', ''), true);
+        $row = is_array($ladder[$level - 1] ?? null) ? $ladder[$level - 1] : null;
+
+        if (! $row) {
+            $row = match ($level) {
+                2 => ['type' => 'certificate'],
+                3 => ['type' => 'frame', 'title' => StampReward::DEFAULT_TITLE],
+                default => ['type' => SiteSetting::read('stamp_reward_type', self::DEFAULT_TYPE),
+                    'value' => (int) SiteSetting::read('stamp_reward_value', (string) self::DEFAULT_VALUE)],
+            };
         }
 
-        $value = (int) SiteSetting::read('stamp_reward_value', (string) self::DEFAULT_VALUE);
-        $value = match ($type) {
-            'itinerary'     => max(1, min(10, $value)),
-            'discount'      => max(5, min(90, $value)),
-            'premium_week'  => 7,
-            'premium_month' => 30,
-        };
-
-        return [$type, $value];
+        return self::clean($row);
     }
 
-    public static function rewardLabel(): string
+    /** Keep a reward within what GIYA can give. */
+    public static function clean(array $row): array
     {
-        [$type, $value] = self::reward();
+        $type = in_array($row['type'] ?? null, StampReward::TYPES, true) ? $row['type'] : self::DEFAULT_TYPE;
+        $value = (int) ($row['value'] ?? 0);
 
-        return StampReward::describe($type, $value);
+        return [
+            'type'  => $type,
+            'value' => match ($type) {
+                'itinerary'     => max(1, min(10, $value ?: 1)),
+                'discount'      => max(5, min(90, $value ?: 20)),
+                'premium_week'  => 7,
+                'premium_month' => 30,
+                default         => 1,
+            },
+            'title' => $type === 'frame' ? (trim((string) ($row['title'] ?? '')) ?: StampReward::DEFAULT_TITLE) : null,
+        ];
+    }
+
+    /** All the levels, for the admin form. @return array<int, array> */
+    public static function ladder(): array
+    {
+        return collect(range(1, self::LEVELS))->mapWithKeys(fn ($l) => [$l => self::level($l)])->all();
+    }
+
+    /**
+     * The reward a card would give: [type, value, title]. Card 4 and every
+     * card after it give the fourth level's reward.
+     */
+    public static function reward(?int $card = 1): array
+    {
+        $r = self::level(max(1, min(self::LEVELS, (int) ($card ?: 1))));
+
+        return [$r['type'], $r['value'], $r['title']];
+    }
+
+    public static function rewardLabel(?int $card = 1): string
+    {
+        [$type, $value, $title] = self::reward($card);
+
+        return StampReward::describe($type, $value, $title);
     }
 
     /**
@@ -162,7 +207,8 @@ class StampCard
             'stamped_now' => $stampedNow,
             'streak'      => $current,
             'best'        => $best,
-            'reward'      => $given ? $given->label() : self::rewardLabel(),
+            'reward'      => $given ? $given->label() : self::rewardLabel($card),
+            'given'       => $given,
             'given'       => $given,
             'ends'        => Carbon::parse($thisWeek)->addDay(),
         ];
@@ -185,14 +231,14 @@ class StampCard
         $given = [];
 
         for ($card = $have + 1; $card <= $done; $card++) {
-            [$type, $value] = self::reward();
+            [$type, $value, $title] = self::reward($card);
 
-            $reward = DB::transaction(function () use ($user, $card, $type, $value) {
+            $reward = DB::transaction(function () use ($user, $card, $type, $value, $title) {
                 if (StampReward::where('user_id', $user->id)->where('card_number', $card)->lockForUpdate()->exists()) {
                     return null;
                 }
 
-                return self::give($user, $type, $value, ['card_number' => $card]);
+                return self::give($user, $type, $value, ['card_number' => $card, 'title' => $title]);
             });
 
             if ($reward) {

@@ -1286,6 +1286,8 @@ return [
         'note_body' => 'Your reward: :reward. A new card has started.',
         'discount_title' => 'Your stamp card gives you :pct% off',
         'discount_sub' => 'It comes off your next Premium payment at checkout.',
+        'r_certificate' => 'Pilgrim Certificate',
+        'r_frame' => 'Gold frame and the title :title',
     ],
 
     'book' => [
@@ -1365,6 +1367,9 @@ return [
         'earned_card' => '{1} :name: :count stamp is on your card.|[2,*] :name: :count stamps are on your card.',
         'see_card' => 'See my stamp card',
         'see_card' => 'See my stamps',
+        'rewards' => 'My rewards',
+        'reward_view' => 'View certificate',
+        'reward_title' => 'Shown on your profile',
     ],
 
     'events' => [
@@ -1505,5 +1510,14 @@ return [
         'guest' => 'Sign in to get reminders and check in at Mass.',
         'title' => 'Mass at :time',
         'body' => ':church. Mass starts in an hour.',
+    ],
+
+    'cert' => [
+        'print' => 'Print or save as PDF',
+        'back' => 'Back to My stamps',
+        'hint' => 'To keep it as a file, choose "Save as PDF" in the print window. Landscape fits best.',
+        'date' => 'Date given',
+        'card' => 'Card :n',
+        'no' => 'Certificate no. :no',
     ],
 ];

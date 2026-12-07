@@ -66,6 +66,10 @@ class ProfileController extends Controller
                     ->latest('updated_at')->limit(3)->get()
                     ->map(fn ($t) => ['trip' => $t, 'status' => \App\Support\StampLedger::tripStatus($t)]),
                 // Events running now (a scavenger hunt, a selfie with the priest) and those finished.
+                // What full cards gave: certificates to print, titles, Premium.
+                'rewards'    => \App\Models\StampReward::ready()
+                    ? \App\Models\StampReward::where('user_id', $user->id)->whereNotNull('card_number')->latest('granted_at')->latest('id')->get()
+                    : collect(),
                 // Every card stamp, removed ones too, newest first: the stamp history.
                 'history'    => \App\Support\StampLedger::ready()
                     ? \App\Models\CardStamp::with('church')->where('user_id', $user->id)->latest('earned_at')->latest('id')->limit(60)->get()

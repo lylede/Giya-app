@@ -1276,6 +1276,8 @@ return [
         'note_body' => 'Ang gantimpala mo: :reward. Nagsimula na ang bagong card.',
         'discount_title' => 'Bigay ng stamp card mo ang :pct% diskwento',
         'discount_sub' => 'Ibabawas ito sa susunod mong bayad sa Premium.',
+        'r_certificate' => 'Sertipiko ng Pilgrim',
+        'r_frame' => 'Gintong frame at ang titulong :title',
     ],
 
     'book' => [
@@ -1355,6 +1357,9 @@ return [
         'earned_card' => '{1} :name: may :count tatak na sa iyong card.|[2,*] :name: may :count na tatak na sa iyong card.',
         'see_card' => 'Tingnan ang aking stamp card',
         'see_card' => 'Tingnan ang aking mga tatak',
+        'rewards' => 'Aking mga gantimpala',
+        'reward_view' => 'Tingnan ang sertipiko',
+        'reward_title' => 'Makikita sa iyong profile',
     ],
 
     'events' => [
@@ -1495,5 +1500,14 @@ return [
         'guest' => 'Mag-sign in para makatanggap ng paalala at makapag-check in sa Misa.',
         'title' => 'Misa sa :time',
         'body' => ':church. Magsisimula ang Misa sa loob ng isang oras.',
+    ],
+
+    'cert' => [
+        'print' => 'I-print o i-save bilang PDF',
+        'back' => 'Bumalik sa Aking mga tatak',
+        'hint' => 'Para itago bilang file, piliin ang "Save as PDF" sa print window. Mas akma ang landscape.',
+        'date' => 'Petsa ng pagbigay',
+        'card' => 'Card :n',
+        'no' => 'Sertipiko blg. :no',
     ],
 ];

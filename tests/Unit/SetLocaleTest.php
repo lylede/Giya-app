@@ -143,7 +143,7 @@ class SetLocaleTest extends TestCase
         // outside this list being identical means a string was missed.
         $sameOnPurpose = [
             // Proper nouns and brand names.
-            'nav.region', 'events.kicker', 'ledger.seal_admin', 'book.kind_trip', 'book.kind_visita', 'footer.visita', 'plan.visita', 'plan.visita_title',
+            'nav.region', 'cert.card', 'events.kicker', 'ledger.seal_admin', 'book.kind_trip', 'book.kind_visita', 'footer.visita', 'plan.visita', 'plan.visita_title',
             'chat.title', 'chat.panel_aria', 'upgrade.premium',
             'profile.ach_hopper',
             // The feature's name, as in the app: a Passport is a Passport.
