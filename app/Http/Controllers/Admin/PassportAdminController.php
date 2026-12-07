@@ -33,7 +33,7 @@ class PassportAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $tab = in_array($request->query('view'), ['quests', 'mass', 'stamps', 'photos'], true) ? $request->query('view') : 'events';
+        $tab = in_array($request->query('view'), ['quests', 'mass', 'stamps', 'photos', 'trips'], true) ? $request->query('view') : 'events';
         $ledger = \App\Support\StampLedger::ready();
 
         return view('admin.passport', [
@@ -64,6 +64,8 @@ class PassportAdminController extends Controller
                     ->latest('earned_at')->latest('id')->paginate(30)->withQueryString()
                 : null,
             'eventsWaiting' => PassportEvents::toCheck()->count(),
+            // Finished itineraries and Visita Iglesia, with the stamps each gave.
+            'trips'    => $tab === 'trips' ? $this->finishedTrips($request) : null,
             // Visit photos, newest first: search by pilgrim, filter by church.
             'photos'   => $tab === 'photos'
                 ? \App\Models\PassportBadge::with(['church:id,name', 'user:id,name,email'])->whereNotNull('photo_url')
@@ -298,6 +300,67 @@ class PassportAdminController extends Controller
         PassportEvents::setStamps($completion, (int) $data['stamps'], $data['note'] ?? null, auth()->id());
 
         return back()->with('success', ($completion->user->name ?? 'The pilgrim').' now has '.$data['stamps'].' '.\Illuminate\Support\Str::plural('stamp', (int) $data['stamps']).' for this event.');
+    }
+
+    /* ── Finished trips ──────────────────────────────────────────────────── */
+
+    /**
+     * Every finished itinerary or Visita Iglesia, newest first: who, the
+     * churches, when, and the card stamps it gave (or why none).
+     */
+    private function finishedTrips(Request $request)
+    {
+        $page = \App\Models\Itinerary::withTrashed()->with(['user:id,name,email', 'itineraryType', 'stops.church:id,name'])
+            ->where('status', 'Completed')
+            ->when(trim((string) $request->query('q')), fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', '%'.$term.'%')
+                ->orWhereHas('user', fn ($u) => $u->where('email', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%'))))
+            ->when($request->query('type') === 'visita', fn ($q) => $q->whereHas('itineraryType', fn ($t) => $t->where('name', 'Visita Iglesia')))
+            ->when($request->query('type') === 'custom', fn ($q) => $q->whereDoesntHave('itineraryType', fn ($t) => $t->where('name', 'Visita Iglesia')))
+            ->latest('updated_at')->paginate(20)->withQueryString();
+
+        $stamps = \App\Support\StampLedger::ready()
+            ? \App\Models\CardStamp::where('source', 'trip')->whereIn('source_id', $page->pluck('id'))->get()->groupBy('source_id')
+            : collect();
+
+        $page->getCollection()->transform(function ($trip) use ($stamps) {
+            $mine = $stamps->get($trip->id, collect());
+            $trip->setAttribute('stamps_kept', $mine->whereNull('revoked_at')->values());
+            $trip->setAttribute('stamps_removed', $mine->whereNotNull('revoked_at')->values());
+            $trip->setAttribute('ledger', $mine->isEmpty() ? \App\Support\StampLedger::tripStatus($trip) : null);
+
+            return $trip;
+        });
+
+        return $page;
+    }
+
+    /** Remove a finished trip's stamps, with the reason the pilgrim sees. */
+    public function removeTripStamps(Request $request, int $trip): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']], ['reason.required' => 'Write why, the pilgrim sees it.']);
+        $kept = \App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $trip)->get();
+        foreach ($kept as $i => $stamp) {
+            // One bell note for the pair.
+            $i === 0
+                ? \App\Support\StampLedger::revoke($stamp, $data['reason'], auth()->id())
+                : $stamp->update(['revoked_at' => now(), 'revoked_reason' => $data['reason'], 'reviewed_at' => now(), 'changed_by' => auth()->id()]);
+        }
+
+        return back()->with('success', 'Removed '.$kept->count().' trip '.\Illuminate\Support\Str::plural('stamp', $kept->count()).'. The pilgrim was told why.');
+    }
+
+    /** Give a finished trip's removed stamps back. */
+    public function restoreTripStamps(int $trip): RedirectResponse
+    {
+        $removed = \App\Models\CardStamp::where('source', 'trip')->where('source_id', $trip)->whereNotNull('revoked_at')->get();
+        foreach ($removed as $stamp) {
+            $stamp->update(['revoked_at' => null, 'revoked_reason' => null, 'changed_by' => auth()->id()]);
+        }
+        if ($first = $removed->first()) {
+            \App\Support\StampCard::grant($first->user);
+        }
+
+        return back()->with('success', 'Gave back '.$removed->count().' trip '.\Illuminate\Support\Str::plural('stamp', $removed->count()).'.');
     }
 
     /* ── Visit photos ────────────────────────────────────────────────────── */

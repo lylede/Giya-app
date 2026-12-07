@@ -65,29 +65,38 @@
                     </ul>
 
                     @if ($r['done'])
-                        <div class="ep-actions">
+                        {{-- One tidy bar: keep, change the number, or remove with a note. --}}
+                        <div class="ep-bar">
                             @if (in_array($r['state'], ['Pending', 'To check'], true))
                                 <form method="POST" action="{{ route('admin.passport.completions.approve', $r['done']) }}">
                                     @csrf @method('PATCH')
                                     <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> {{ $r['state'] === 'Pending' ? 'Approve, give '.$event->stamps.' '.\Illuminate\Support\Str::plural('stamp', (int) $event->stamps) : 'Looks fine' }}</button>
                                 </form>
                             @endif
-                            {{-- Change how many stamps this pilgrim keeps; 0 removes them with the note. --}}
-                            <form method="POST" action="{{ route('admin.passport.completions.stamps', $r['done']) }}" class="mp-form ep-change">
+
+                            <form method="POST" action="{{ route('admin.passport.completions.stamps', $r['done']) }}" class="ep-count">
                                 @csrf @method('PATCH')
-                                <label class="ep-change-n">Stamps <input type="number" name="stamps" class="giya-input is-compact" min="0" max="7"
-                                       value="{{ $r['state'] === 'Rejected' ? $event->stamps : $kept }}" aria-label="Stamps {{ $r['user']->name }} keeps"></label>
-                                <input name="note" class="giya-input is-compact" maxlength="300" placeholder="Note for the pilgrim (needed when 0)" aria-label="Note for the pilgrim">
-                                <button type="submit" class="btn btn-outline btn-sm">{{ $r['state'] === 'Rejected' ? 'Give back' : 'Change' }}</button>
+                                <label for="epN{{ $r['done']->id }}">Stamps</label>
+                                <input type="number" id="epN{{ $r['done']->id }}" name="stamps" min="1" max="7" required
+                                       value="{{ $r['state'] === 'Rejected' ? $event->stamps : max(1, $kept) }}">
+                                <button type="submit">{{ $r['state'] === 'Rejected' ? 'Give back' : 'Save' }}</button>
                             </form>
+
                             @if ($r['state'] !== 'Rejected')
-                                <form method="POST" action="{{ route('admin.passport.completions.reject', $r['done']) }}" class="mp-form">
-                                    @csrf @method('PATCH')
-                                    <input name="note" class="giya-input is-compact" maxlength="300" required placeholder="Why, e.g. the photo is not of the church" aria-label="Why remove the stamps">
-                                    <button type="submit" class="btn btn-outline btn-sm is-danger-text">Remove stamps</button>
-                                </form>
+                                <button type="button" class="btn btn-ghost btn-sm ep-remove-open" aria-expanded="false"
+                                        onclick="var row=this.closest('.ep-row');var on=row.classList.toggle('is-removing');this.setAttribute('aria-expanded',on);if(on)row.querySelector('.ep-remove input').focus();">
+                                    <i class="bi bi-trash3"></i> Remove stamps
+                                </button>
                             @endif
                         </div>
+                        @if ($r['state'] !== 'Rejected')
+                            <form method="POST" action="{{ route('admin.passport.completions.reject', $r['done']) }}" class="ep-remove">
+                                @csrf @method('PATCH')
+                                <input name="note" class="giya-input is-compact" maxlength="300" required placeholder="Why? The pilgrim sees this, e.g. the photo is not of the church" aria-label="Why remove the stamps">
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('.ep-row').classList.remove('is-removing')">Cancel</button>
+                                <button type="submit" class="btn btn-danger btn-sm">Remove stamps</button>
+                            </form>
+                        @endif
                     @endif
                 </li>
             @endforeach

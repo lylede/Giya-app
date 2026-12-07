@@ -342,4 +342,25 @@ class StampLedgerTest extends TestCase
         // Once seen, it does not come back.
         $this->actingAs($this->user)->get(route('plan.show', [$trip, 'rate' => 1]))->assertDontSee('id="earnedModal"', false);
     }
+
+    /** Admin > Faith Quests > Finished trips: each trip, its stamps, and remove or give back. */
+    public function test_the_admin_sees_finished_trips_and_their_stamps(): void
+    {
+        $good = $this->trip(4);
+        $short = $this->trip(3);
+        StampLedger::sync($this->user);
+        $admin = $this->adminUser();
+
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'trips']))->assertOk()
+            ->assertSee($good->name)->assertSee('2 stamps')
+            ->assertSee($short->name)->assertSee('fewer than 4 churches');
+
+        $this->actingAs($admin)->patch(route('admin.passport.trips.remove', $good->id), ['reason' => 'Done on someone else\'s phone'])->assertRedirect();
+        $this->assertSame(0, CardStamp::kept()->where('source', 'trip')->count());
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'trips']))->assertSee('Done on someone else');
+
+        $this->actingAs($admin)->patch(route('admin.passport.trips.restore', $good->id))->assertRedirect();
+        $this->assertSame(2, CardStamp::kept()->where('source', 'trip')->count());
+        $this->actingAs($this->user)->patch(route('admin.passport.trips.remove', $good->id), ['reason' => 'x'])->assertStatus(403);
+    }
 }

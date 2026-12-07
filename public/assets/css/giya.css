@@ -9451,3 +9451,26 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .st-card.is-editing .st-body { display: none; }
 .st-edit-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .st-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Admin > an event's pilgrims: one action bar per pilgrim. */
+.ep-row { grid-template-columns: minmax(170px, 230px) 1fr; }
+.ep-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ep-bar form { margin: 0; }
+.ep-count { display: inline-flex; align-items: stretch; height: 34px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface, #fff); }
+.ep-count label { display: flex; align-items: center; padding: 0 10px; font-size: .8125rem; font-weight: 700; background: var(--bg-input, #F5EFE6); border-right: 1px solid var(--border); }
+.ep-count input { width: 54px; border: 0; padding: 0 6px; text-align: center; font: inherit; font-weight: 700; background: transparent; color: inherit; }
+.ep-count input:focus { outline: 2px solid var(--gold); outline-offset: -2px; }
+.ep-count button { border: 0; border-left: 1px solid var(--border); padding: 0 12px; background: transparent; font-weight: 700; font-size: .8125rem; color: var(--primary); cursor: pointer; }
+.ep-count button:hover { background: var(--bg-input, #F5EFE6); }
+.ep-remove-open { color: var(--danger, #B42318); margin-left: auto; }
+.ep-remove { grid-column: 1 / -1; display: none; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(180, 35, 24, .06); }
+.ep-row.is-removing .ep-remove { display: flex; flex-wrap: wrap; }
+.ep-remove .giya-input { flex: 1; min-width: 200px; }
+.ep-row.is-removing .ep-remove-open { display: none; }
+.ep-tasks { align-self: start; }
+@media (max-width: 640px) {
+  .ep-row { grid-template-columns: 1fr; }
+  .ep-tasks li { width: calc(33.333% - 7px); }
+  .ep-tasks img, .ep-tasks .ep-tick { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .ep-remove-open { margin-left: 0; }
+}

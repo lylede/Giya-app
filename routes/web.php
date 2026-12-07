@@ -256,6 +256,8 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::patch('/passport/finished/{completion}/reject', [\App\Http\Controllers\Admin\PassportAdminController::class, 'rejectCompletion'])->name('passport.completions.reject');
     Route::patch('/passport/finished/{completion}/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'changeCompletion'])->name('passport.completions.stamps');
     Route::post('/passport/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'giveStamps'])->name('passport.stamps.give');
+    Route::patch('/passport/trips/{trip}/remove-stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removeTripStamps'])->whereNumber('trip')->name('passport.trips.remove');
+    Route::patch('/passport/trips/{trip}/restore-stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'restoreTripStamps'])->whereNumber('trip')->name('passport.trips.restore');
     Route::delete('/passport/photos/{photo}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removePhoto'])->whereNumber('photo')->name('passport.photos.remove');
     Route::patch('/passport/stamps/{stamp}/remove', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removeStamp'])->name('passport.stamps.remove');
     Route::put('/passport/quests/built-in/{key}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateBuiltIn'])->whereIn('key', \App\Support\QuestSetup::BUILT_IN)->name('passport.quests.builtin');

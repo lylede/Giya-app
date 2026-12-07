@@ -9,6 +9,7 @@
     <a href="{{ route('admin.passport') }}" @class(['sm-tab', 'is-on' => $tab === 'events'])><i class="bi bi-giya-candle"></i> Events @if ($eventsWaiting)<b class="sm-tab-count" title="Finished, waiting for you">{{ $eventsWaiting }}</b>@endif</a>
     <a href="{{ route('admin.passport', ['view' => 'quests']) }}" @class(['sm-tab', 'is-on' => $tab === 'quests'])><i class="bi bi-giya-spires"></i> Visit quests</a>
     <a href="{{ route('admin.passport', ['view' => 'mass']) }}" @class(['sm-tab', 'is-on' => $tab === 'mass'])><i class="bi bi-camera-fill"></i> Mass photos @if ($massWaiting)<b class="sm-tab-count">{{ $massWaiting }}</b>@endif</a>
+    <a href="{{ route('admin.passport', ['view' => 'trips']) }}" @class(['sm-tab', 'is-on' => $tab === 'trips'])><i class="bi bi-giya-route"></i> Finished trips</a>
     <a href="{{ route('admin.passport', ['view' => 'photos']) }}" @class(['sm-tab', 'is-on' => $tab === 'photos'])><i class="bi bi-camera-fill"></i> Visit photos</a>
     <a href="{{ route('admin.passport', ['view' => 'stamps']) }}" @class(['sm-tab', 'is-on' => $tab === 'stamps'])><i class="bi bi-giya-tally"></i> Stamps</a>
 </nav>
@@ -20,7 +21,89 @@
     <x-stat-tile icon="camera-fill" label="Photos waiting for you" :value="$summary['waiting']" tone="gold" />
 </div>
 
-@if ($tab === 'photos')
+@if ($tab === 'trips')
+    <div class="card adm-panel">
+        <div class="pl-head">
+            <div>
+                <h2 class="dm-panel-title">Finished trips</h2>
+                <p class="pl-sub">Every finished itinerary and Visita Iglesia, newest first, with the card stamps it gave. A trip gives {{ \App\Support\StampLedger::PER_TRIP }} stamps with {{ \App\Support\StampLedger::TRIP_MIN_CHURCHES }} or more churches and every stamp quest done, one pair a week. Remove a trip's stamps with a reason the pilgrim sees, or give them back.</p>
+            </div>
+        </div>
+
+        <form method="GET" action="{{ route('admin.passport') }}" class="st-filter">
+            <input type="hidden" name="view" value="trips">
+            <input type="search" name="q" class="giya-input is-compact" value="{{ request('q') }}" placeholder="Search a trip or a pilgrim" aria-label="Search a trip or a pilgrim">
+            <select name="type" class="giya-input is-compact" aria-label="Kind of trip" onchange="this.form.submit()">
+                <option value="">Every kind</option>
+                <option value="custom" @selected(request('type') === 'custom')>Custom itineraries</option>
+                <option value="visita" @selected(request('type') === 'visita')>Visita Iglesia</option>
+            </select>
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        </form>
+
+        @if (! $trips || $trips->isEmpty())
+            <x-empty-state icon="giya-route" title="No finished trips found" desc="Trips appear here once a pilgrim visits every church on them." />
+        @else
+            <div class="adm-scroller mt-3">
+                <div>
+                    <table class="giya-table ft-table">
+                        <thead><tr><th>Trip</th><th>Pilgrim</th><th>Churches</th><th>Finished</th><th>Card stamps</th><th class="pl-actions-head">Stamps</th></tr></thead>
+                        <tbody>
+                            @foreach ($trips as $t)
+                                <tr @class(['is-muted' => $t->trashed()])>
+                                    <td>
+                                        <div class="cell-strong">{{ $t->name }}</div>
+                                        <div class="cell-small cell-muted">{{ $t->type === 'Visita Iglesia' ? 'Visita Iglesia' : 'Custom itinerary' }}@if ($t->trashed()) · ended by the pilgrim @endif</div>
+                                    </td>
+                                    <td>
+                                        <a class="pl-link" href="{{ route('admin.passport', ['view' => 'stamps', 'q' => $t->user->email ?? '']) }}" title="Every stamp of this pilgrim">{{ $t->user->name ?? 'Deleted user' }}</a>
+                                        <div class="cell-small cell-muted">{{ $t->user->email ?? '' }}</div>
+                                    </td>
+                                    <td class="cell-small" title="{{ $t->stops->pluck('church.name')->filter()->join(', ') }}">{{ $t->stops->pluck('church_id')->unique()->count() }}</td>
+                                    <td class="cell-small">{{ $t->updated_at?->format('M j, Y') }}</td>
+                                    <td class="cell-small">
+                                        @if ($t->stamps_kept->isNotEmpty())
+                                            <span class="badge badge-green">{{ $t->stamps_kept->count() }} {{ \Illuminate\Support\Str::plural('stamp', $t->stamps_kept->count()) }}</span>
+                                            <div class="cell-muted">{{ $t->stamps_kept->first()->earned_at?->format('M j, Y') }}</div>
+                                        @elseif ($t->stamps_removed->isNotEmpty())
+                                            <span class="badge badge-brown">Removed</span>
+                                            <div class="st-removed">{{ $t->stamps_removed->first()->revoked_reason }}</div>
+                                        @elseif ($t->ledger)
+                                            <span class="cell-muted">None:
+                                                @if ($t->ledger['churches'] < \App\Support\StampLedger::TRIP_MIN_CHURCHES)
+                                                    fewer than {{ \App\Support\StampLedger::TRIP_MIN_CHURCHES }} churches
+                                                @elseif ($t->ledger['missing'])
+                                                    stamp quests missing at {{ count($t->ledger['missing']) }} {{ \Illuminate\Support\Str::plural('church', count($t->ledger['missing'])) }}
+                                                @else
+                                                    that week's trip pair was already given
+                                                @endif
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($t->stamps_kept->isNotEmpty())
+                                            <form method="POST" action="{{ route('admin.passport.trips.remove', $t->id) }}" class="st-remove">
+                                                @csrf @method('PATCH')
+                                                <input name="reason" class="giya-input is-compact" maxlength="200" required placeholder="Why" aria-label="Why remove this trip's stamps">
+                                                <button type="submit" class="icon-btn is-danger" title="Remove the trip's stamps" aria-label="Remove the trip's stamps"><i class="bi bi-trash3"></i></button>
+                                            </form>
+                                        @elseif ($t->stamps_removed->isNotEmpty())
+                                            <form method="POST" action="{{ route('admin.passport.trips.restore', $t->id) }}">
+                                                @csrf @method('PATCH')
+                                                <button type="submit" class="btn btn-outline btn-sm">Give back</button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="mt-3"><x-pagination :paginator="$trips" /></div>
+        @endif
+    </div>
+@elseif ($tab === 'photos')
     <div class="card adm-panel">
         <div class="pl-head">
             <div>
