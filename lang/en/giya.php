@@ -1335,6 +1335,9 @@ return [
         'kind_mass' => 'Sunday Mass',
         'trip_progress' => ':done of :need churches with all 3 quests',
         'stamps_intro' => 'Stamps come from itineraries and Visita Iglesia (4+ churches, all 3 quests at each), passport events and Sunday Mass.',
+        'trip_no_min' => 'No card stamps for this trip: it needs :min or more churches with all 3 quests.',
+        'trip_no_quests' => '{1} No card stamps yet: 1 church still needs all 3 quests.|[2,*] No card stamps yet: :count churches still need all 3 quests.',
+        'trip_week_used' => 'You already got this week\'s 2 trip stamps. Next week, another trip can earn 2 more.',
     ],
 
     'events' => [
@@ -1431,7 +1434,7 @@ return [
         'send' => 'Send for approval',
         'update' => 'Update my story',
         'sent' => 'Thank you. Your story was sent for approval.',
-        'too_short' => 'Please write a little more, at least a few sentences.',
+        'too_short' => 'Write at least a short sentence.',
         'status_pending' => 'Waiting for an administrator to approve it.',
         'status_approved' => 'Approved and public.',
         'status_rejected' => 'Not approved. You can edit it and send it again.',
@@ -1443,9 +1446,10 @@ return [
         'note_approved' => 'Your trip story is public',
         'note_rejected' => 'Your trip story was not approved',
         'card_stamps' => 'This trip put 2 stamps on your card.',
-        'sheet_ask' => 'How was this pilgrimage? Share your experience for other pilgrims.',
-        'sheet_note' => 'An administrator approves it before it is public. To comment on a church, use Visit History in your profile.',
+        'sheet_ask' => 'How was this pilgrimage? Share your experience if you like.',
+        'sheet_note' => 'Optional. An administrator approves it before it is public, and approved stories earn a badge (not stamps). To comment on a church, use Visit History.',
         'share' => 'Share my experience',
+        'sent_badge' => 'Thank you. Your story was sent for approval. You earn a story badge once it is approved.',
     ],
 
     'massrem' => [

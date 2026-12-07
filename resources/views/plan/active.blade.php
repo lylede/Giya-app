@@ -264,32 +264,32 @@
         <div id="rateForm">
             <h2 class="plan-modal-title" id="rateTitle"><i class="bi bi-check-circle-fill rate-done-icon"></i> {{ __('giya.plan.rate_title') }}</h2>
             <p class="plan-modal-sub">{{ $itinerary->name }} &middot; <span id="rateProgress"></span></p>
-            {{-- The church stamps this pilgrimage gave, or how many are still to collect. --}}
-            @php $stampsHere = $tripStamps->filter(fn ($s) => $s->church); $openPages = $stops->pluck('church')->filter()->unique('id')->count() - $stampsHere->count(); @endphp
+            {{-- The card stamps this trip gave, named after the trip (not each
+                 church), or why it gave none. --}}
             <div class="rate-stamps">
-                @if ($stampsHere->isNotEmpty())
-                    <p class="rate-stamps-title">{{ trans_choice('giya.book.trip_stamps', $stampsHere->count(), ['count' => $stampsHere->count()]) }}</p>
+                @if ($tripCardStamps)
+                    <p class="rate-stamps-title">{{ trans_choice('giya.book.trip_stamps', \App\Support\StampLedger::PER_TRIP, ['count' => \App\Support\StampLedger::PER_TRIP]) }}</p>
                     <div class="rate-stamps-row">
-                        @foreach ($stampsHere->take(7) as $i => $s)
-                            <a href="{{ route('passport.page', $s->church) }}" style="transform: rotate({{ [-8, 6, -4, 9, -6, 3, -5][$i] }}deg)">
-                                @include('passport.seal', ['church' => $s->church, 'stamp' => $s, 'size' => 64, 'id' => 'ts'.$s->id])
-                            </a>
+                        @foreach (range(1, \App\Support\StampLedger::PER_TRIP) as $n)
+                            <span style="transform: rotate({{ [-8, 6][$n - 1] }}deg)">
+                                @include('passport.seal', ['title' => $itinerary->name, 'place' => __($itinerary->type === 'Visita Iglesia' ? 'giya.book.kind_visita' : 'giya.book.kind_trip'), 'date' => $tripLedger['at'] ?? now(), 'glyph' => 'route', 'sealWord' => __('giya.ledger.seal_trip'), 'size' => 64, 'id' => 'ts'.$n])
+                            </span>
                         @endforeach
                     </div>
-                @endif
-                @if ($openPages > 0)
-                    <p class="rate-stamps-more">{{ trans_choice('giya.book.trip_open', $openPages, ['count' => $openPages]) }}
-                        <a href="{{ route('profile').'#passport' }}">{{ __('giya.book.see_passport') }}</a></p>
+                @elseif ($tripLedger['churches'] < \App\Support\StampLedger::TRIP_MIN_CHURCHES)
+                    <p class="rate-stamps-more">{{ __('giya.book.trip_no_min', ['min' => \App\Support\StampLedger::TRIP_MIN_CHURCHES]) }}</p>
+                @elseif ($tripLedger['missing'])
+                    <p class="rate-stamps-more">{{ trans_choice('giya.book.trip_no_quests', count($tripLedger['missing']), ['count' => count($tripLedger['missing'])]) }}</p>
+                @else
+                    <p class="rate-stamps-more">{{ __('giya.book.trip_week_used') }}</p>
                 @endif
             </div>
-            @if ($tripCardStamps)
-                <p class="rate-card-stamps"><i class="bi bi-giya-route" aria-hidden="true"></i> {{ __('giya.story.card_stamps') }}</p>
-            @endif
 
             {{-- After the pilgrimage, only the experience of the trip: churches
                  are commented on from Visit History, one visit at a time. --}}
             <form method="POST" action="{{ route('plan.story.save', $itinerary) }}" class="rate-story-form">
                 @csrf
+                <input type="hidden" name="from" value="sheet">
                 <p class="rate-ask">{{ __('giya.story.sheet_ask') }}</p>
                 @if ($tripStory)
                     <p class="rate-story-status">{{ __('giya.story.status_'.strtolower($tripStory->status)) }}</p>
@@ -299,6 +299,8 @@
                 <label class="visually-hidden" for="tsBody">{{ __('giya.story.body_label') }}</label>
                 <textarea id="tsBody" name="body" class="giya-input" rows="4" maxlength="4000" required
                           placeholder="{{ __('giya.story.body_ph') }}">{{ old('body', $tripStory->body ?? '') }}</textarea>
+                @error('title')<span class="field-error">{{ $message }}</span>@enderror
+                @error('body')<span class="field-error">{{ $message }}</span>@enderror
                 <p class="rate-story-note">{{ __('giya.story.sheet_note') }}</p>
                 <div class="plan-modal-actions">
                     <button type="button" class="btn btn-ghost" data-rate-later>{{ __('giya.plan.rate_later') }}</button>
@@ -308,7 +310,7 @@
         </div>
         <div id="rateThanks" class="rate-thanks" hidden>
             <i class="bi bi-check-circle-fill rate-done-icon"></i>
-            <p>{{ __('giya.plan.rate_thanks') }}</p>
+            <p>{{ __('giya.story.sent_badge') }}</p>
             <div class="plan-modal-actions">
                 <button type="button" class="btn btn-ghost" data-rate-later>{{ __('giya.plan.stay_here') }}</button>
                 <a class="btn btn-primary" href="{{ route('plan.index', ['trip' => $itinerary->id]) }}#trip-{{ $itinerary->id }}">{{ __('giya.hub.view_saved') }}</a>
@@ -909,10 +911,7 @@ const GiyaActive = window.GiyaActive = (function () {
                   window.giyaEsc(s.name) + '</span>' +
                   '<span style="display:block;font-size: .75rem;color:var(--text-muted)">' + window.giyaEsc(s.location) + '</span>' +
                 '</span>' +
-                (isCur ? '<button type="button" onclick="GiyaActive.mark(' + s.id + ')" ' +
-                         'style="padding:5px 11px;border-radius:8px;font-size: .75rem;font-weight:700;border:none;' +
-                         'cursor:pointer;background:var(--primary);color:#fff;font-family:var(--font-body);' +
-                         'flex-shrink:0">' + @json(__('giya.plan.mark_short')) + '</button>' : '') +
+                // No Mark button on the row: "Start visit quests" below opens the current church.
                 '</div>';
         }).join('');
 
@@ -964,8 +963,10 @@ const GiyaActive = window.GiyaActive = (function () {
         document.getElementById('rateProgress').textContent =
             PROGRESS.replace(':done', done.length).replace(':total', stops.length);
 
-        document.getElementById('rateForm').hidden = false;
-        document.getElementById('rateThanks').hidden = true;
+        // Back from sending the story: the thank-you, not the form again.
+        const sent = @json((bool) session('story_sent'));
+        document.getElementById('rateForm').hidden = sent;
+        document.getElementById('rateThanks').hidden = !sent;
         rateModal.hidden = false;
         document.body.classList.add('has-plan-modal');
     }

@@ -1325,6 +1325,9 @@ return [
         'kind_mass' => 'Misa sa Linggo',
         'trip_progress' => ':done sa :need na simbahan na tapos ang 3 quest',
         'stamps_intro' => 'Makukuha ang mga tatak sa itinerary at Visita Iglesia (4+ simbahan, tapos ang 3 quest sa bawat isa), mga kaganapan sa passport, at Misa sa Linggo.',
+        'trip_no_min' => 'Walang tatak sa card para sa biyaheng ito: kailangan ng :min o higit pang simbahan na tapos ang 3 quest.',
+        'trip_no_quests' => '{1} Wala pang tatak sa card: 1 simbahan ang kulang pa sa 3 quest.|[2,*] Wala pang tatak sa card: :count simbahan ang kulang pa sa 3 quest.',
+        'trip_week_used' => 'Nakuha mo na ang 2 tatak sa biyahe ngayong linggo. Sa susunod na linggo, ibang biyahe ang makakakuha ng 2 pa.',
     ],
 
     'events' => [
@@ -1421,7 +1424,7 @@ return [
         'send' => 'Ipadala para maaprubahan',
         'update' => 'I-update ang aking kuwento',
         'sent' => 'Salamat. Naipadala na ang iyong kuwento para maaprubahan.',
-        'too_short' => 'Pakisulat pa nang kaunti, ilang pangungusap man lang.',
+        'too_short' => 'Sumulat ng kahit isang maikling pangungusap.',
         'status_pending' => 'Naghihintay pang aprubahan ng administrador.',
         'status_approved' => 'Aprubado at makikita na ng publiko.',
         'status_rejected' => 'Hindi naaprubahan. Puwede mo itong i-edit at ipadala ulit.',
@@ -1433,9 +1436,10 @@ return [
         'note_approved' => 'Makikita na ng publiko ang iyong kuwento',
         'note_rejected' => 'Hindi naaprubahan ang iyong kuwento',
         'card_stamps' => 'Nagbigay ang biyaheng ito ng 2 stamp sa iyong card.',
-        'sheet_ask' => 'Kumusta ang paglalakbay na ito? Ibahagi ang iyong karanasan para sa ibang peregrino.',
-        'sheet_note' => 'Inaaprubahan ito ng administrador bago makita ng publiko. Para magkomento sa simbahan, gamitin ang Kasaysayan ng Pagbisita sa iyong profile.',
+        'sheet_ask' => 'Kumusta ang iyong pilgrimage? Ibahagi ang iyong karanasan kung gusto mo.',
+        'sheet_note' => 'Opsyonal. Inaaprubahan ito ng administrator bago maging publiko, at ang naaprubahang kuwento ay may badge (hindi tatak). Para mag-comment sa simbahan, gamitin ang Visit History.',
         'share' => 'Ibahagi ang aking karanasan',
+        'sent_badge' => 'Salamat. Ipinadala ang iyong kuwento para aprubahan. Makakakuha ka ng badge kapag naaprubahan na.',
     ],
 
     'massrem' => [

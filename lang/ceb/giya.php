@@ -1325,6 +1325,9 @@ return [
         'kind_mass' => 'Misa sa Domingo',
         'trip_progress' => ':done sa :need ka simbahan nga nahuman ang 3 ka quest',
         'stamps_intro' => 'Ang mga tatak makuha sa itinerary ug Visita Iglesia (4+ ka simbahan, nahuman ang 3 ka quest sa matag usa), mga kalihokan sa passport, ug Misa sa Domingo.',
+        'trip_no_min' => 'Walay tatak sa card alang niini nga biyahe: kinahanglan og :min o labaw pa ka simbahan nga nahuman ang 3 ka quest.',
+        'trip_no_quests' => '{1} Wala pay tatak sa card: 1 ka simbahan ang kulang pa sa 3 ka quest.|[2,*] Wala pay tatak sa card: :count ka simbahan ang kulang pa sa 3 ka quest.',
+        'trip_week_used' => 'Nakuha na nimo ang 2 ka tatak sa biyahe karong semanaha. Sunod semana, laing biyahe makakuha og 2 pa.',
     ],
 
     'events' => [
@@ -1421,7 +1424,7 @@ return [
         'send' => 'Ipadala para maaprobahan',
         'update' => 'Usba ang akong istorya',
         'sent' => 'Salamat. Gipadala na ang imong istorya para maaprobahan.',
-        'too_short' => 'Palihug pagsulat og gamay pa, pipila ka sentence.',
+        'too_short' => 'Pagsulat bisan usa ka mubo nga sentence.',
         'status_pending' => 'Naghulat pa nga aprobahan sa administrador.',
         'status_approved' => 'Naaprobahan ug makita na sa publiko.',
         'status_rejected' => 'Wala maaprobahan. Mahimo nimo kining usbon ug ipadala pag-usab.',
@@ -1433,9 +1436,10 @@ return [
         'note_approved' => 'Makita na sa publiko ang imong istorya',
         'note_rejected' => 'Wala maaprobahan ang imong istorya',
         'card_stamps' => 'Kini nga biyahe naghatag og 2 ka stamp sa imong card.',
-        'sheet_ask' => 'Kumusta kini nga paglakaw-pagtuo? Ipaambit ang imong kasinatian para sa ubang peregrino.',
-        'sheet_note' => 'Aprobahan kini sa administrador una makita sa publiko. Aron mokomento sa simbahan, gamita ang Kasaysayan sa Pagbisita sa imong profile.',
+        'sheet_ask' => 'Kumusta ang imong pilgrimage? Isulti ang imong kasinatian kung gusto nimo.',
+        'sheet_note' => 'Opsyonal. Aprobahan kini sa administrator una ipakita, ug ang naaprobahan nga istorya makakuha og badge (dili tatak). Aron mo-comment sa simbahan, gamita ang Visit History.',
         'share' => 'Ipaambit ang akong kasinatian',
+        'sent_badge' => 'Salamat. Gipadala ang imong istorya aron aprobahan. Makakuha ka og badge kung maaprobahan na.',
     ],
 
     'massrem' => [

@@ -168,4 +168,21 @@ class StampLedgerTest extends TestCase
             'role' => 'devotee', 'status' => 'Active', 'created_at' => now(), 'updated_at' => now()]);
         $this->actingAs($other)->get(route('plan.story', $trip))->assertForbidden();
     }
+
+    /** From the end-of-trip sheet a short story is fine: back to the trip with the thank-you, a badge later, no stamps. */
+    public function test_sharing_from_the_sheet_returns_to_the_trip_and_gives_no_stamps(): void
+    {
+        $trip = $this->trip(3);   // too few churches for stamps
+
+        $this->actingAs($this->user)->post(route('plan.story.save', $trip),
+            ['title' => 'Demo', 'body' => 'it made my itinerary organized', 'from' => 'sheet'])
+            ->assertRedirect(route('plan.show', $trip))->assertSessionHas('story_sent');
+
+        $this->assertSame('Pending', TripStory::sole()->status);
+        $this->assertSame(0, CardStamp::count());
+
+        $this->actingAs($this->user)->withSession(['story_sent' => true])->get(route('plan.show', $trip))->assertOk()
+            ->assertSee(__('giya.story.sent_badge'))
+            ->assertSee(__('giya.book.trip_no_min', ['min' => 4]));
+    }
 }

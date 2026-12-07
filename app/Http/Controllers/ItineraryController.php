@@ -300,8 +300,11 @@ class ItineraryController extends Controller
                 ? \App\Models\TripStory::where('user_id', Auth::id())->where('itinerary_id', $itinerary->id)->first() : null,
             'tripCardStamps' => \App\Support\StampLedger::ready()
                 && \App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $itinerary->id)->exists(),
-            // From the bell's reminder to comment, once every stop is visited.
-            'rateNow'   => $rateNow,
+            // Why this trip did or did not put stamps on the card.
+            'tripLedger' => \App\Support\StampLedger::tripStatus($itinerary),
+            // From the bell's reminder, once every stop is visited; or back from
+            // sending the story (its thank-you), or with a mistake to fix in it.
+            'rateNow'   => $rateNow || session('story_sent') || session('errors')?->hasAny(['title', 'body']),
         ]);
     }
 

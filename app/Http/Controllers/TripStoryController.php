@@ -42,7 +42,7 @@ class TripStoryController extends Controller
         $trip = $this->trip($itinerary);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:120'],
-            'body'  => ['required', 'string', 'min:40', 'max:4000'],
+            'body'  => ['required', 'string', 'min:10', 'max:4000'],
         ], ['body.min' => __('giya.story.too_short')]);
 
         // An edit goes back to the admin, so what is public was always reviewed.
@@ -51,7 +51,12 @@ class TripStoryController extends Controller
             $data + ['status' => 'Pending']
         );
 
-        return redirect()->route('plan.story', $trip)->with('success', __('giya.story.sent'));
+        // From the end-of-trip sheet: back to the trip, with the sheet open on its thank-you.
+        if ($request->input('from') === 'sheet') {
+            return redirect()->route('plan.show', $trip)->with('story_sent', true);
+        }
+
+        return redirect()->route('plan.story', $trip)->with('success', __('giya.story.sent_badge'));
     }
 
     /** The photos taken on the trip's quests, at its churches. */
