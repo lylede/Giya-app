@@ -12,11 +12,11 @@ class ChurchStamp extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'church_id', 'stamped_at'];
+    protected $fillable = ['user_id', 'church_id', 'stamped_at', 'seen_at'];
 
     protected function casts(): array
     {
-        return ['stamped_at' => 'datetime'];
+        return ['stamped_at' => 'datetime', 'seen_at' => 'datetime'];
     }
 
     public function church(): BelongsTo

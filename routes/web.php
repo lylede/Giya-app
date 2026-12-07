@@ -83,11 +83,14 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::post('/profile/review', [ProfileController::class, 'storeReview'])->middleware(['throttle:giya-actions', 'confirmed.email'])->name('profile.review');
 
     /* Pilgrim Passport: a page per church, badges collected there, the church stamp */
-    Route::get('/passport/{church}', [\App\Http\Controllers\PassportController::class, 'page'])->name('passport.page');
+    Route::get('/passport/events/{event}', [\App\Http\Controllers\PassportEventController::class, 'show'])->name('passport.event');
+    Route::get('/passport/events/{event}/{task}', [\App\Http\Controllers\PassportEventController::class, 'task'])->name('passport.event.task');
+    Route::post('/passport/events/{event}/{task}', [\App\Http\Controllers\PassportEventController::class, 'collect'])->middleware('throttle:giya-actions')->name('passport.event.collect');
+    Route::get('/passport/{church}', [\App\Http\Controllers\PassportController::class, 'page'])->whereNumber('church')->name('passport.page');
     Route::get('/passport/{church}/{badge}', [\App\Http\Controllers\PassportController::class, 'badge'])
-        ->where('badge', 'pray|candle|highlight|photo|b[0-9]+')->name('passport.badge');
+        ->whereNumber('church')->where('badge', 'pray|candle|highlight|photo|b[0-9]+|g[0-9]+')->name('passport.badge');
     Route::post('/passport/{church}/{badge}', [\App\Http\Controllers\PassportController::class, 'collect'])
-        ->where('badge', 'pray|candle|highlight|photo|b[0-9]+')->middleware('throttle:giya-actions')->name('passport.collect');
+        ->whereNumber('church')->where('badge', 'pray|candle|highlight|photo|b[0-9]+|g[0-9]+')->middleware('throttle:giya-actions')->name('passport.collect');
 
     /* Plan / Itineraries - static segments registered before {itinerary} */
     Route::prefix('plan')->name('plan.')->controller(ItineraryController::class)->where(['itinerary' => '[0-9]+'])->group(function () {
@@ -231,6 +234,13 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::post('/destinations/{church}/highlights', [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'store'])->name('highlights.store');
     Route::patch('/highlights/{highlight}',          [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'update'])->name('highlights.update');
     Route::delete('/highlights/{highlight}',         [\App\Http\Controllers\Admin\ChurchHighlightController::class, 'destroy'])->name('highlights.destroy');
+    Route::get('/passport', [\App\Http\Controllers\Admin\PassportAdminController::class, 'index'])->name('passport');
+    Route::post('/passport/events', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeEvent'])->name('passport.events.store');
+    Route::put('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateEvent'])->name('passport.events.update');
+    Route::delete('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyEvent'])->name('passport.events.destroy');
+    Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');
+    Route::put('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateQuest'])->name('passport.quests.update');
+    Route::delete('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyQuest'])->name('passport.quests.destroy');
     Route::post('/destinations/{church}/badges', [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'store'])->name('badges.store');
     Route::patch('/church-badges/{badge}',       [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'update'])->name('badges.update');
     Route::delete('/church-badges/{badge}',      [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'destroy'])->name('badges.destroy');

@@ -16,7 +16,7 @@ class StampReward extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id', 'card_number', 'type', 'value', 'granted_at',
+        'user_id', 'card_number', 'event_id', 'type', 'value', 'granted_at',
         'starts_at', 'expires_at', 'transaction_id', 'used_at',
     ];
 

@@ -177,7 +177,10 @@ class QuestController extends Controller
             'quests'    => count(VisitQuests::doneKeys($stop, (int) Auth::id())),
             'questsOf'  => count(VisitQuests::forStop($stop, (int) Auth::id())),
             // This church's passport page: its stamp, or how many badges are left.
-            'book'      => PassportBook::page(Auth::user(), $stop->church),
+            'book'      => tap(PassportBook::page(Auth::user(), $stop->church), function ($b) {
+                // Shown on this screen, so the "You earned this stamp" window need not.
+                $b['stamp'] && ! $b['stamp']->seen_at && $b['stamp']->update(['seen_at' => now()]);
+            }),
             'newBadges' => $badges->whereIn('key', $newKeys)->values(),
             'nextBadge' => $badges->where('earned', false)->sortByDesc(fn ($b) => $b['have'] / max(1, $b['goal']))->first(),
         ]);

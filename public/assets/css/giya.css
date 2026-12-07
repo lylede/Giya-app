@@ -9077,3 +9077,42 @@ html[data-theme="dark"] .church-passport-link { background: #2A211B; border-colo
 .dm-bg-checks label { display: flex; align-items: center; gap: 8px; }
 .dm-bg-std { margin: 0 0 10px; font-size: .75rem; color: var(--text-muted); line-height: 1.5; }
 .dm-bg-std b { color: var(--text); }
+
+/* "You earned this stamp" window. */
+.earned-modal { text-align: center; padding: 28px 24px 22px; border: none; border-radius: var(--radius-2xl); }
+.earned-seals { display: flex; justify-content: center; align-items: center; gap: 4px; min-height: 120px; margin-bottom: 10px; }
+.earned-seal { display: inline-block; transform: rotate(var(--tilt)); animation: earned-in .55s cubic-bezier(.2, .8, .2, 1.25) both; animation-delay: var(--delay); }
+@keyframes earned-in { from { opacity: 0; transform: rotate(var(--tilt)) scale(1.8); } to { opacity: 1; transform: rotate(var(--tilt)) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .earned-seal { animation: none; } }
+.earned-title { margin: 0 0 6px; font-family: var(--font-title); font-size: 1.5rem; color: var(--text); }
+.earned-lead { margin: 0 0 10px; font-size: .875rem; color: var(--text-muted); line-height: 1.5; }
+.earned-reward { margin: 0 0 8px; font-size: .8125rem; font-weight: 700; color: var(--primary); }
+.earned-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.pb-seal.is-event { color: #8A5A0B; }
+html[data-theme="dark"] .pb-seal.is-event { color: var(--gold-light); }
+
+/* Events in the passport. */
+.pb-head.is-event { grid-template-columns: 1fr auto; }
+.pb-event-reward { margin-top: 6px !important; font-weight: 700; color: var(--primary) !important; }
+.pb-event-desc { margin: 0; padding: 14px 20px 0; font-size: .875rem; line-height: 1.6; color: var(--text); }
+.pb-badge-n { font-size: .9375rem; }
+.pb-card.is-event { background: #FFF7E3; }
+html[data-theme="dark"] .pb-card.is-event { background: #2E2516; }
+
+/* End-of-trip sheet: the stamps this pilgrimage gave. */
+.rate-stamps { margin: 6px 0 12px; padding: 12px; border-radius: 12px; background: rgba(215, 169, 74, .1); }
+.rate-stamps-title { margin: 0 0 6px; font-size: .8125rem; font-weight: 700; color: var(--text); }
+.rate-stamps-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.rate-stamps-row a { display: inline-block; }
+.rate-stamps-more { margin: 6px 0 0; font-size: .75rem; color: var(--text-muted); }
+.rate-stamps-more a { font-weight: 700; color: var(--primary); }
+
+/* Admin > Passport */
+.pe-new { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-reward { display: flex; gap: 8px; }
+.pe-reward input { width: 90px; flex-shrink: 0; }
+.pe-tasks { border: 0; margin: 4px 0 12px; padding: 0; }
+.pe-tasks ol { margin: 6px 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.pe-task { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.pe-task-photo { display: flex; align-items: center; gap: 4px; font-size: .75rem; white-space: nowrap; }
+@media (max-width: 640px) { .pe-task { grid-template-columns: 1fr auto; } .pe-task input[data-f="description"] { grid-column: 1 / -1; } }

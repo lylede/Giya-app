@@ -153,6 +153,8 @@ window.GIYA_USER_ID = @json(auth()->id());</script>@endauth
 @auth<script>window.GiyaPushText = @json(__('giya.push'));</script>
 <script src="{{ asset('assets/js/giya-push.js') }}?v={{ filemtime(public_path('assets/js/giya-push.js')) }}" defer></script>@endauth
 
+@include('passport.earned-modal')
+
 {{-- Add to Home Screen steps, for phones where the browser cannot be asked directly (giya-install.js). --}}
 <div class="modal" id="installModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">

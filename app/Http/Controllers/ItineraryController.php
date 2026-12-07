@@ -278,12 +278,25 @@ class ItineraryController extends Controller
             ->get()
             ->keyBy('church_id');
 
+        // Church stamps held for this trip's churches, for the end-of-trip sheet.
+        $tripStamps = \App\Support\PassportBook::ready()
+            ? \App\Models\ChurchStamp::with('church')->where('user_id', Auth::id())
+                ->whereIn('church_id', $stops->pluck('church_id'))->orderBy('stamped_at')->get()
+            : collect();
+
+        $rateNow = request()->boolean('rate') && $stops->isNotEmpty() && $stops->every->is_visited;
+        if ($rateNow) {
+            // The sheet shows them, so the "You earned this stamp" window need not.
+            \App\Models\ChurchStamp::whereIn('id', $tripStamps->pluck('id'))->whereNull('seen_at')->update(['seen_at' => now()]);
+        }
+
         return view('plan.active', [
             'itinerary' => $itinerary,
             'stops'     => $stops,
             'given'     => $given,
+            'tripStamps' => $tripStamps,
             // From the bell's reminder to comment, once every stop is visited.
-            'rateNow'   => request()->boolean('rate') && $stops->isNotEmpty() && $stops->every->is_visited,
+            'rateNow'   => $rateNow,
         ]);
     }
 

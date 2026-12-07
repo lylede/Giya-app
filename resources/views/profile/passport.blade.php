@@ -37,6 +37,42 @@
         </ul>
     </section>
 
+    @if ($passport['events']->isNotEmpty() || $passport['eventsDone']->isNotEmpty())
+        <section class="pp-section" aria-labelledby="ppEvents">
+            <h3 class="pp-h" id="ppEvents">{{ __('giya.events.title') }}</h3>
+            <ul class="pb-grid">
+                @foreach ($passport['events'] as $e)
+                    @continue($e['finished'])
+                    <li>
+                        <a class="pb-card is-event" href="{{ route('passport.event', $e['event']) }}">
+                            <span class="pb-card-body">
+                                <span class="pb-card-name">{{ $e['event']->title }}</span>
+                                <span class="pb-card-sub">{{ __('giya.events.got_of', ['got' => $e['got'], 'need' => $e['need']]) }} · {{ __('giya.events.until', ['date' => $e['event']->ends_on->translatedFormat('M j')]) }}</span>
+                                <span class="pb-bar" aria-hidden="true"><span style="width: {{ round($e['got'] / max(1, $e['need']) * 100) }}%"></span></span>
+                            </span>
+                            <span class="pb-card-seal">
+                                @include('passport.seal', ['title' => $e['event']->title, 'place' => $e['event']->church->name ?? __('giya.events.any_place'), 'date' => null, 'glyph' => 'star', 'size' => 64, 'id' => 'pe'.$e['event']->id])
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+                @foreach ($passport['eventsDone'] as $c)
+                    <li>
+                        <a class="pb-card is-event is-approved" href="{{ route('passport.event', $c->event) }}">
+                            <span class="pb-card-body">
+                                <span class="pb-card-name">{{ $c->event->title }}</span>
+                                <span class="pb-card-sub">{{ __('giya.book.approved_on', ['date' => $c->completed_at->translatedFormat('M j, Y')]) }}</span>
+                            </span>
+                            <span class="pb-card-seal" style="transform: rotate(-7deg)">
+                                @include('passport.seal', ['title' => $c->event->title, 'place' => $c->event->church->name ?? __('giya.events.any_place'), 'date' => $c->completed_at, 'glyph' => 'star', 'size' => 64, 'id' => 'pd'.$c->id])
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <section class="pp-section" aria-labelledby="ppStamps">
         <div class="pp-h-row">
             <h3 class="pp-h" id="ppStamps">{{ __('giya.book.pages') }}</h3>

@@ -95,6 +95,27 @@ class StampCard
         return [$current, $best];
     }
 
+    /**
+     * Give a reward: extra itineraries, a discount, or Premium. Premium
+     * starts when any Premium they already have ends, so no day is lost.
+     * Also used for passport events (PassportEvents).
+     */
+    public static function give(User $user, string $type, int $value, array $extra = []): StampReward
+    {
+        $row = $extra + ['user_id' => $user->id, 'type' => $type, 'value' => $value, 'granted_at' => now()];
+
+        if (str_starts_with($type, 'premium_')) {
+            $start = collect([
+                now(),
+                Transaction::premiumExpiryByUser([$user->id])[$user->id] ?? null,
+            ])->filter()->max();
+            $row['starts_at'] = $start;
+            $row['expires_at'] = $start->copy()->addDays($value);
+        }
+
+        return StampReward::create($row);
+    }
+
     /** Everything the card on Profile shows. */
     public static function for(User $user): array
     {
@@ -161,19 +182,7 @@ class StampCard
                     return null;
                 }
 
-                $row = ['user_id' => $user->id, 'card_number' => $card, 'type' => $type, 'value' => $value, 'granted_at' => now()];
-
-                if (str_starts_with($type, 'premium_')) {
-                    // Starts when any Premium they already have ends, so no day is lost.
-                    $start = collect([
-                        now(),
-                        Transaction::premiumExpiryByUser([$user->id])[$user->id] ?? null,
-                    ])->filter()->max();
-                    $row['starts_at'] = $start;
-                    $row['expires_at'] = $start->copy()->addDays($value);
-                }
-
-                return StampReward::create($row);
+                return self::give($user, $type, $value, ['card_number' => $card]);
             });
 
             if ($reward) {

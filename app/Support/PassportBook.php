@@ -69,6 +69,19 @@ class PassportBook
             ];
         }
 
+        // Quests an admin set for every church.
+        foreach (self::globalQuests() as $q) {
+            $out[] = [
+                'key'      => $q->key(),
+                'title'    => $q->title,
+                'desc'     => (string) $q->description,
+                'icon'     => $q->needs_photo ? 'camera-fill' : 'giya-footprint',
+                'photo'    => $q->needs_photo,
+                'required' => $q->is_required,
+                'custom'   => null,
+            ];
+        }
+
         foreach ($church->passportBadges()->get() as $b) {
             $out[] = [
                 'key'      => $b->key(),
@@ -82,6 +95,14 @@ class PassportBook
         }
 
         return $out;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, \App\Models\PassportQuest> */
+    public static function globalQuests()
+    {
+        return Schema::hasTable('passport_quests')
+            ? \App\Models\PassportQuest::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+            : collect();
     }
 
     public static function find(Church $church, string $key): ?array
@@ -199,11 +220,43 @@ class PassportBook
                 'message' => __('giya.book.note_body'),
                 'url'     => route('passport.page', $church),
             ]);
+            WebPush::toUsers([$user->id], [
+                'title' => __('giya.book.note_title', ['church' => $church->name]),
+                'body'  => __('giya.book.note_body'),
+                'url'   => route('passport.page', $church),
+                'tag'   => 'stamp-'.$church->id,
+            ]);
 
             return $stamp;
         }
 
         return null;
+    }
+
+    /**
+     * Which church the pilgrim is at: one they checked in at today, else the
+     * nearest within the church area. For events at any church.
+     */
+    public static function churchHere(User $user, ?float $lat, ?float $lng): ?Church
+    {
+        $today = VisitHistory::where('user_id', $user->id)->where('visited_at', '>=', now()->startOfDay())
+            ->latest('visited_at')->value('church_id');
+
+        if ($lat !== null && $lng !== null) {
+            $near = Church::active()->whereNotNull('latitude')->whereNotNull('longitude')
+                ->whereBetween('latitude', [$lat - 0.01, $lat + 0.01])
+                ->whereBetween('longitude', [$lng - 0.01, $lng + 0.01])
+                ->get()
+                ->map(fn ($c) => [$c, RoutePlanner::km([$lat, $lng], [(float) $c->latitude, (float) $c->longitude]) * 1000])
+                ->filter(fn ($x) => $x[1] <= VisitController::ACCEPT_M)
+                ->sortBy(fn ($x) => $x[1])->first();
+
+            if ($near) {
+                return $near[0];
+            }
+        }
+
+        return $today ? Church::find($today) : null;
     }
 
     /** How many church stamps the pilgrim has. */

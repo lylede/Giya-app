@@ -264,6 +264,24 @@
         <div id="rateForm">
             <h2 class="plan-modal-title" id="rateTitle"><i class="bi bi-check-circle-fill rate-done-icon"></i> {{ __('giya.plan.rate_title') }}</h2>
             <p class="plan-modal-sub">{{ $itinerary->name }} &middot; <span id="rateProgress"></span></p>
+            {{-- The church stamps this pilgrimage gave, or how many are still to collect. --}}
+            @php $stampsHere = $tripStamps->filter(fn ($s) => $s->church); $openPages = $stops->pluck('church')->filter()->unique('id')->count() - $stampsHere->count(); @endphp
+            <div class="rate-stamps">
+                @if ($stampsHere->isNotEmpty())
+                    <p class="rate-stamps-title">{{ trans_choice('giya.book.trip_stamps', $stampsHere->count(), ['count' => $stampsHere->count()]) }}</p>
+                    <div class="rate-stamps-row">
+                        @foreach ($stampsHere->take(7) as $i => $s)
+                            <a href="{{ route('passport.page', $s->church) }}" style="transform: rotate({{ [-8, 6, -4, 9, -6, 3, -5][$i] }}deg)">
+                                @include('passport.seal', ['church' => $s->church, 'stamp' => $s, 'size' => 64, 'id' => 'ts'.$s->id])
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+                @if ($openPages > 0)
+                    <p class="rate-stamps-more">{{ trans_choice('giya.book.trip_open', $openPages, ['count' => $openPages]) }}
+                        <a href="{{ route('profile', ['tab' => 'passport']) }}">{{ __('giya.book.see_passport') }}</a></p>
+                @endif
+            </div>
             <p class="rate-ask">{{ __('giya.plan.rate_ask') }}</p>
             <div id="rateList" class="rate-list"></div>
             {{-- About GIYA itself, not a church: goes to the admins' App Feedback. --}}

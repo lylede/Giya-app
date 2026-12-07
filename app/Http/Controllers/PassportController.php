@@ -23,8 +23,14 @@ class PassportController extends Controller
     public function page(Church $church): View
     {
         abort_unless($church->is_active, 404);
+        $page = PassportBook::page(Auth::user(), $church);
 
-        return view('passport.page', PassportBook::page(Auth::user(), $church) + [
+        // The stamp is shown here, so the "You earned this stamp" window need not.
+        if ($page['stamp'] && ! $page['stamp']->seen_at) {
+            $page['stamp']->update(['seen_at' => now()]);
+        }
+
+        return view('passport.page', $page + [
             'justStamped' => (bool) session('just_stamped'),
         ]);
     }
