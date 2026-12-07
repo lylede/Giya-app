@@ -98,7 +98,8 @@ class PassportPagesTest extends TestCase
             ->assertSessionHas('just_stamped', true);
 
         $this->assertSame(1, ChurchStamp::count());
-        $this->assertSame(1, \App\Models\Notification::where('user_id', $this->user->id)
+        // Kept quietly: card stamps come from whole trips, so no bell for one church.
+        $this->assertSame(0, \App\Models\Notification::where('user_id', $this->user->id)
             ->where('title', __('giya.book.note_title', ['church' => $this->church->name]))->count());
 
         // The optional one was never needed, and the stamp is given once.

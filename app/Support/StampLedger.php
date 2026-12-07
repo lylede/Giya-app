@@ -175,7 +175,8 @@ class StampLedger
         foreach (range(1, max(1, min(7, $count))) as $seq) {
             $made = CardStamp::firstOrCreate(
                 ['user_id' => $user->id, 'source' => 'event', 'source_id' => $eventId, 'seq' => $seq],
-                ['period' => self::weekKey(), 'earned_at' => now()]
+                // The event's own completion shows the window, not each stamp.
+                ['period' => self::weekKey(), 'earned_at' => now(), 'seen_at' => now()]
             )->wasRecentlyCreated || $made;
         }
 
@@ -225,6 +226,7 @@ class StampLedger
             'church_id' => $church->id,
             'photo_url' => $photo,
             'earned_at' => now(),
+            'seen_at'   => now(),   // the check-in page shows it
         ]);
     }
 

@@ -72,16 +72,30 @@ class PassportEventsTest extends TestCase
         return PassportEvent::latest('id')->first();
     }
 
-    public function test_the_earned_stamp_window_shows_once_on_the_next_page(): void
+    public function test_a_church_stamp_alone_shows_no_window_and_no_bell(): void
     {
         $this->stampTheChurch();
-        $this->assertNull(ChurchStamp::sole()->seen_at);
+        $this->assertNotNull(ChurchStamp::sole()->seen_at, 'Kept quietly on the church page.');
+        $this->actingAs($this->user)->get(route('home'))->assertOk()->assertDontSee('id="earnedModal"', false);
+        $this->assertSame(0, Notification::where('user_id', $this->user->id)
+            ->where('title', __('giya.book.note_title', ['church' => $this->church->name]))->count());
+    }
+
+    public function test_the_earned_window_shows_a_trips_stamps_once_named_after_the_trip(): void
+    {
+        $type = \App\Models\ItineraryType::firstOrCreate(['name' => 'Custom'], ['is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $trip = \App\Models\Itinerary::create(['user_id' => $this->user->id, 'itinerary_type_id' => $type->id, 'name' => 'Holy Week walk',
+            'status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([1, 2] as $seq) {
+            \App\Models\CardStamp::create(['user_id' => $this->user->id, 'source' => 'trip', 'source_id' => $trip->id, 'seq' => $seq,
+                'period' => \App\Support\StampLedger::weekKey(), 'earned_at' => now()]);
+        }
 
         $this->actingAs($this->user)->get(route('home'))->assertOk()
             ->assertSee('id="earnedModal"', false)
-            ->assertSee(trans_choice('giya.book.earned_title', 1));
+            ->assertSee(trans_choice('giya.book.earned_title', 2, ['count' => 2]))
+            ->assertSee(trans_choice('giya.book.earned_trip', 2, ['name' => 'Holy Week walk', 'count' => 2]));
 
-        $this->assertNotNull(ChurchStamp::sole()->fresh()->seen_at);
         $this->actingAs($this->user)->get(route('home'))->assertDontSee('id="earnedModal"', false);
     }
 

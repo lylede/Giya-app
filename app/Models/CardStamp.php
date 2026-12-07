@@ -13,11 +13,11 @@ class CardStamp extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'source', 'source_id', 'seq', 'period', 'church_id', 'photo_url', 'earned_at', 'revoked_at', 'revoked_reason', 'schedule_id', 'reviewed_at', 'note', 'changed_by'];
+    protected $fillable = ['user_id', 'source', 'source_id', 'seq', 'period', 'church_id', 'photo_url', 'earned_at', 'revoked_at', 'revoked_reason', 'schedule_id', 'reviewed_at', 'note', 'changed_by', 'seen_at'];
 
     protected function casts(): array
     {
-        return ['earned_at' => 'datetime', 'revoked_at' => 'datetime', 'reviewed_at' => 'datetime', 'seq' => 'integer'];
+        return ['earned_at' => 'datetime', 'revoked_at' => 'datetime', 'reviewed_at' => 'datetime', 'seen_at' => 'datetime', 'seq' => 'integer'];
     }
 
     public function schedule(): BelongsTo

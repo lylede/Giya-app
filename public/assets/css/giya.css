@@ -9330,3 +9330,15 @@ html[data-theme="dark"] .sh-icon { background: #3A2E1E; color: var(--gold-light)
 .sh-row.is-no .sh-icon { background: rgba(180, 35, 24, .1); color: var(--danger, #B42318); }
 .sh-go { color: var(--primary); }
 .pp-more { margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--primary); font-weight: 700; font-size: .8125rem; cursor: pointer; }
+
+/* After marking a church visited: a check, not a stamp; the trip's progress. */
+.vq-visited-mark { width: 88px; height: 88px; margin: 6px auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(47, 122, 74, .12); color: #2F7A4A; font-size: 2.6rem; }
+html[data-theme="dark"] .vq-visited-mark { color: #8BD3A5; background: rgba(139, 211, 165, .12); }
+.vq-trip-progress { display: flex; justify-content: center; gap: 6px; margin: 4px 0 12px; }
+.vq-trip-progress span { width: 22px; height: 6px; border-radius: 999px; background: var(--border); }
+.vq-trip-progress span.is-on { background: var(--gold); }
+.vq-trip-hint { margin: 0 0 14px; font-size: .8125rem; color: var(--text-muted); line-height: 1.5; }
+.vq-trip-hint .bi { color: var(--primary); margin-right: 3px; }
+.vq-stamp-wrap.is-pair { display: flex; justify-content: center; gap: 0; margin-bottom: 8px; }
+.vq-stamp-wrap.is-pair .earned-seal + .earned-seal { margin-left: -14px; }
+.vq-stamp-card .rate-missing { text-align: left; margin: 0 0 16px; }

@@ -1175,10 +1175,14 @@ return [
         'new_badge' => 'Bag-ong badge',
         'next_badge' => 'Sunod: :badge',
         'next_stop' => 'Sunod: :church',
-        'finish' => 'Humana ug komentohi ang mga simbahan',
+        'finish' => 'Humana ug isulti ang imong kasinatian',
         'passport' => 'Ablihi ang akong Pilgrim Passport',
         'aria' => 'Tatak sa passport: :church, naduaw niadtong :date',
         'stop' => 'Hunonganan :n sa :total',
+        'visited_title' => 'Naduaw na ang simbahan',
+        'visited_body' => 'Nahuman na ang :church. :done sa :total ka simbahan niini nga biyahe.',
+        'trip_hint' => '{1} Humana ang biyahe nga adunay :min o labaw pa ka simbahan, nahuman ang 3 ka quest sa matag usa, aron makakuha og :count ka tatak.|[2,*] Humana ang biyahe nga adunay :min o labaw pa ka simbahan, nahuman ang 3 ka quest sa matag usa, aron makakuha og :count ka tatak.',
+        'trip_done_title' => 'Nahuman ang biyahe',
     ],
     'passport' => [
         'tab' => 'Passport',
@@ -1340,6 +1344,9 @@ return [
         'sub_story_wait' => 'Istorya sa biyahe nga naghulat sa pag-aprobar',
         'sub_story_no' => 'Wala maaprobahan ang istorya sa biyahe. Mahimo nimo kining usbon ug ipadala pag-usab.',
         'history_more' => 'Ipakita ang tanang :count',
+        'earned_trip' => '{1} Nahuman na ang :name. :count ka tatak ang anaa na sa imong card.|[2,*] Nahuman na ang :name. :count ka tatak ang anaa na sa imong card.',
+        'earned_card' => '{1} :name: :count ka tatak ang anaa na sa imong card.|[2,*] :name: :count ka tatak ang anaa na sa imong card.',
+        'see_card' => 'Tan-awa ang akong stamp card',
     ],
 
     'events' => [

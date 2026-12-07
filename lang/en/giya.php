@@ -1185,10 +1185,14 @@ return [
         'new_badge' => 'New badge',
         'next_badge' => 'Next: :badge',
         'next_stop' => 'Next: :church',
-        'finish' => 'Finish and comment on the churches',
+        'finish' => 'Finish and share your experience',
         'passport' => 'Open my Pilgrim Passport',
         'aria' => 'Passport stamp: :church, visited :date',
         'stop' => 'Stop :n of :total',
+        'visited_title' => 'Church visited',
+        'visited_body' => ':church is done. :done of :total churches on this trip.',
+        'trip_hint' => '{1} Finish the trip with :min or more churches, all 3 quests at each, to earn :count stamp.|[2,*] Finish the trip with :min or more churches, all 3 quests at each, to earn :count stamps.',
+        'trip_done_title' => 'Trip complete',
     ],
     'passport' => [
         'tab' => 'Passport',
@@ -1350,6 +1354,9 @@ return [
         'sub_story_wait' => 'Trip story waiting for approval',
         'sub_story_no' => 'Trip story not approved. You can edit it and send it again.',
         'history_more' => 'Show all :count',
+        'earned_trip' => '{1} :name is complete. :count stamp is on your card.|[2,*] :name is complete. :count stamps are on your card.',
+        'earned_card' => '{1} :name: :count stamp is on your card.|[2,*] :name: :count stamps are on your card.',
+        'see_card' => 'See my stamp card',
     ],
 
     'events' => [

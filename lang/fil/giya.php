@@ -1175,10 +1175,14 @@ return [
         'new_badge' => 'Bagong badge',
         'next_badge' => 'Susunod: :badge',
         'next_stop' => 'Susunod: :church',
-        'finish' => 'Tapusin at magkomento sa mga simbahan',
+        'finish' => 'Tapusin at ibahagi ang iyong karanasan',
         'passport' => 'Buksan ang Pilgrim Passport ko',
         'aria' => 'Tatak ng passport: :church, nadalaw noong :date',
         'stop' => 'Hintuan :n sa :total',
+        'visited_title' => 'Nadalaw na ang simbahan',
+        'visited_body' => 'Tapos na ang :church. :done sa :total na simbahan ng biyaheng ito.',
+        'trip_hint' => '{1} Tapusin ang biyahe na may :min o higit pang simbahan, tapos ang 3 quest sa bawat isa, para makakuha ng :count tatak.|[2,*] Tapusin ang biyahe na may :min o higit pang simbahan, tapos ang 3 quest sa bawat isa, para makakuha ng :count na tatak.',
+        'trip_done_title' => 'Tapos ang biyahe',
     ],
     'passport' => [
         'tab' => 'Passport',
@@ -1340,6 +1344,9 @@ return [
         'sub_story_wait' => 'Kuwento ng biyahe na naghihintay ng pag-apruba',
         'sub_story_no' => 'Hindi naaprubahan ang kuwento ng biyahe. Maaari mo itong baguhin at ipadala muli.',
         'history_more' => 'Ipakita ang lahat ng :count',
+        'earned_trip' => '{1} Tapos na ang :name. May :count tatak na sa iyong card.|[2,*] Tapos na ang :name. May :count na tatak na sa iyong card.',
+        'earned_card' => '{1} :name: may :count tatak na sa iyong card.|[2,*] :name: may :count na tatak na sa iyong card.',
+        'see_card' => 'Tingnan ang aking stamp card',
     ],
 
     'events' => [

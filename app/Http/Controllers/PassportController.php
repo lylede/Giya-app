@@ -90,7 +90,7 @@ class PassportController extends Controller
 
         return redirect()->route('passport.page', $church)
             ->with('just_stamped', (bool) $stamp)
-            ->with('success', $stamp ? __('giya.book.stamped_toast') : __('giya.book.badge_toast', ['badge' => $item['title']]));
+            ->with('success', __('giya.book.badge_toast', ['badge' => $item['title']]));
     }
 
     /** Supabase online, the laptop's own folder offline (as visit photos). */

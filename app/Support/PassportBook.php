@@ -215,17 +215,9 @@ class PassportBook
         );
 
         if ($stamp->wasRecentlyCreated) {
-            Notification::notify($user->id, __('giya.book.note_title', ['church' => $church->name]), [
-                'type'    => 'system',
-                'message' => __('giya.book.note_body'),
-                'url'     => route('passport.page', $church),
-            ]);
-            WebPush::toUsers([$user->id], [
-                'title' => __('giya.book.note_title', ['church' => $church->name]),
-                'body'  => __('giya.book.note_body'),
-                'url'   => route('passport.page', $church),
-                'tag'   => 'stamp-'.$church->id,
-            ]);
+            // Kept quietly on the church's passport page: no window, no bell.
+            // Stamps on the card come from whole trips (StampLedger), not single churches.
+            $stamp->update(['seen_at' => now()]);
 
             return $stamp;
         }

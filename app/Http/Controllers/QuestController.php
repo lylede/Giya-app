@@ -126,7 +126,7 @@ class QuestController extends Controller
         \App\Support\StampLedger::sync(Auth::user());
 
         return redirect()->route('plan.quests', ['itinerary' => $itinerary->id, 'stop' => $stop->id])
-            ->with('success', $stamped ? __('giya.book.stamped_toast') : __('giya.quest.done_toast'));
+            ->with('success', __('giya.quest.done_toast'));
     }
 
     public function mark(Itinerary $itinerary, int $stop): RedirectResponse
@@ -178,11 +178,12 @@ class QuestController extends Controller
             'next'      => $stops->first(fn ($s) => ! $s->is_visited),
             'quests'    => count(VisitQuests::doneKeys($stop, (int) Auth::id())),
             'questsOf'  => count(VisitQuests::forStop($stop, (int) Auth::id())),
-            // This church's passport page: its stamp, or how many badges are left.
-            'book'      => tap(PassportBook::page(Auth::user(), $stop->church), function ($b) {
-                // Shown on this screen, so the "You earned this stamp" window need not.
-                $b['stamp'] && ! $b['stamp']->seen_at && $b['stamp']->update(['seen_at' => now()]);
-            }),
+            'visited'   => $stops->where('is_visited', true)->count(),
+            // The last church: the trip's 2 card stamps (shown here, so the window
+            // need not show them again), or why the trip has none.
+            'trip'      => $last = ! $stops->first(fn ($s) => ! $s->is_visited) ? \App\Support\StampLedger::tripStatus($itinerary) : null,
+            'tripStamps' => $last ? tap(\App\Models\CardStamp::kept()->where('source', 'trip')->where('source_id', $itinerary->id)->get(),
+                fn ($c) => $c->isNotEmpty() && \App\Models\CardStamp::whereIn('id', $c->pluck('id'))->update(['seen_at' => now()])) : collect(),
             'newBadges' => $badges->whereIn('key', $newKeys)->values(),
             'nextBadge' => $badges->where('earned', false)->sortByDesc(fn ($b) => $b['have'] / max(1, $b['goal']))->first(),
         ]);
