@@ -271,13 +271,23 @@ class StampCardTest extends TestCase
             ->assertSee(e($verse[0]), false);
     }
 
-    public function test_the_passport_tab_is_now_part_of_overview(): void
+    /** My stamps is its own tab, with its own address; the stamp card stays on Overview. */
+    public function test_my_stamps_has_its_own_tab_and_address(): void
     {
-        $html = $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()->getContent();
+        $this->actingAs($this->user)->get(route('profile.stamps'))->assertRedirect(route('profile', ['tab' => 'stamps']));
 
-        $this->assertStringNotContainsString('data-tab="passport"', $html);
-        $this->assertStringContainsString('id="passport"', $html);
-        $this->assertStringContainsString(__('giya.book.my_stamps'), $html);
+        foreach (['stamps', 'passport'] as $tab) {
+            $html = $this->actingAs($this->user)->get(route('profile', ['tab' => $tab]))->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/class="profile-tab is-active"\s+data-tab="stamps"/', $html);
+            $this->assertMatchesRegularExpression('/class="profile-panel\s*" id="panel-stamps"/', $html);
+            $this->assertStringContainsString(__('giya.book.history'), $html);
+        }
+
+        // The 7-stamp card is on Overview, not in My stamps.
+        $html = $this->actingAs($this->user)->get(route('profile'))->getContent();
+        $overview = substr($html, strpos($html, 'id="panel-overview"'));
+        $this->assertStringContainsString('id="stampCardTitle"', $overview);
+        $this->assertStringNotContainsString('id="stampCardTitle"', substr($html, strpos($html, 'id="panel-stamps"'), strpos($html, 'id="panel-overview"') - strpos($html, 'id="panel-stamps"')));
     }
 
     private function sundayMass(string $start = '06:00:00', string $end = '07:00:00'): \App\Models\Schedule

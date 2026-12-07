@@ -237,7 +237,7 @@ class VisitQuestsTest extends TestCase
         }
 
         $this->actingAs($this->user)->get(route('profile', ['tab' => 'passport']))->assertOk()
-            ->assertSee(__('giya.passport.title'))
+            ->assertSee(__('giya.profile.my_stamps'))
             ->assertSee('Parish 0')->assertSee('Parish 1')
             ->assertSee(__('giya.badge.first_visit_t'))
             ->assertSee(__('giya.badge.first_basilica_b'))

@@ -73,6 +73,8 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
 
     /* Profile */
     Route::get('/profile',            [ProfileController::class, 'index'])->name('profile');
+    // My stamps has its own tab on the profile; this is its address.
+    Route::get('/profile/stamps', fn () => redirect()->route('profile', ['tab' => 'stamps']))->name('profile.stamps');
     Route::patch('/profile',          [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile',         [ProfileController::class, 'destroy'])->middleware('throttle:5,1')->name('profile.destroy');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');

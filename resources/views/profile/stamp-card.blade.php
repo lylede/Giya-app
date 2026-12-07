@@ -87,6 +87,7 @@
             <span class="stampcard-status">{{ __('giya.stamps.need_week', ['day' => $sc['ends']->translatedFormat('l, M j')]) }}</span>
         @endif
         <span class="stampcard-facts">
+            <a class="stampcard-more" href="{{ route('profile.stamps') }}" onclick="if (window.GiyaProfile) { event.preventDefault(); GiyaProfile.show('stamps', document.querySelector('[data-tab=stamps]')); window.scrollTo({ top: 0, behavior: 'smooth' }); }">{{ __('giya.book.see_card') }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             @if ($sc['streak'] > 0)
                 <span><i class="bi bi-giya-candle" aria-hidden="true"></i> {{ trans_choice('giya.stamps.streak', $sc['streak'], ['count' => $sc['streak']]) }}</span>
             @endif

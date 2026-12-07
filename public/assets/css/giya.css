@@ -9358,3 +9358,5 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .vqa-name { display: flex; gap: 10px; align-items: flex-start; }
 .vqa-name > .bi { color: var(--primary); margin-top: 3px; }
 .vqa-modal-note { margin: -4px 0 12px; }
+.stampcard-more { color: var(--sc-ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.stampcard-more:hover { text-decoration: underline; }

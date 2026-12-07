@@ -3,8 +3,8 @@
 
 @section('content')
 @php
-    // The Passport tab moved into Overview; old links to it land there.
-    $activeTab = request('tab', 'overview') === 'passport' ? 'overview' : request('tab', 'overview');
+    // My stamps has its own tab; old links to the Passport tab land there.
+    $activeTab = request('tab', 'overview') === 'passport' ? 'stamps' : request('tab', 'overview');
 @endphp
 {{-- ───────────────────────── Profile header ─────────────────────────── --}}
 <header class="profile-header-card">
@@ -57,7 +57,7 @@
 {{-- ───────────────────────────── Tabs ───────────────────────────────── --}}
 <div style="background:#fff;border-bottom:1px solid var(--border);position:sticky;top:64px;z-index:100">
     <div class="profile-tabs-strip" style="max-width:900px;margin:0 auto;display:flex;padding:0 20px;overflow-x:auto">
-        @foreach ([['overview',__('giya.profile.overview')],['visits',__('giya.profile.visit_history')],['itineraries',__('giya.profile.itineraries')],['favorites',__('giya.profile.favorites')],['preferences',__('giya.profile.preferences')]] as $i => [$id, $label])
+        @foreach ([['overview',__('giya.profile.overview')],['stamps',__('giya.profile.my_stamps')],['visits',__('giya.profile.visit_history')],['itineraries',__('giya.profile.itineraries')],['favorites',__('giya.profile.favorites')],['preferences',__('giya.profile.preferences')]] as $i => [$id, $label])
             <button type="button" @class(['profile-tab', 'is-active' => $id === $activeTab])
                     data-tab="{{ $id }}" onclick="GiyaProfile.show('{{ $id }}', this)">{{ $label }}</button>
         @endforeach
@@ -66,18 +66,20 @@
 
 <div style="max-width:900px;margin:0 auto;padding:24px 20px 48px">
 
+    {{-- ── My stamps: what earned stamps, what is waiting, and the history.
+         The 7-stamp card stays on Overview. ── --}}
+    <section class="profile-panel @if($activeTab !== 'stamps') d-none @endif" id="panel-stamps">
+        <div id="passport" class="profile-passport">
+            @include('profile.passport', ['passport' => $passport])
+        </div>
+    </section>
+
     {{-- ── Overview ── --}}
     <section class="profile-panel @if($activeTab !== 'overview') d-none @endif" id="panel-overview">
         @include('profile.stamp-card', ['stampCard' => $stampCard])
 
         @include('profile.achievements', ['badges' => $passport['badges']])
 
-        {{-- The Pilgrim Passport, which had its own tab: church pages and
-             their stamps, events, and visit photos. Old links to the tab
-             (?tab=passport) open Overview here. --}}
-        <div id="passport" class="profile-passport">
-            @include('profile.passport', ['passport' => $passport])
-        </div>
 
         {{-- Recent visits and the account, side by side at the bottom. --}}
         <div class="profile-grid profile-bottom">
@@ -764,6 +766,13 @@ const GiyaProfile = {
         document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('is-active'));
         document.getElementById('panel-' + id).classList.remove('d-none');
         btn.classList.add('is-active');
+        // Keep the tab in the address, so Back and a shared link land on it.
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', id);
+            url.hash = '';
+            history.replaceState(null, '', url.toString());
+        } catch (e) {}
     },
 
     review(visitId, churchName, comment, photo) {

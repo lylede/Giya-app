@@ -86,7 +86,7 @@
             @else
                 <a class="btn btn-primary vq-mark" href="{{ route('plan.show', $itinerary) }}">{{ __('giya.stamp.next_stop', ['church' => $next->church?->name]) }}</a>
             @endif
-            <a class="vq-link" href="{{ route('profile').'#passport' }}">{{ __('giya.book.see_card') }}</a>
+            <a class="vq-link" href="{{ route('profile.stamps') }}">{{ __('giya.book.see_card') }}</a>
         </div>
     </div>
 </div>

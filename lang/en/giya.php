@@ -654,6 +654,7 @@ return [
         'stat_quests' => 'Quests',
         'stat_done' => 'done',
         'stat_done' => 'Done',
+        'my_stamps' => 'My stamps',
     ],
 
     'upgrade' => [
@@ -1336,7 +1337,7 @@ return [
         'see_passport' => 'See my passport',
         'trip_stamps' => '{1} 1 stamp|[2,*] :count stamps',
         'trip_open' => '{1} 1 church page still has badges to collect.|[2,*] :count church pages still have badges to collect.',
-        'my_stamps' => 'My stamps',
+        'my_stamps' => 'Earned and in progress',
         'earned_of' => ':n of :total stamps earned',
         'earned_on' => 'Stamp earned :date',
         'kind_church' => 'Church',
@@ -1363,6 +1364,7 @@ return [
         'earned_trip' => '{1} :name is complete. :count stamp is on your card.|[2,*] :name is complete. :count stamps are on your card.',
         'earned_card' => '{1} :name: :count stamp is on your card.|[2,*] :name: :count stamps are on your card.',
         'see_card' => 'See my stamp card',
+        'see_card' => 'See my stamps',
     ],
 
     'events' => [

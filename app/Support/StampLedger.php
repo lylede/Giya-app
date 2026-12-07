@@ -244,7 +244,7 @@ class StampLedger
         Notification::notify($stamp->user_id, __($stamp->source === 'mass' ? 'giya.ledger.revoked_title' : 'giya.ledger.removed_title'), [
             'type'    => 'system',
             'message' => __('giya.ledger.revoked_body', ['reason' => $reason]),
-            'url'     => route('profile', ['tab' => 'overview']).'#stampHistory',
+            'url'     => route('profile.stamps').'#stampHistory',
         ]);
     }
 
@@ -269,7 +269,7 @@ class StampLedger
         Notification::notify($user->id, trans_choice('giya.ledger.added_title', $count, ['count' => $count]), [
             'type'    => 'system',
             'message' => $note,
-            'url'     => route('profile', ['tab' => 'overview']).'#stampHistory',
+            'url'     => route('profile.stamps').'#stampHistory',
         ]);
 
         return $count;

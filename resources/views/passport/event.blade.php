@@ -7,7 +7,7 @@
 --}}
 @section('content')
 <div class="pb-wrap">
-    <a class="vq-back" href="{{ route('profile').'#passport' }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.book.back') }}</a>
+    <a class="vq-back" href="{{ route('profile.stamps') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.book.back') }}</a>
 
     @php
         // Pending: photos waiting for an administrator. Rejected: redo a task to send again.

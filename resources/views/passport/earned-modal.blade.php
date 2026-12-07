@@ -26,7 +26,7 @@
                 $w = $group->first()->what();
                 $earned->push(['title' => $w['title'], 'place' => $w['place'], 'date' => $group->first()->earned_at,
                     'glyph' => $w['glyph'], 'word' => __('giya.ledger.seal_'.$group->first()->source),
-                    'url' => $w['url'] ?? route('profile').'#passport', 'reward' => null, 'count' => $group->count(), 'source' => $group->first()->source]);
+                    'url' => $w['url'] ?? route('profile.stamps'), 'reward' => null, 'count' => $group->count(), 'source' => $group->first()->source]);
             }
             foreach ($events as $c) {
                 if ($c->event) {
@@ -73,7 +73,7 @@
                     <p class="earned-reward"><i class="bi bi-gift" aria-hidden="true"></i> {{ __('giya.events.you_got', ['reward' => $e['reward']]) }}</p>
                 @endforeach
                 <div class="earned-actions">
-                    <a class="btn btn-primary" href="{{ route('profile').'#passport' }}">{{ __('giya.book.see_card') }}</a>
+                    <a class="btn btn-primary" href="{{ route('profile.stamps') }}">{{ __('giya.book.see_card') }}</a>
                     <button type="button" class="btn btn-ghost" data-modal-close>{{ __('giya.common.close') }}</button>
                 </div>
             </div>

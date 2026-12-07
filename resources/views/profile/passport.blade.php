@@ -8,7 +8,7 @@
 --}}
 <div class="pp">
     <div class="pp-head">
-        <h2 class="pp-title">{{ __('giya.passport.title') }}</h2>
+        <h2 class="pp-title">{{ __('giya.profile.my_stamps') }}</h2>
         <p class="pp-intro">{{ __('giya.book.stamps_intro') }}</p>
     </div>
 

@@ -644,6 +644,7 @@ return [
         'stat_quests' => 'Mga quest',
         'stat_done' => 'natapos',
         'stat_done' => 'Natapos',
+        'my_stamps' => 'Aking mga tatak',
     ],
 
     'upgrade' => [
@@ -1326,7 +1327,7 @@ return [
         'see_passport' => 'Tingnan ang aking passport',
         'trip_stamps' => '{1} 1 tatak|[2,*] :count na tatak',
         'trip_open' => '{1} May 1 pahina ng simbahan na may badge pang kukunin.|[2,*] May :count na pahina ng simbahan na may badge pang kukunin.',
-        'my_stamps' => 'Aking mga tatak',
+        'my_stamps' => 'Nakuha at kasalukuyan',
         'earned_of' => ':n sa :total na tatak ang nakuha',
         'earned_on' => 'Nakuha ang tatak :date',
         'kind_church' => 'Simbahan',
@@ -1353,6 +1354,7 @@ return [
         'earned_trip' => '{1} Tapos na ang :name. May :count tatak na sa iyong card.|[2,*] Tapos na ang :name. May :count na tatak na sa iyong card.',
         'earned_card' => '{1} :name: may :count tatak na sa iyong card.|[2,*] :name: may :count na tatak na sa iyong card.',
         'see_card' => 'Tingnan ang aking stamp card',
+        'see_card' => 'Tingnan ang aking mga tatak',
     ],
 
     'events' => [
