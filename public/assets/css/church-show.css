@@ -599,10 +599,11 @@
     box-shadow:var(--shadow-sm);
 }
 .church-guide-icon {
-    width:36px; height:36px; flex-shrink:0;
+    width:44px; height:44px; flex-shrink:0; margin:-4px -2px 0 -6px;
     display:flex; align-items:center; justify-content:center;
-    border-radius:10px; background:var(--gold-bg); color:var(--primary);
+    color:var(--primary);
 }
+html[data-theme="dark"] .church-guide-icon { color:var(--gold-light); }
 .church-guide-item strong { display:block; font-size:0.9375rem; color:var(--text); margin-bottom:2px; }
 .church-guide-item p { margin:0; font-size:0.8125rem; line-height:1.5; color:var(--text-muted); }
 

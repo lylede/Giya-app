@@ -514,9 +514,13 @@
         <h2 class="section-title church-section-title">{{ __('giya.church.guidelines') }}</h2>
         <p class="church-guide-intro">{{ __('giya.church.guide_intro') }}</p>
         <ul class="church-guide-list">
-            @foreach (__('giya.church.guide_list') as [$icon, $title, $text])
+            {{-- Drawn icons, in the order of the list in every language. --}}
+            @php $guideArt = ['modest', 'quiet', 'photos', 'time', 'food', 'praying', 'offerings']; @endphp
+            @foreach (__('giya.church.guide_list') as $gi => [$icon, $title, $text])
                 <li class="church-guide-item">
-                    <span class="church-guide-icon"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
+                    <span class="church-guide-icon" aria-hidden="true">
+                        @if (isset($guideArt[$gi]))@include('churches.guide-icon', ['kind' => $guideArt[$gi]])@else<i class="bi {{ $icon }}"></i>@endif
+                    </span>
                     <div>
                         <strong>{{ $title }}</strong>
                         <p>{{ $text }}</p>
