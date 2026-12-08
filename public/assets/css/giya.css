@@ -9055,8 +9055,9 @@ html[data-theme="dark"] .pb-page { background-color: #2A211B; border-color: rgba
 .pb-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to right, #D7A94A, #F0C76C); }
 .pb-badges { list-style: none; margin: 0; padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
 .pb-badge { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface, #fff); border: 1px solid var(--border-light); }
-.pb-badge-icon { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px dashed var(--border); color: var(--text-muted); font-size: 1.125rem; }
-.pb-badge.is-done .pb-badge-icon { border: 2px solid #2F7A4A; background: rgba(47, 122, 74, .1); color: #2F7A4A; }
+.pb-badge-icon { flex-shrink: 0; display: block; width: 44px; height: 44px; color: var(--primary); }
+.pb-badge:not(.is-done) .pb-badge-icon .svc-spot { opacity: .28; }
+html[data-theme="dark"] .pb-badge-icon { color: var(--gold-light); }
 .pb-badge-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pb-badge-text b { font-size: .875rem; color: var(--text); }
 .pb-badge-text span { font-size: .75rem; color: var(--text-muted); line-height: 1.45; }
@@ -9813,3 +9814,42 @@ html[data-theme="dark"] .up-note.is-done { background: rgba(31, 107, 53, .16); c
 }
 @keyframes nv-glow { 50% { filter: drop-shadow(0 0 10px rgba(240,199,108,.95)); } }
 html[data-theme="dark"] .nv-heard b { color: var(--gold-light, #F0C76C); }
+
+/* ── Icon picker for quests and event tasks (admin) ─────────────────────── */
+.art-field { position: relative; margin: 0 0 12px; }
+.art-pick { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface, #fff);
+  color: var(--text); cursor: pointer; text-align: left; }
+.art-pick:hover { border-color: rgba(142, 59, 47, .45); }
+.art-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.art-pick-face { width: 40px; height: 40px; display: block; color: var(--primary); }
+.art-pick-text { display: flex; flex-direction: column; line-height: 1.25; }
+.art-pick-text b { font-size: .8125rem; }
+.art-pick-text small { font-size: .75rem; color: var(--text-muted); }
+.art-pick > .bi { font-size: .75rem; color: var(--text-muted); }
+.art-pop { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(372px, 86vw); padding: 10px; border-radius: 14px; border: 1px solid var(--border);
+  background: var(--surface, #fff); box-shadow: 0 12px 32px rgba(60, 30, 20, .18); display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; }
+.art-choice { position: relative; height: 52px; padding: 4px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--primary); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.art-choice svg { width: 40px; height: 40px; }
+.art-choice:hover { background: var(--bg-secondary, #FAF6F0); }
+.art-choice:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.art-choice.is-on { border-color: var(--primary); background: #FBEAE6; }
+.art-choice.is-default { grid-column: span 2; flex-direction: row; gap: 4px; }
+.art-default-mark { width: 36px; height: 36px; display: block; }
+.art-default-mark svg { width: 100%; height: 100%; }
+.art-choice.is-default small { font-size: .75rem; font-weight: 700; color: var(--text); }
+html[data-theme="dark"] .art-pick-face, html[data-theme="dark"] .art-choice { color: var(--gold-light); }
+html[data-theme="dark"] .art-choice.is-on { background: rgba(231, 165, 143, .14); }
+/* In a task row: only the drawing, same height as the Photo pill. */
+.pe-task .art-field { margin: 0; }
+.pe-task .art-pick { padding: 0; width: 40px; height: 40px; justify-content: center; border-radius: 999px; }
+.pe-task .art-pick-face { width: 32px; height: 32px; }
+.pe-task .art-pick-text, .pe-task .art-pick > .bi { display: none; }
+.pe-task .art-pop { left: auto; right: 0; }
+.pe-task { grid-template-columns: 26px minmax(0, 1.2fr) minmax(0, 1fr) auto auto auto; }
+@media (max-width: 640px) {
+  .pe-task { grid-template-columns: 26px minmax(0, 1fr) auto auto; }
+  .pe-task .art-field { grid-column: 3; grid-row: 3; }
+  .pe-task .icon-btn { grid-column: 4; grid-row: 3; }
+  .pe-task .art-pop { right: -48px; }
+}

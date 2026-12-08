@@ -424,7 +424,7 @@
                                         'starts_on' => $e->starts_on->toDateString(), 'ends_on' => $e->ends_on->toDateString(),
                                         'church_id' => $e->church_id, 'reward_type' => $e->reward_type, 'reward_value' => $e->reward_value,
                                         'is_active' => $e->is_active, 'stamps' => $e->stamps, 'nights' => $e->nights, 'every_night' => (bool) $e->every_night, 'url' => route('admin.passport.events.update', $e),
-                                        'tasks' => $e->tasks->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'description' => $t->description, 'needs_photo' => $t->needs_photo])->values(),
+                                        'tasks' => $e->tasks->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'description' => $t->description, 'needs_photo' => $t->needs_photo, 'icon' => $t->icon])->values(),
                                     ];
                                 @endphp
                                 <tr @class(['is-muted' => ! $e->is_active || $e->trashed()])>
@@ -577,7 +577,7 @@
                         <tbody>
                             @foreach ($quests as $q)
                                 @php
-                                    $payload = ['id' => $q->id, 'title' => $q->title, 'description' => $q->description, 'needs_photo' => $q->needs_photo,
+                                    $payload = ['id' => $q->id, 'title' => $q->title, 'description' => $q->description, 'needs_photo' => $q->needs_photo, 'icon' => $q->icon,
                                         'is_required' => $q->is_required, 'is_active' => $q->is_active, 'sort_order' => $q->sort_order,
                                         'url' => route('admin.passport.quests.update', $q)];
                                 @endphp
@@ -755,12 +755,15 @@
     </div>
 </div>
 
+@include('admin.partials.art-choices')
+
 <template id="evTaskRow">
     <li class="pe-task">
         <input type="hidden" data-f="id">
         <input class="giya-input" data-f="title" maxlength="120" required placeholder="What to find or do">
         <input class="giya-input" data-f="description" maxlength="500" placeholder="A hint (optional)">
         <label class="pe-task-photo"><input type="checkbox" data-f="needs_photo" value="1" checked><i class="bi bi-camera-fill" aria-hidden="true"></i> Photo</label>
+        @include('admin.partials.art-field', ['f' => 'icon', 'otherwise' => 'star'])
         <button type="button" class="icon-btn is-danger" data-remove-task aria-label="Remove task"><i class="bi bi-trash3"></i></button>
     </li>
 </template>
@@ -782,6 +785,7 @@
                     <label class="dm-label" for="qDesc">What the pilgrim does</label>
                     <textarea id="qDesc" name="description" class="giya-input" rows="2" maxlength="1000"></textarea>
                 </div>
+                @include('admin.partials.art-field', ['name' => 'icon', 'id' => 'qIcon', 'otherwise' => 'flag'])
                 <div class="dm-bg-checks">
                     <label><input type="checkbox" name="needs_photo" value="1" id="qPhoto"> Needs a photo as proof (otherwise a tap at the church)</label>
                     <label><input type="checkbox" name="is_required" value="1" id="qRequired"> For stamps: needed at every church for the trip's {{ \App\Support\StampLedger::PER_TRIP }} stamps</label>
@@ -822,6 +826,7 @@
             else f.value = t && t[f.dataset.f] != null ? t[f.dataset.f] : '';
         });
         list.appendChild(li);
+        if (window.GiyaArt) GiyaArt.refresh(li);
     }
 
     function renumber() {
@@ -977,6 +982,8 @@
         el('qRequired').checked = x ? !!x.is_required : false;
         el('qActive').checked = x ? !!x.is_active : true;
         el('qOrder').value = x ? x.sort_order : 0;
+        el('qIcon').value = x && x.icon ? x.icon : '';
+        if (window.GiyaArt) GiyaArt.refresh(q);
         GiyaUI.Modal.open('questModal');
     }
 

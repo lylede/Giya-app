@@ -10,7 +10,7 @@ class ChurchBadge extends Model
 {
     protected $table = 'church_badges';
 
-    protected $fillable = ['church_id', 'title', 'description', 'needs_photo', 'is_required', 'sort_order'];
+    protected $fillable = ['church_id', 'title', 'description', 'needs_photo', 'icon', 'is_required', 'sort_order'];
 
     protected function casts(): array
     {
@@ -26,5 +26,11 @@ class ChurchBadge extends Model
     public function key(): string
     {
         return 'b'.$this->id;
+    }
+
+    /** The drawn icon: the one picked, or the default (camera for a photo, otherwise a pennant). */
+    public function art(): string
+    {
+        return \App\Support\QuestArt::pick($this->icon, (bool) $this->needs_photo, 'flag');
     }
 }

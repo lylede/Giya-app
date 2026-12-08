@@ -98,9 +98,7 @@
         <ul class="pb-badges">
             @foreach ($tasks as $i => $t)
                 <li @class(['pb-badge', 'is-done' => $t['done']])>
-                    <span class="pb-badge-icon" aria-hidden="true">
-                        @if ($t['done'])<i class="bi bi-check-lg"></i>@else<b class="pb-badge-n">{{ $i + 1 }}</b>@endif
-                    </span>
+                    <span class="pb-badge-icon" aria-hidden="true">@if ($t['done'])@include('plan.quest-icon', ['kind' => 'done'])@else @include('partials.art', ['art' => $t['task']->art()])@endif</span>
                     <div class="pb-badge-text">
                         <b>{{ $t['task']->title }}</b>
                         @if ($t['task']->description)<span>{{ $t['task']->description }}</span>@endif

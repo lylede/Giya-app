@@ -45,6 +45,37 @@
         <path d="M21 24.6a3.6 3.6 0 0 1 3-1.4"/>
         <path d="M36.5 22h2"/>
         @break
+    @case('star')
+        {{-- The star over Bethlehem: four long rays, four short. --}}
+        <circle class="svc-spot" cx="26" cy="23" r="9"/>
+        <path d="M24 4l2.6 15.4L40 22l-13.4 2.6L24 44l-2.6-19.4L8 22l13.4-2.6z"/>
+        <path d="M17 15l3 3M31 15l-3 3M17 29l3-3M31 29l-3-3"/>
+        @break
+    @case('cross')
+        {{-- A wooden cross standing on its mound. --}}
+        <path class="svc-spot" d="M14 12c4-3 14-3 18 0s3 10-1 12-14 2-17-2-3-7 0-10z"/>
+        <path d="M21.5 4.5h5v8h8v5h-8v22h-5v-22h-8v-5h8z"/>
+        <path d="M24 7.5v3M23.4 20.5v6M24.6 30v5"/>
+        <path d="M9 44c4-3.6 9-5 15-5s11 1.4 15 5"/>
+        @break
+    @case('priest')
+        {{-- A priest, his collar and stole. --}}
+        <circle class="svc-spot" cx="26" cy="15" r="8"/>
+        <circle cx="24" cy="14" r="6.4"/>
+        <path d="M9.5 43c0-10 6.4-17.4 14.5-17.4S38.5 33 38.5 43"/>
+        <path d="M22.4 25.8h3.2v3.2h-3.2z"/>
+        <path d="M19.6 27l-2.4 16M28.4 27l2.4 16"/>
+        <path d="M17.8 37.5h2.4M19 36.3v2.4M27.8 37.5h2.4M29 36.3v2.4"/>
+        @break
+    @case('bell')
+        {{-- A church bell ringing. --}}
+        <path class="svc-spot" d="M16 18c3-5 12-6 16-2s3 14-1 17-13 2-15-3-2-8 0-12z"/>
+        <path d="M18 9.5h12M24 9.5v4"/>
+        <path d="M13.5 34.5c2-2.2 2.6-5.6 2.6-11.5a7.9 7.9 0 0 1 15.8 0c0 5.9.6 9.3 2.6 11.5z"/>
+        <path d="M11.5 34.5h25"/>
+        <circle cx="24" cy="38.4" r="2.4"/>
+        <path d="M8.6 19c-2.4 3.6-2.4 8.4 0 12M39.4 19c2.4 3.6 2.4 8.4 0 12"/>
+        @break
     @case('done')
         {{-- A brush-stroke check. --}}
         <path class="svc-spot" d="M10 22c3-6 11-9 18-7s12 8 10 14-9 9-16 8-15-8-12-15z"/>

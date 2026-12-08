@@ -260,8 +260,8 @@ class QuestSetup
     /** Which drawn icon (plan/quest-icon) a quest shows. */
     public static function art(string $key, ?Church $church = null): string
     {
-        return ['pray' => 'pray', 'candle' => 'candle', 'highlight' => 'highlight', 'photo' => 'photo'][$key]
-            ?? (self::needsPhoto($key, $church) ? 'photo' : 'flag');
+        return ['pray' => 'pray', 'candle' => 'candle', 'highlight' => 'look', 'photo' => 'photo'][$key]
+            ?? (self::extra($key, $church)?->art() ?? 'flag');
     }
 
     public static function icon(string $key, ?Church $church = null): string

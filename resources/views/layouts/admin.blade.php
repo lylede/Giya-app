@@ -159,6 +159,7 @@
 @stack('scripts')
 <script src="{{ asset('assets/js/giya-admin.js') }}?v={{ filemtime(public_path('assets/js/giya-admin.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-tab-scroll.js') }}?v={{ filemtime(public_path('assets/js/giya-tab-scroll.js')) }}"></script>
+<script src="{{ asset('assets/js/giya-art-picker.js') }}?v={{ filemtime(public_path('assets/js/giya-art-picker.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-offline.js') }}?v={{ filemtime(public_path('assets/js/giya-offline.js')) }}" defer></script>
 </body>
 </html>

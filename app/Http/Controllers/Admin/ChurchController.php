@@ -260,6 +260,7 @@ class ChurchController extends Controller
                     'title'       => $b->title,
                     'description' => $b->description,
                     'photo'       => $b->needs_photo,
+                    'icon'        => $b->icon,
                     'required'    => $b->is_required,
                     'order'       => $b->sort_order,
                     'update'      => route('admin.badges.update', $b),

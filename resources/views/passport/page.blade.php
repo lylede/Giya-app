@@ -37,7 +37,7 @@
         <ul class="pb-badges">
             @foreach ($badges as $b)
                 <li @class(['pb-badge', 'is-done' => $b['done']])>
-                    <span class="pb-badge-icon" aria-hidden="true"><i class="bi bi-{{ $b['done'] ? 'check-lg' : $b['icon'] }}"></i></span>
+                    <span class="pb-badge-icon" aria-hidden="true">@if ($b['done'])@include('plan.quest-icon', ['kind' => 'done'])@else @include('partials.art', ['art' => $b['art'] ?? 'flag'])@endif</span>
                     <div class="pb-badge-text">
                         <b>{{ $b['title'] }}</b>
                         @if ($b['desc'])<span>{{ $b['desc'] }}</span>@endif

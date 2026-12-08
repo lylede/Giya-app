@@ -12,7 +12,7 @@ class PassportEventTask extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['event_id', 'title', 'description', 'needs_photo', 'sort_order'];
+    protected $fillable = ['event_id', 'title', 'description', 'needs_photo', 'icon', 'sort_order'];
 
     protected function casts(): array
     {
@@ -28,5 +28,11 @@ class PassportEventTask extends Model
     public function key(): string
     {
         return 'e'.$this->id;
+    }
+
+    /** The drawn icon: the one picked, or the default (camera for a photo, otherwise a star). */
+    public function art(): string
+    {
+        return \App\Support\QuestArt::pick($this->icon, (bool) $this->needs_photo, 'star');
     }
 }

@@ -462,6 +462,7 @@
 
 {{-- A quest only this church has (ChurchBadgeController). Action and method
      are set in JavaScript from the church's panel. --}}
+@include('admin.partials.art-choices')
 <div class="modal" id="bgModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content dm-form-modal">
@@ -480,6 +481,7 @@
                     <label class="dm-label" for="bgDesc">What the pilgrim does</label>
                     <textarea id="bgDesc" name="description" class="giya-input" rows="3" maxlength="1000" placeholder="Light a candle at the candle stand beside the shrine and offer your intention."></textarea>
                 </div>
+                @include('admin.partials.art-field', ['name' => 'icon', 'id' => 'bgIcon', 'otherwise' => 'flag'])
                 <div class="dm-bg-checks">
                     <label><input type="checkbox" name="needs_photo" value="1" id="bgPhoto" checked> Needs a photo as proof</label>
                     <label><input type="checkbox" name="is_required" value="1" id="bgRequired" checked> Counts for a trip's stamps</label>
@@ -1202,6 +1204,8 @@ Basilica del Sto. Niño,Church,Cebu City,Osmeña Blvd,10.29410000,123.90340000,0
         document.getElementById('bgPhoto').checked = item ? !!item.photo : true;
         document.getElementById('bgRequired').checked = item ? !!item.required : true;
         document.getElementById('bgOrder').value = item ? item.order : sideData.passport.items.length;
+        document.getElementById('bgIcon').value = item && item.icon ? item.icon : '';
+        if (window.GiyaArt) GiyaArt.refresh(f);
         GiyaUI.Modal.open('bgModal');
     }
 

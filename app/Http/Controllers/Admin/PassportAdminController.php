@@ -129,6 +129,7 @@ class PassportAdminController extends Controller
             'tasks.*.title'       => ['required', 'string', 'max:120'],
             'tasks.*.description' => ['nullable', 'string', 'max:500'],
             'tasks.*.needs_photo' => ['nullable', 'boolean'],
+            'tasks.*.icon'        => ['nullable', 'string', 'in:'.implode(',', \App\Support\QuestArt::keys())],
         ];
     }
 
@@ -247,6 +248,7 @@ class PassportAdminController extends Controller
                 'title'       => $t['title'],
                 'description' => $t['description'] ?? null,
                 'needs_photo' => filter_var($t['needs_photo'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'icon'        => ($t['icon'] ?? null) ?: null,
                 'sort_order'  => $i,
             ])->save();
             $keep[] = $task->id;
@@ -575,6 +577,7 @@ class PassportAdminController extends Controller
             'title'       => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
             'needs_photo' => ['nullable', 'boolean'],
+            'icon'        => ['nullable', 'string', 'in:'.implode(',', \App\Support\QuestArt::keys())],
             'is_required' => ['nullable', 'boolean'],
             'is_active'   => ['nullable', 'boolean'],
             'sort_order'  => ['nullable', 'integer', 'min:0', 'max:999'],
@@ -609,6 +612,7 @@ class PassportAdminController extends Controller
             'title'       => $data['title'],
             'description' => $data['description'] ?? null,
             'needs_photo' => $request->boolean('needs_photo'),
+            'icon'        => $data['icon'] ?? null,
             'is_required' => $request->boolean('is_required'),
             'is_active'   => $request->boolean('is_active'),
             'sort_order'  => (int) ($data['sort_order'] ?? $quest->sort_order ?? 0),

@@ -22,6 +22,7 @@ class ChurchBadgeController extends Controller
             'title'       => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
             'needs_photo' => ['nullable', 'boolean'],
+            'icon'        => ['nullable', 'string', 'in:'.implode(',', \App\Support\QuestArt::keys())],
             'is_required' => ['nullable', 'boolean'],
             'sort_order'  => ['nullable', 'integer', 'min:0', 'max:999'],
         ];
@@ -56,6 +57,7 @@ class ChurchBadgeController extends Controller
         $badge->title = $data['title'];
         $badge->description = $data['description'] ?? null;
         $badge->needs_photo = $request->boolean('needs_photo');
+        $badge->icon = ($data['icon'] ?? null) ?: null;
         $badge->is_required = $request->boolean('is_required');
         $badge->sort_order = (int) ($data['sort_order'] ?? $badge->sort_order ?? 0);
 
