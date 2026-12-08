@@ -248,6 +248,7 @@ return [
         'following'      => 'Sinusundan ang mga kalsada',
         'add_another'    => 'Magdagdag ng isa pang simbahan para makabuo ng ruta.',
         'no_match'       => 'Walang simbahang tumutugma sa mga filter na ito.',
+        'rough' => 'Tinatayang lokasyon lang ang nakukuha, kaya hindi ka masusundan ng arrow sa bawat kalye. Sa iPhone, i-on ang Precise Location para sa Safari sa Settings, Privacy & Security, Location Services.',
     ],
 
     'reminders' => [

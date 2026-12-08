@@ -43,6 +43,7 @@
         // means the stops stop ticking themselves.
         'noTicking'  => __('giya.map.no_ticking'),
         'noFollow'   => __('giya.map.no_follow'),
+        'rough'      => __('giya.map.rough'),
 
         // The marker popups are built inside the engine, which cannot reach
         // the translator, so their words are handed over like the rest.

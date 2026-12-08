@@ -35,6 +35,7 @@ window.GiyaLeaflet = (function () {
         noFix:       'Could not get a location fix. Try again outdoors or check GPS.',
         noTicking:   'Location is off, so stops will not tick themselves. Turn it on to check in automatically.',
         noFollow:    'Could not follow your location.',
+        rough:       'Your location is only approximate, so the arrow cannot follow you street by street. On iPhone, turn on Precise Location for Safari in Settings, Privacy & Security, Location Services.',
         popupStop:   'Stop :order',
         popupVisited:'Visited',
         popupMark:   'Mark visited',
@@ -1450,6 +1451,7 @@ window.GiyaLeaflet = (function () {
         /* The first touch on a turned map turns it back and is used up. */
         ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'dblclick'].forEach(function (type) {
             holder.addEventListener(type, function (e) {
+                if (box.contains(e.target)) touchedMap = true;
                 if (!turned || !box.contains(e.target)) return;
                 // The map is not turned, so the touch works as normal; it only stops following.
                 turned = false;
@@ -1575,17 +1577,64 @@ window.GiyaLeaflet = (function () {
             if (!navigator.geolocation || watchId !== null) return;
 
             arriveTicker = arriveTicker || setInterval(checkArrivals, 10000);
+            tracking = true;
+            startWatch();
+
+            /* iPhone Safari stops a watch when the screen locks or another
+               app opens, and does not start it again: the arrow froze where
+               the phone was put away. Coming back starts a fresh watch. */
+            if (!wakeHooked) {
+                wakeHooked = true;
+                document.addEventListener('visibilitychange', function () {
+                    if (tracking && document.visibilityState === 'visible') restartWatch();
+                });
+                window.addEventListener('pageshow', function (e) { if (tracking && e.persisted) restartWatch(); });
+                window.addEventListener('focus', function () { if (tracking && Date.now() - lastFixAt > STALE_MS) restartWatch(); });
+            }
+
+            /* And if no position has come in for a while with the page on
+               screen, the watch has gone quiet (iPhone after a GPS timeout),
+               so it is started again. */
+            watchdog = watchdog || setInterval(function () {
+                if (tracking && document.visibilityState === 'visible' && Date.now() - lastFixAt > STALE_MS) restartWatch();
+            }, 15000);
+        }
+
+        var tracking = false, wakeHooked = false, watchdog = null, retryTimer = null;
+        var lastFixAt = Date.now(), STALE_MS = 30000;
+        var firstFix = true, touchedMap = false, toldRough = false;
+
+        function startWatch() {
+            if (watchId !== null) return;
+            lastFixAt = Date.now();
 
             watchId = navigator.geolocation.watchPosition(
                 function (pos) {
+                    lastFixAt = Date.now();
                     var here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                     stepped(pos, here);
                     positionChanged(here);
                     showMe(here, pos.coords.accuracy);
+
+                    /* Follow the pilgrim from the first fix, as a maps app
+                       does, unless they have already moved the map
+                       themselves. The location button turns it back on. */
+                    if (firstFix) {
+                        firstFix = false;
+                        if (!touchedMap) turnOn();
+                    }
                     keepUp();
 
+                    /* A ring kilometres wide means the phone only gives a
+                       rough location (iPhone with Precise Location off),
+                       so the arrow cannot move street by street. */
+                    if (!toldRough && pos.coords.accuracy > 1000 && cfg.onStatus) {
+                        toldRough = true;
+                        cfg.onStatus(say(cfg, 'rough'), 'error');
+                    }
+
                     var next = stops.filter(function (st) { return !st.visited; })[0];
-                    if (next && cfg.onLocated) {
+                    if (next && cfg.onLocated && !(pos.coords.accuracy > 1000)) {
                         cfg.onLocated(here, next, km(here, { lat: next.lat, lng: next.lng }));
                     }
 
@@ -1593,18 +1642,35 @@ window.GiyaLeaflet = (function () {
                     checkArrivals();
                 },
                 function (err) {
-                    if (cfg.onStatus) {
-                        /* The pilgrimage wording, not the map's: here a
-                            refused location means stops stop ticking
-                            themselves, which is worth saying plainly. */
-                        cfg.onStatus(say(cfg, err.code === 1 ? 'noTicking' : 'noFollow'), 'error');
+                    if (err.code === 1) {
+                        /* Refused: asking again would only fail again. */
+                        tracking = false;
+                        if (cfg.onStatus) cfg.onStatus(say(cfg, 'noTicking'), 'error');
+                        return;
                     }
+                    /* No fix or a timeout. iPhone stops the watch after one,
+                       so it is started again in a moment instead of being
+                       left silent for the rest of the pilgrimage. */
+                    if (cfg.onStatus && Date.now() - lastFixAt > STALE_MS) cfg.onStatus(say(cfg, 'noFollow'), 'error');
+                    clearTimeout(retryTimer);
+                    retryTimer = setTimeout(restartWatch, 4000);
                 },
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+                { enableHighAccuracy: true, timeout: 20000, maximumAge: 3000 }
             );
         }
 
+        function restartWatch() {
+            clearTimeout(retryTimer);
+            if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+            if (tracking) startWatch();
+        }
+
         function untrack() {
+            tracking = false;
+            clearTimeout(retryTimer);
+            clearInterval(watchdog);
+            watchdog = null;
             if (watchId !== null) navigator.geolocation.clearWatch(watchId);
             watchId = null;
             clearInterval(arriveTicker);

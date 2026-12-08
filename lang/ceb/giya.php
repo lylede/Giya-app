@@ -248,6 +248,7 @@ return [
         'following'      => 'Nagsunod sa kadalanan',
         'add_another'    => 'Pagdugang ug laing simbahan aron makahimo ug ruta.',
         'no_match'       => 'Walay simbahan nga mohaom niini nga mga filter.',
+        'rough' => 'Gibanabana ra ang imong lokasyon, mao nga dili ka masundan sa pana kada dalan. Sa iPhone, i-on ang Precise Location para sa Safari sa Settings, Privacy & Security, Location Services.',
     ],
 
     'reminders' => [

@@ -258,6 +258,7 @@ return [
         'following'      => 'Following roads',
         'add_another'    => 'Add another church to build a route.',
         'no_match'       => 'No churches match these filters.',
+        'rough' => 'Your location is only approximate, so the arrow cannot follow you street by street. On iPhone, turn on Precise Location for Safari in Settings, Privacy & Security, Location Services.',
     ],
 
     'reminders' => [
