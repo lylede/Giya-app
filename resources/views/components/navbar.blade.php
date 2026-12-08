@@ -348,6 +348,10 @@
                 </div>
 
                 <a href="{{ route('profile') }}" class="nav-avatar-wrap">
+                    @if ($navFrame = \App\Support\PilgrimFrame::for($user))
+                        {{-- The frame they earned, small. --}}
+                        @include('profile.gold-frame', ['user' => $user, 'finish' => $navFrame, 'mini' => true, 'fid' => 'gfNav'])
+                    @else
                     <span class="nav-avatar">
                     @if ($user->avatarPath())
                         <img src="{{ $user->avatarPath() }}" alt="{{ $user->name }}">
@@ -355,6 +359,7 @@
                         {{ $user->initials() }}
                     @endif
                 </span>
+                    @endif
                     <span class="nav-username">{{ $user->firstName() }}</span>
                 </a>
 

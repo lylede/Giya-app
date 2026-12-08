@@ -1577,4 +1577,18 @@ return [
         'estimate' => 'Gibanabana nga bayad',
         'estimate_note' => 'Ang mga bayad nga may "Gibanabana nga bayad" kay kasagarang kantidad sa Sugbo, wala pa gikompirmar sa parokya.',
     ],
+
+    'frames' => [
+        'title' => 'Mga frame sa imong litrato',
+        'silver' => 'Silver nga frame',
+        'gold' => 'Bulawan nga frame',
+        'jubilee' => 'Jubilee nga frame',
+        'aria' => ':name, :frame',
+        'on_photo' => 'Naa sa imong litrato',
+        'earned' => 'Nakuha na',
+        'silver_how' => 'Pun-a ang :n ka stamp card',
+        'gold_how' => 'Pun-a ang stamp card :n',
+        'gold_how_any' => 'Ganti sa stamp card',
+        'jubilee_how' => 'Misa kada semana sulod sa usa ka tuig',
+    ],
 ];

@@ -300,7 +300,7 @@ class StampCardTest extends TestCase
         $this->actingAs($other)->get(route('rewards.certificate', $cert))->assertNotFound();
 
         $this->actingAs($this->user)->get(route('profile'))->assertOk()
-            ->assertSee('class="gold-frame"', false)->assertSee('gold-frame-art', false)->assertSee('Faithful Pilgrim')
+            ->assertSee('gold-frame is-gold', false)->assertSee('gold-frame-art', false)->assertSee('Faithful Pilgrim')
             ->assertSee(__('giya.book.rewards'))->assertSee(route('rewards.certificate', $cert), false);
     }
 
@@ -436,5 +436,31 @@ class StampCardTest extends TestCase
         $this->assertGreaterThan(6, $all);
         $this->assertSame(6, $all - substr_count($list, 'is-extra'));
         $this->assertStringContainsString(__('giya.ach.show_all', ['n' => $all - 6]), $html);
+    }
+
+    public function test_frames_come_in_silver_gold_and_jubilee(): void
+    {
+        $this->assertNull(\App\Support\PilgrimFrame::for($this->user));
+
+        // Two full cards: silver, on the profile and in the top bar.
+        $this->visitWeeksAgo(...range(0, 13));
+        \App\Support\PilgrimFrame::forget();
+        $this->assertSame('silver', \App\Support\PilgrimFrame::for($this->user));
+        $this->actingAs($this->user)->get(route('profile'))->assertOk()
+            ->assertSee('gold-frame is-silver', false)
+            ->assertSee(__('giya.frames.title'))->assertSee(__('giya.frames.on_photo'));
+
+        // A frame reward: gold.
+        \App\Models\StampReward::create(['user_id' => $this->user->id, 'card_number' => 3, 'type' => 'frame', 'value' => 1,
+            'title' => 'Faithful Pilgrim', 'granted_at' => now()]);
+        \App\Support\PilgrimFrame::forget();
+        $this->assertSame('gold', \App\Support\PilgrimFrame::for($this->user));
+
+        // A year of Mass, every week: jubilee.
+        $this->visitWeeksAgo(...range(14, 52));
+        \App\Support\PilgrimFrame::forget();
+        $this->assertSame('jubilee', \App\Support\PilgrimFrame::for($this->user));
+        $this->actingAs($this->user)->get(route('profile'))->assertOk()
+            ->assertSee('gold-frame is-jubilee', false)->assertSee('gold-frame is-jubilee is-mini', false);
     }
 }

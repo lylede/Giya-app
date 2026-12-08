@@ -472,7 +472,17 @@
                 @foreach ($comments as $feedback)
                     <article class="church-review-card">
                         <div class="church-review-card-header">
-                            <div class="church-review-author">{{ $feedback->user->name ?? 'Anonymous pilgrim' }}</div>
+                            <div class="church-review-who">
+                                {{-- Their photo, in the frame they earned. --}}
+                                @if ($feedback->user && ($cf = \App\Support\PilgrimFrame::for($feedback->user)))
+                                    @include('profile.gold-frame', ['user' => $feedback->user, 'finish' => $cf, 'mini' => true, 'fid' => 'gfc'.$feedback->id])
+                                @elseif ($feedback->user)
+                                    <span class="church-review-avatar" aria-hidden="true">
+                                        @if ($feedback->user->avatarPath())<img src="{{ $feedback->user->avatarPath() }}" alt="" loading="lazy">@else{{ $feedback->user->initials() }}@endif
+                                    </span>
+                                @endif
+                                <div class="church-review-author">{{ $feedback->user->name ?? 'Anonymous pilgrim' }}</div>
+                            </div>
                             <time datetime="{{ $feedback->created_at?->toDateString() }}">
                                 {{ $feedback->created_at?->format('F j, Y') ?? 'Date unavailable' }}
                             </time>

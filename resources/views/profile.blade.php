@@ -15,9 +15,9 @@
 
         <div class="d-flex align-items-center gap-4 mb-4 flex-wrap">
             @php $pilgrimTitle = \App\Models\StampReward::titleFor($user->id); @endphp
-            {{-- A full stamp card's gold frame: the photo in a gilded niche. --}}
-            @if ($pilgrimTitle)
-                @include('profile.gold-frame', ['user' => $user, 'fid' => 'gfHead'])
+            {{-- The frame the pilgrim earned (silver, gold or jubilee): the photo in a gilded niche. --}}
+            @if ($frame = \App\Support\PilgrimFrame::for($user))
+                @include('profile.gold-frame', ['user' => $user, 'finish' => $frame, 'fid' => 'gfHead'])
             @else
                 <span class="profile-avatar">
                     @if ($user->avatarPath())

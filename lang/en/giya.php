@@ -1587,4 +1587,18 @@ return [
         'estimate' => 'Estimated fee',
         'estimate_note' => 'Fees marked "Estimated fee" are typical amounts in Cebu, not yet confirmed by this parish.',
     ],
+
+    'frames' => [
+        'title' => 'Frames for your photo',
+        'silver' => 'Silver frame',
+        'gold' => 'Gold frame',
+        'jubilee' => 'Jubilee frame',
+        'aria' => ':name, :frame',
+        'on_photo' => 'On your photo',
+        'earned' => 'Earned',
+        'silver_how' => 'Fill :n stamp cards',
+        'gold_how' => 'Fill stamp card :n',
+        'gold_how_any' => 'A stamp card reward',
+        'jubilee_how' => 'Mass every week for a year',
+    ],
 ];

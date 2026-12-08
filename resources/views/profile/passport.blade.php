@@ -104,13 +104,47 @@
     </section>
 
     {{-- What full cards gave: a certificate to print, a title, Premium. --}}
-    @if ($passport['rewards']->isNotEmpty())
-        <section class="pp-section" aria-labelledby="myRewards">
-            <h3 class="pp-h" id="myRewards">{{ __('giya.book.rewards') }}</h3>
+    @php
+        $me = auth()->user();
+        $frames = \App\Support\PilgrimFrame::earned($me->id);
+        $shown = \App\Support\PilgrimFrame::for($me);
+        $goldCard = \App\Support\PilgrimFrame::goldCard();
+    @endphp
+    <section class="pp-section" aria-labelledby="myRewards">
+        <h3 class="pp-h" id="myRewards">{{ __('giya.book.rewards') }}</h3>
+
+        {{-- The three frames for the profile photo: which are earned, and how to earn the rest. --}}
+        <ul class="pf-frames" aria-label="{{ __('giya.frames.title') }}">
+            @foreach (\App\Support\PilgrimFrame::FINISHES as $finish)
+                <li @class(['pf-frame', 'is-earned' => $frames[$finish], 'is-shown' => $shown === $finish])>
+                    @include('profile.gold-frame', ['user' => $me, 'finish' => $finish, 'mini' => true, 'fid' => 'gfR'])
+                    <b>{{ __('giya.frames.'.$finish) }}</b>
+                    <span>
+                        @if ($shown === $finish)
+                            {{ __('giya.frames.on_photo') }}
+                        @elseif ($frames[$finish])
+                            {{ __('giya.frames.earned') }}
+                        @else
+                            {{ match ($finish) {
+                                'silver'  => __('giya.frames.silver_how', ['n' => \App\Support\PilgrimFrame::SILVER_CARDS]),
+                                'gold'    => $goldCard ? __('giya.frames.gold_how', ['n' => $goldCard]) : __('giya.frames.gold_how_any'),
+                                'jubilee' => __('giya.frames.jubilee_how'),
+                            } }}
+                        @endif
+                    </span>
+                </li>
+            @endforeach
+        </ul>
+
+        @if ($passport['rewards']->isNotEmpty())
             <ul class="sh-list">
                 @foreach ($passport['rewards'] as $r)
                     <li class="sh-row is-reward">
-                        <span class="sh-icon" aria-hidden="true"><i class="bi bi-{{ ['certificate' => 'award-fill', 'frame' => 'star-fill', 'itinerary' => 'giya-route', 'discount' => 'giya-payment'][$r->type] ?? 'gem' }}"></i></span>
+                        @if ($r->type === 'frame')
+                            <span class="sh-icon is-frame" aria-hidden="true">@include('profile.gold-frame', ['user' => $me, 'finish' => 'gold', 'mini' => true, 'fid' => 'gfRw'.$r->id])</span>
+                        @else
+                        <span class="sh-icon" aria-hidden="true"><i class="bi bi-{{ ['certificate' => 'award-fill', 'itinerary' => 'giya-route', 'discount' => 'giya-payment'][$r->type] ?? 'gem' }}"></i></span>
+                        @endif
                         <span class="sh-text">
                             <b>{{ $r->label() }}</b>
                             <span>{{ __('giya.stamps.card_n', ['n' => $r->card_number]) }}, {{ $r->granted_at?->translatedFormat('M j, Y') }}</span>
@@ -123,8 +157,8 @@
                     </li>
                 @endforeach
             </ul>
-        </section>
-    @endif
+        @endif
+    </section>
 
     {{-- What is waiting for an administrator, or came back with a note. --}}
     @if ($passport['submissions']->isNotEmpty())

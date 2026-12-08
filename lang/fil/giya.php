@@ -1577,4 +1577,18 @@ return [
         'estimate' => 'Tinatayang bayad',
         'estimate_note' => 'Ang mga bayad na may "Tinatayang bayad" ay karaniwang halaga sa Cebu, hindi pa kumpirmado ng parokyang ito.',
     ],
+
+    'frames' => [
+        'title' => 'Mga frame para sa iyong larawan',
+        'silver' => 'Silver na frame',
+        'gold' => 'Gintong frame',
+        'jubilee' => 'Jubilee na frame',
+        'aria' => ':name, :frame',
+        'on_photo' => 'Nasa iyong larawan',
+        'earned' => 'Nakuha na',
+        'silver_how' => 'Punuin ang :n stamp card',
+        'gold_how' => 'Punuin ang stamp card :n',
+        'gold_how_any' => 'Gantimpala ng stamp card',
+        'jubilee_how' => 'Misa bawat linggo sa loob ng isang taon',
+    ],
 ];

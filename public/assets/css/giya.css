@@ -9590,3 +9590,30 @@ html[data-theme="dark"] .vq-place-error { background: rgba(231, 165, 143, .12); 
 .dm-q-tags .dm-tag .bi { font-size: .625rem; }
 .dm-q-was { font-size: .75rem; color: var(--text-muted); font-style: italic; }
 .dm-hl.is-hidden .dm-hl-noimg, .dm-hl.is-hidden .dm-hl-text b { opacity: .55; }
+
+/* The small frame: top bar, comments, My rewards. */
+.gold-frame.is-mini { filter: drop-shadow(0 2px 4px rgba(36, 20, 4, .3)); }
+.gold-frame.is-mini .gold-frame-photo .profile-avatar-initials { font-weight: 800; }
+.nav-avatar-wrap .gold-frame { --gf-w: 28px; margin-top: -4px; }
+.gold-frame.is-silver .gold-frame-photo .profile-avatar-initials { background: radial-gradient(circle at 50% 35%, #4E5662, #262B33 80%); color: #E8ECF2; }
+
+/* Church comments: the writer's photo, framed if they earned one. */
+.church-review-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.church-review-who .church-review-author { margin-bottom: 0; }
+.church-review-who .gold-frame { --gf-w: 30px; }
+.church-review-avatar { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: var(--gold); color: var(--primary-dark); font-size: .75rem; font-weight: 800; }
+.church-review-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* My rewards: the three frames, and a frame reward's own preview. */
+.pf-frames { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pf-frame { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface, #fff); text-align: center; }
+.pf-frame .gold-frame { --gf-w: 46px; margin-bottom: 4px; }
+.pf-frame b { font-size: .8125rem; color: var(--text); }
+.pf-frame > span { font-size: .71875rem; line-height: 1.4; color: var(--text-muted); }
+.pf-frame:not(.is-earned) .gold-frame { filter: grayscale(1) opacity(.45); }
+.pf-frame.is-shown { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(215, 169, 74, .25); }
+.pf-frame.is-shown > span { color: #7A5A00; font-weight: 700; }
+html[data-theme="dark"] .pf-frame.is-shown > span { color: var(--gold-light); }
+.sh-icon.is-frame { background: none; border-radius: 0; }
+.sh-icon.is-frame .gold-frame { --gf-w: 26px; }
