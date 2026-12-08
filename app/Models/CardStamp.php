@@ -100,7 +100,7 @@ class CardStamp extends Model
             'kind'  => 'mass',
             'title' => __('giya.book.kind_mass'),
             'place' => $this->church?->name ?? 'GIYA',
-            'glyph' => 'cross',
+            'glyph' => 'mass',
             'url'   => $this->church ? route('churches.show', $this->church) : null,
         ];
     }

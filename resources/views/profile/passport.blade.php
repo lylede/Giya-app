@@ -82,7 +82,7 @@
                 @foreach ($items as $i => $it)
                     <li>
                         <a @class(['pb-card', 'is-event' => $it['kind'] === 'event', 'is-approved' => $it['earned']]) @if ($it['url']) href="{{ $it['url'] }}" @endif>
-                            <span class="pb-card-icon" aria-hidden="true"><i class="bi bi-{{ $icon[$it['kind']] }}"></i></span>
+                            <span class="pb-card-icon is-wax" aria-hidden="true">@include('passport.wax', ['kind' => $it['kind']])</span>
                             <span class="pb-card-body">
                                 <span class="pb-card-kind">{{ __($kindLabel[$it['kind']]) }}@if ($it['count'] > 1), {{ trans_choice('giya.book.trip_stamps', $it['count'], ['count' => $it['count']]) }}@endif</span>
                                 <span class="pb-card-name">{{ $it['name'] }}</span>

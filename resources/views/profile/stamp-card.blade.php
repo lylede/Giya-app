@@ -66,9 +66,9 @@
 
     {{-- How to earn: the three ways, each with what is done this week. --}}
     <ul class="stampcard-ways">
-        <li @class(['is-done' => $sc['trip_done']])><i class="bi bi-giya-route" aria-hidden="true"></i> {{ __('giya.ledger.way_trip') }}</li>
-        <li><i class="bi bi-gift" aria-hidden="true"></i> {{ __('giya.ledger.way_event') }}</li>
-        <li @class(['is-done' => $sc['stamped_now']])><i class="bi bi-giya-spires" aria-hidden="true"></i> {{ __('giya.ledger.way_mass') }}</li>
+        <li @class(['sw-trip', 'is-done' => $sc['trip_done']])><i class="bi bi-giya-route" aria-hidden="true"></i> {{ __('giya.ledger.way_trip') }}</li>
+        <li class="sw-event"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ __('giya.ledger.way_event') }}</li>
+        <li @class(['sw-mass', 'is-done' => $sc['stamped_now']])><i class="bi bi-giya-spires" aria-hidden="true"></i> {{ __('giya.ledger.way_mass') }}</li>
     </ul>
 
     <blockquote class="stampcard-verse">

@@ -9853,3 +9853,49 @@ html[data-theme="dark"] .art-choice.is-on { background: rgba(231, 165, 143, .14)
   .pe-task .icon-btn { grid-column: 4; grid-row: 3; }
   .pe-task .art-pop { right: -48px; }
 }
+
+/* ── Stamps by kind: its own edge (seal.blade.php) and its own ink ────────
+   Itinerary violet, Mass green, Event gold; a church's own stamp stays red. */
+.pb-seal { --seal-paper: var(--gold-bg); }
+.pb-seal.is-trip  { color: #5B3F8C; --seal-paper: #F1ECF8; }
+.pb-seal.is-mass  { color: #2F6B5A; --seal-paper: #E7F2ED; }
+.pb-seal.is-event { color: #95691A; --seal-paper: #FBF0D6; }
+.pb-seal .pb-seal-fill { fill: var(--seal-paper); }
+.pb-seal .pb-seal-knock { stroke: var(--seal-paper); fill: none; }
+.pb-seal.is-pending { color: var(--border); }
+.pb-seal.is-pending .pb-seal-fill { fill: transparent; }
+html[data-theme="dark"] .pb-seal.is-trip  { color: #BFA8E8; --seal-paper: rgba(191, 168, 232, .1); }
+html[data-theme="dark"] .pb-seal.is-mass  { color: #8FCDB6; --seal-paper: rgba(143, 205, 182, .1); }
+html[data-theme="dark"] .pb-seal.is-event { color: #EBC46B; --seal-paper: rgba(235, 196, 107, .1); }
+html[data-theme="dark"] .pb-seal.is-pending { color: rgba(240, 220, 200, .25); }
+.stampcard-seal .pb-seal.is-trip  { color: #5B3F8C; }
+.stampcard-seal .pb-seal.is-mass  { color: #2F6B5A; }
+.stampcard-seal .pb-seal.is-event { color: #95691A; }
+html[data-theme="dark"] .stampcard-seal .pb-seal.is-trip  { color: #BFA8E8; }
+html[data-theme="dark"] .stampcard-seal .pb-seal.is-mass  { color: #8FCDB6; }
+html[data-theme="dark"] .stampcard-seal .pb-seal.is-event { color: #EBC46B; }
+/* A stamped spot is the stamp itself: no ring around an octagon or a star. */
+.stampcard-slot.is-stamped .stampcard-circle { border-color: transparent; background: none; box-shadow: none; }
+
+/* The ways to earn, in the ink of their stamps: a legend. */
+.stampcard-ways .sw-trip .bi  { color: #5B3F8C; }
+.stampcard-ways .sw-event .bi { color: #95691A; }
+.stampcard-ways .sw-mass .bi  { color: #2F6B5A; }
+html[data-theme="dark"] .stampcard-ways .sw-trip .bi  { color: #BFA8E8; }
+html[data-theme="dark"] .stampcard-ways .sw-event .bi { color: #EBC46B; }
+html[data-theme="dark"] .stampcard-ways .sw-mass .bi  { color: #8FCDB6; }
+
+/* Stamps page: a wax seal for each kind, in the same ink. */
+.pb-card-icon.is-wax { width: 56px; height: 56px; background: none; border-radius: 0; align-self: center; }
+.pb-card-icon.is-wax svg { width: 100%; height: 100%; }
+.wax-seal { --wax: #8E3B2F; --wax-ring: rgba(255, 240, 225, .55); --wax-mark: #FBE9D0; }
+.wax-seal.is-trip  { --wax: #5B3F8C; }
+.wax-seal.is-mass  { --wax: #2F6B5A; }
+.wax-seal.is-event, .wax-seal.is-feast, .wax-seal.is-admin { --wax: #A87920; --wax-mark: #FFF6E6; }
+.wax-seal .wax-body { fill: var(--wax); }
+.wax-seal .wax-ring { fill: none; stroke: var(--wax-ring); stroke-width: 1.2; stroke-dasharray: 1.8 2.2; }
+.wax-seal .wax-mark { fill: var(--wax-mark); }
+.wax-seal .wax-mark-line { fill: none; stroke: var(--wax-mark); stroke-linecap: round; }
+.wax-seal .wax-hole { fill: var(--wax); }
+.pb-card:not(.is-approved) .wax-seal { opacity: .55; }
+html[data-theme="dark"] .pb-card-icon.is-wax { background: none; }
