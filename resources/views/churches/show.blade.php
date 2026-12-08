@@ -461,13 +461,43 @@
     <section id="church-reviews" role="tabpanel" aria-labelledby="church-reviews-tab" data-church-panel hidden class="church-detail-section">
         @php $comments = $church->feedback; @endphp
 
-        <h2 class="section-title church-section-title">{{ __('giya.church.reviews') }}</h2>
+        <h2 class="section-title church-section-title">{{ __('giya.church.reviews') }} <span class="cm-count" data-cm-count>{{ $comments->count() ?: '' }}</span></h2>
 
-        {{-- Comments are written from Visit History (Profile), one visit at a time. --}}
+        {{-- Write a comment, as on Facebook: it shows at once. --}}
         @auth
-            <p class="church-comment-hint">{{ __('giya.church.comment_from_history') }}
-                <a href="{{ route('profile', ['tab' => 'visits']) }}">{{ __('giya.profile.visit_history') }}</a></p>
+            @php $me = auth()->user(); @endphp
+            <form method="POST" action="{{ route('churches.comments.store', $church) }}" class="cm-compose" data-cm-form>
+                @csrf
+                <span class="cm-photo">
+                    @if ($mf = \App\Support\PilgrimFrame::for($me))
+                        @include('profile.gold-frame', ['user' => $me, 'finish' => $mf, 'mini' => true, 'fid' => 'gfcMe'])
+                    @else
+                        <span class="cm-avatar" aria-hidden="true">@if ($me->avatarPath())<img src="{{ $me->avatarPath() }}" alt="">@else{{ $me->initials() }}@endif</span>
+                    @endif
+                </span>
+                <div class="cm-box">
+                    <label for="cmText" class="visually-hidden">{{ __('giya.comments.label', ['church' => $church->name]) }}</label>
+                    <textarea id="cmText" name="comment" rows="1" maxlength="1000" required minlength="2"
+                              placeholder="{{ __('giya.comments.placeholder') }}">{{ old('comment') }}</textarea>
+                    <button type="submit" class="cm-send" aria-label="{{ __('giya.comments.post') }}" title="{{ __('giya.comments.post') }}" disabled>
+                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                    </button>
+                </div>
+                @error('comment')<p class="cm-error" role="alert">{{ $message }}</p>@enderror
+                <p class="cm-error" data-cm-error role="alert" hidden></p>
+            </form>
+        @else
+            <p class="cm-guest"><a href="{{ route('login') }}">{{ __('giya.comments.login') }}</a></p>
         @endauth
+
+        <div class="cm-list" data-cm-list>
+            @foreach ($comments as $feedback)
+                @include('churches.comment', ['feedback' => $feedback])
+            @endforeach
+        </div>
+        @if ($comments->isEmpty())
+            <p class="cm-empty" data-cm-empty>{{ __('giya.comments.first') }}</p>
+        @endif
 
         @if ($stories->isNotEmpty())
             <h3 class="church-stories-title">{{ __('giya.story.on_church') }}</h3>
@@ -478,37 +508,6 @@
             </div>
         @endif
 
-        @if ($comments->count())
-            <div class="church-review-list">
-                @foreach ($comments as $feedback)
-                    <article class="church-review-card">
-                        <div class="church-review-card-header">
-                            <div class="church-review-who">
-                                {{-- Their photo, in the frame they earned. --}}
-                                @if ($feedback->user && ($cf = \App\Support\PilgrimFrame::for($feedback->user)))
-                                    @include('profile.gold-frame', ['user' => $feedback->user, 'finish' => $cf, 'mini' => true, 'fid' => 'gfc'.$feedback->id])
-                                @elseif ($feedback->user)
-                                    <span class="church-review-avatar" aria-hidden="true">
-                                        @if ($feedback->user->avatarPath())<img src="{{ $feedback->user->avatarPath() }}" alt="" loading="lazy">@else{{ $feedback->user->initials() }}@endif
-                                    </span>
-                                @endif
-                                <div class="church-review-author">{{ $feedback->user->name ?? 'Anonymous pilgrim' }}</div>
-                            </div>
-                            <time datetime="{{ $feedback->created_at?->toDateString() }}">
-                                {{ $feedback->created_at?->format('F j, Y') ?? 'Date unavailable' }}
-                            </time>
-                        </div>
-                        <p>{{ $feedback->comment }}</p>
-                        @if ($feedback->photo())
-                            <img class="church-review-photo" src="{{ $feedback->photo() }}" alt="" loading="lazy">
-                        @endif
-                    </article>
-                @endforeach
-            </div>
-        @else
-            <x-empty-state icon="giya-comment" :title="__('giya.church.no_reviews')"
-                           :desc="__('giya.church.no_reviews_d')" />
-        @endif
     </section>
 
     <section id="church-guidelines" role="tabpanel" aria-labelledby="church-guidelines-tab" data-church-panel hidden class="church-detail-section">
@@ -584,6 +583,63 @@
             tab.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
+
+    // An address ending in #church-reviews (or #comment-12) opens that tab.
+    (function () {
+        const hash = location.hash.slice(1);
+        if (!hash) return;
+        const target = document.getElementById(hash);
+        const panel = target && (target.matches('[data-church-panel]') ? target : target.closest('[data-church-panel]'));
+        const tab = panel && document.querySelector('.church-tab[aria-controls="' + panel.id + '"]');
+        if (!tab) return;
+        tab.click();
+        (target === panel ? tab : target).scrollIntoView({ block: 'center' });
+    })();
+
+    /* Comments, as on Facebook: the box grows as you type, Enter posts
+       (Shift+Enter for a new line), and the comment shows at the top at once. */
+    (function () {
+        const form = document.querySelector('[data-cm-form]');
+        if (!form) return;
+        const box = form.querySelector('textarea');
+        const send = form.querySelector('.cm-send');
+        const err = form.querySelector('[data-cm-error]');
+        const list = document.querySelector('[data-cm-list]');
+        const grow = () => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 220) + 'px'; send.disabled = box.value.trim().length < 2; };
+        box.addEventListener('input', grow);
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(hover: hover)').matches) {
+                e.preventDefault();
+                if (!send.disabled) form.requestSubmit();
+            }
+        });
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (box.value.trim().length < 2) return;
+            send.disabled = true;
+            err.hidden = true;
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value },
+                    body: new FormData(form),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error((data.errors && data.errors.comment && data.errors.comment[0]) || data.message || '');
+                list.insertAdjacentHTML('afterbegin', data.html);
+                document.querySelectorAll('[data-cm-count]').forEach((c) => { c.textContent = data.count; });
+                const empty = document.querySelector('[data-cm-empty]');
+                if (empty) empty.remove();
+                box.value = '';
+                grow();
+            } catch (ex) {
+                err.textContent = ex.message || @js(__('giya.comments.failed'));
+                err.hidden = false;
+                send.disabled = false;
+            }
+        });
+        grow();
+    })();
 </script>
 <script>
 window.GiyaChurchNotify = {

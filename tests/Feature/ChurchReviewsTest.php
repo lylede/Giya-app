@@ -120,10 +120,10 @@ class ChurchReviewsTest extends TestCase
             'visited_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        // The church page has no comment box, only the way to Visit History.
+        // The church page has its own comment box too (ChurchCommentsTest).
         $this->actingAs($pilgrim)->get(route('churches.show', $church))->assertOk()
             ->assertDontSee('name="visit_id"', false)
-            ->assertSee(__('giya.church.comment_from_history'));
+            ->assertSee('data-cm-form', false);
 
         $this->actingAs($pilgrim)->get(route('profile', ['tab' => 'visits']))->assertOk()
             ->assertSee(__('giya.profile.add_photo'));
@@ -134,13 +134,12 @@ class ChurchReviewsTest extends TestCase
             ->assertRedirect(route('profile', ['tab' => 'visits']));
 
         $fb = Feedback::sole();
-        $this->assertSame('Pending', $fb->status);
+        $this->assertSame('Approved', $fb->status, 'Shown at once; an admin can hide it after.');
         $this->assertNotNull($fb->photo_url);
 
-        // Approved: shown on the church page with its photo.
-        $fb->update(['status' => 'Approved']);
+        // Shown on the church page with its photo.
         $this->actingAs($pilgrim)->get(route('churches.show', $church))
-            ->assertSee('The choir at dawn was lovely.')->assertSee('church-review-photo', false);
+            ->assertSee('The choir at dawn was lovely.')->assertSee('cm-pic', false);
 
         // Editing keeps the photo unless it is removed.
         $this->actingAs($pilgrim)->post(route('profile.review'), ['visit_id' => $visit->id, 'comment' => 'Edited.']);

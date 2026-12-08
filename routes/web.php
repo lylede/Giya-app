@@ -85,6 +85,9 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::post('/favorites/toggle',     [ProfileController::class, 'toggleFavorite'])->middleware('throttle:giya-actions')->name('favorites.toggle');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::post('/profile/review', [ProfileController::class, 'storeReview'])->middleware(['throttle:giya-actions', 'confirmed.email'])->name('profile.review');
+    // Comments on a church's page, shown at once (an admin can hide one after).
+    Route::post('/churches/{church}/comments', [\App\Http\Controllers\ChurchCommentController::class, 'store'])->middleware(['throttle:giya-actions', 'confirmed.email'])->name('churches.comments.store');
+    Route::delete('/comments/{feedback}', [\App\Http\Controllers\ChurchCommentController::class, 'destroy'])->middleware('throttle:giya-actions')->name('churches.comments.destroy');
 
     Route::get('/mass', [\App\Http\Controllers\MassCheckInController::class, 'show'])->name('mass.show');
     Route::post('/mass', [\App\Http\Controllers\MassCheckInController::class, 'store'])->middleware('throttle:giya-actions')->name('mass.store');

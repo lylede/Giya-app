@@ -362,7 +362,7 @@ class ItineraryController extends Controller
                 [
                     'church_id'  => $stop->church_id,
                     'comment'    => $comment,
-                    'status'     => 'Pending',
+                    'status'     => 'Approved',   // shown at once; an admin can hide it after
                     'created_at' => now(),
                 ]
             );

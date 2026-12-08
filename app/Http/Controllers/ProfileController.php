@@ -386,7 +386,8 @@ class ProfileController extends Controller
                 'church_id'  => $visit->church_id,
                 'comment'    => trim($data['comment']),
                 'photo_url'  => $photo,
-                'status'     => 'Pending',
+                // Shown at once, as on the church page; an admin can hide it after.
+                'status'     => 'Approved',
                 'created_at' => now(),
             ]
         );

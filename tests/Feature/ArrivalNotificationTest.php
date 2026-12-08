@@ -131,7 +131,7 @@ class ArrivalNotificationTest extends TestCase
 
         // A blank box is not a comment; a written one waits for an admin.
         $this->assertSame(0, Feedback::where('church_id', $this->stops[0]->church_id)->count());
-        $this->assertSame('Pending', Feedback::where('church_id', $this->stops[1]->church_id)->value('status'));
+        $this->assertSame('Approved', Feedback::where('church_id', $this->stops[1]->church_id)->value('status'));
 
         // And the reminder has gone from the bell.
         $this->assertSame(0, Notification::where('dedupe_key', 'rate:'.$trip)->count());
