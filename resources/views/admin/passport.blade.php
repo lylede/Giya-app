@@ -609,12 +609,15 @@
 
                 <fieldset class="pe-tasks">
                     <legend class="dm-label">Tasks</legend>
+                    <p class="dm-hint pe-tasks-hint">Pilgrims do every task to earn the stamps. Tick Photo when a photo is the proof.</p>
                     <ol id="evTasks"></ol>
                     <button type="button" class="btn btn-outline btn-sm" id="evAddTask"><i class="bi bi-plus-lg"></i> Add task</button>
                 </fieldset>
 
-                <label class="pl-check"><input type="checkbox" name="is_active" id="evActive" value="1" checked> Show it to pilgrims</label>
-                <label class="pl-check"><input type="checkbox" name="announce" id="evAnnounce" value="1"> Tell every pilgrim in the bell (if it is running)</label>
+                <div class="pe-options">
+                    <label class="pl-check"><input type="checkbox" name="is_active" id="evActive" value="1" checked> Show it to pilgrims</label>
+                    <label class="pl-check"><input type="checkbox" name="announce" id="evAnnounce" value="1"> Tell every pilgrim in the bell (if it is running)</label>
+                </div>
                 @if ($errors->any())<p class="field-error">{{ $errors->first() }}</p>@endif
 
                 <div class="modal-actions">
@@ -631,7 +634,7 @@
         <input type="hidden" data-f="id">
         <input class="giya-input" data-f="title" maxlength="120" required placeholder="What to find or do">
         <input class="giya-input" data-f="description" maxlength="500" placeholder="A hint (optional)">
-        <label class="pe-task-photo"><input type="checkbox" data-f="needs_photo" value="1" checked> Photo</label>
+        <label class="pe-task-photo"><input type="checkbox" data-f="needs_photo" value="1" checked><i class="bi bi-camera-fill" aria-hidden="true"></i> Photo</label>
         <button type="button" class="icon-btn is-danger" data-remove-task aria-label="Remove task"><i class="bi bi-trash3"></i></button>
     </li>
 </template>

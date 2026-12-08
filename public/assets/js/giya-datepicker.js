@@ -244,6 +244,25 @@
         */
         applyEmptyState(el);
         el.addEventListener('change', function () { applyEmptyState(el); });
+
+        /*
+           A value set from code (a form filled in for editing, "today" as the
+           default) fires no change event, so an empty field swapped to text
+           kept showing the raw 2026-12-08 beside a real date field. Setting
+           the value turns it back into a date field first.
+        */
+        var native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (native && native.set) {
+            Object.defineProperty(el, 'value', {
+                configurable: true,
+                get: function () { return native.get.call(this); },
+                set: function (v) {
+                    if (v && this.type !== 'date') this.type = 'date';
+                    native.set.call(this, v);
+                    if (!v) applyEmptyState(this);
+                }
+            });
+        }
     }
 
     function applyEmptyState(el) {

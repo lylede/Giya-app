@@ -9636,3 +9636,40 @@ html[data-theme="dark"] .pf-frame.is-shown > span { color: var(--gold-light); }
 html[data-theme="dark"] .mass-step.is-waiting, html[data-theme="dark"] .mass-next { background: rgba(215, 169, 74, .1); border-color: rgba(215, 169, 74, .3); }
 html[data-theme="dark"] .mass-step.is-ready, html[data-theme="dark"] .mass-mine { background: rgba(31, 107, 53, .16); border-color: rgba(31, 107, 53, .4); }
 html[data-theme="dark"] .mass-step .mass-step-count { color: var(--gold-light); }
+
+/* Faith Quests > New event: room between the parts of the form. */
+#eventModal form > .dm-row + .dm-row,
+#eventModal form > .dm-row + .pe-tasks { margin-top: 12px; }
+#eventModal .dm-row > .field { margin-bottom: 0; }
+#eventModal .dm-hint { display: block; margin-top: 4px; }
+#eventModal .pe-reward select { flex: 1; min-width: 0; }
+
+/* Tasks: numbered rows, no indent; the photo proof as a pill toggle. */
+.pe-tasks { margin: 14px 0 0; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary, #FAF6F0); }
+.pe-tasks legend { float: left; width: 100%; margin: 0 0 2px; padding: 0; }
+.pe-tasks-hint { clear: both; margin: 0 0 10px !important; }
+.pe-tasks ol { list-style: none; counter-reset: pe; margin: 0 0 10px; padding: 0; gap: 8px; }
+.pe-task { counter-increment: pe; grid-template-columns: 26px minmax(0, 1.2fr) minmax(0, 1fr) auto auto; gap: 8px; }
+.pe-task::before { content: counter(pe); width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--primary); color: #fff; font-size: .75rem; font-weight: 800; }
+.pe-task .giya-input { min-width: 0; }
+.pe-task-photo { height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface, #fff); gap: 6px; font-size: .8125rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.pe-task-photo input { position: absolute; opacity: 0; pointer-events: none; }
+.pe-task-photo:has(input:checked) { background: #FBEAE6; border-color: rgba(142, 59, 47, .35); color: var(--primary); }
+.pe-task-photo:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pe-task-photo { position: relative; }
+.pe-task .icon-btn { width: 40px; height: 40px; }
+@media (max-width: 640px) {
+  /* A phone: the name on its own line, the hint under it, then Photo and remove. */
+  .pe-task { grid-template-columns: 26px minmax(0, 1fr) auto; row-gap: 6px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+  .pe-task:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pe-task input[data-f="title"] { grid-column: 2 / -1; grid-row: 1; }
+  .pe-task input[data-f="description"] { grid-column: 2 / -1; grid-row: 2; }
+  .pe-task .pe-task-photo { grid-column: 2; grid-row: 3; justify-self: start; }
+  .pe-task .icon-btn { grid-column: 3; grid-row: 3; }
+}
+html[data-theme="dark"] .pe-task-photo:has(input:checked) { background: rgba(231, 165, 143, .14); color: var(--primary-light); }
+
+/* The two options under the tasks. */
+.pe-options { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 4px; }
+.pe-options .pl-check { margin: 0; padding: 4px 0; }
