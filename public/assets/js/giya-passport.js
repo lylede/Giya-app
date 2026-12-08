@@ -29,7 +29,8 @@
             document.getElementById('pbLat').value = pos.coords.latitude;
             document.getElementById('pbLng').value = pos.coords.longitude;
             located = true;
-            form.submit();
+            // requestSubmit: a data-upload form then goes through giya-upload.js.
+            if (form.requestSubmit) form.requestSubmit(); else form.submit();
         }, function () {
             document.getElementById('pbGeoError').hidden = false;
             submit.disabled = false;

@@ -26,7 +26,8 @@
             lng.value = pos.coords.longitude;
             var acc = form.querySelector('[data-acc]');
             if (acc) acc.value = Math.round(pos.coords.accuracy || 0);
-            form.submit();
+            // requestSubmit: a data-upload form then goes through giya-upload.js.
+            if (form.requestSubmit) form.requestSubmit(); else form.submit();
         }, function () {
             // No position: say so, and let them try again.
             if (errorBox) { errorBox.hidden = false; errorBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); }

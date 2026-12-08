@@ -50,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'admin.log' => \App\Http\Middleware\LogAdminActivity::class,
             'confirmed.email' => \App\Http\Middleware\EnsureEmailConfirmed::class,
+            'form.json' => \App\Http\Middleware\FormAsJson::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login'));

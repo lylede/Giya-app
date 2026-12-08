@@ -90,14 +90,14 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
     Route::delete('/comments/{feedback}', [\App\Http\Controllers\ChurchCommentController::class, 'destroy'])->middleware('throttle:giya-actions')->name('churches.comments.destroy');
 
     Route::get('/mass', [\App\Http\Controllers\MassCheckInController::class, 'show'])->name('mass.show');
-    Route::post('/mass', [\App\Http\Controllers\MassCheckInController::class, 'store'])->middleware('throttle:giya-actions')->name('mass.store');
-    Route::post('/mass/collect', [\App\Http\Controllers\MassCheckInController::class, 'collect'])->middleware('throttle:giya-actions')->name('mass.collect');
+    Route::post('/mass', [\App\Http\Controllers\MassCheckInController::class, 'store'])->middleware(['throttle:giya-actions', 'form.json'])->name('mass.store');
+    Route::post('/mass/collect', [\App\Http\Controllers\MassCheckInController::class, 'collect'])->middleware(['throttle:giya-actions', 'form.json'])->name('mass.collect');
     Route::post('/mass/remind/{schedule}', [\App\Http\Controllers\MassCheckInController::class, 'remind'])->middleware('throttle:giya-actions')->name('mass.remind');
 
     /* Pilgrim Passport: a page per church, badges collected there, the church stamp */
     Route::get('/passport/events/{event}', [\App\Http\Controllers\PassportEventController::class, 'show'])->name('passport.event');
     Route::get('/passport/events/{event}/{task}', [\App\Http\Controllers\PassportEventController::class, 'task'])->name('passport.event.task');
-    Route::post('/passport/events/{event}/{task}', [\App\Http\Controllers\PassportEventController::class, 'collect'])->middleware('throttle:giya-actions')->name('passport.event.collect');
+    Route::post('/passport/events/{event}/{task}', [\App\Http\Controllers\PassportEventController::class, 'collect'])->middleware(['throttle:giya-actions', 'form.json'])->name('passport.event.collect');
     Route::get('/passport/{church}', [\App\Http\Controllers\PassportController::class, 'page'])->whereNumber('church')->name('passport.page');
     Route::get('/passport/{church}/{badge}', [\App\Http\Controllers\PassportController::class, 'badge'])
         ->whereNumber('church')->where('badge', 'pray|candle|highlight|photo|b[0-9]+|g[0-9]+')->name('passport.badge');
@@ -135,7 +135,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
         Route::controller(\App\Http\Controllers\QuestController::class)->whereNumber('stop')->group(function () {
             Route::get('/{itinerary}/stops/{stop}/quests', 'index')->name('quests');
             Route::get('/{itinerary}/stops/{stop}/quests/{quest}', 'show')->where('quest', 'pray|candle|highlight|photo|g[0-9]+|b[0-9]+')->name('quests.show');
-            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->where('quest', 'pray|candle|highlight|photo|g[0-9]+|b[0-9]+')->middleware('throttle:giya-actions')->name('quests.complete');
+            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->where('quest', 'pray|candle|highlight|photo|g[0-9]+|b[0-9]+')->middleware(['throttle:giya-actions', 'form.json'])->name('quests.complete');
             Route::post('/{itinerary}/stops/{stop}/visit', 'mark')->middleware('throttle:giya-actions')->name('quests.mark');
             Route::get('/{itinerary}/stops/{stop}/stamp', 'stamp')->name('quests.stamp');
         });

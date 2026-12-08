@@ -34,7 +34,8 @@
 
             @if ($running)
                 <form method="POST" action="{{ route('passport.event.collect', [$event, $task]) }}" @if ($task->needs_photo) enctype="multipart/form-data" @endif
-                      class="vq-actions" id="pbForm" data-located="{{ $checkedIn ? '1' : '0' }}">
+                      class="vq-actions" id="pbForm" data-located="{{ $checkedIn ? '1' : '0' }}"
+                      data-upload data-upload-label="{{ $task->title }}" data-upload-back="{{ route('passport.event', $event) }}">
                     @csrf
                     <input type="hidden" name="lat" id="pbLat">
                     <input type="hidden" name="lng" id="pbLng">

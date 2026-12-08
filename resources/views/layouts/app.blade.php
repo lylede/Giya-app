@@ -7,6 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @auth<meta name="giya-user" content="{{ auth()->id() }}">@endauth
     {{-- Before the other scripts: repeats a tap refused after a long pause (giya-session.js). --}}
     <script src="{{ asset('assets/js/giya-session.js') }}?v={{ filemtime(public_path('assets/js/giya-session.js')) }}"></script>
     @auth
@@ -133,6 +134,11 @@
 <script src="{{ asset('assets/js/giya.js') }}?v={{ filemtime(public_path('assets/js/giya.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-tab-scroll.js') }}?v={{ filemtime(public_path('assets/js/giya-tab-scroll.js')) }}" defer></script>
 <script src="{{ asset('assets/js/giya-confirm.js') }}?v={{ filemtime(public_path('assets/js/giya-confirm.js')) }}"></script>
+@auth
+{{-- Photos and quests on slow church signal: shrunk, kept on the phone, sent later. --}}
+<script>window.GiyaUploadText = @json(__('giya.upload'));</script>
+<script src="{{ asset('assets/js/giya-upload.js') }}?v={{ filemtime(public_path('assets/js/giya-upload.js')) }}"></script>
+@endauth
 <script src="{{ asset('assets/js/giya-datepicker.js') }}?v={{ filemtime(public_path('assets/js/giya-datepicker.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-notifications.js') }}?v={{ filemtime(public_path('assets/js/giya-notifications.js')) }}"></script>
 @auth<script>window.GIYA_OFFLINE_PACK_URL = @json(route('chatbot.offline', [], false));

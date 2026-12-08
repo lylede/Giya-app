@@ -40,7 +40,8 @@
                         <p>{{ __('giya.mass.collect_body', ['time' => $until->format('g:i A'), 'church' => $open->church->name]) }}</p>
                     </div>
                 </div>
-                <form method="POST" action="{{ route('mass.collect') }}" class="vq-actions" data-place="{{ \App\Support\Presence::required() ? 1 : 0 }}">
+                <form method="POST" action="{{ route('mass.collect') }}" class="vq-actions" data-place="{{ \App\Support\Presence::required() ? 1 : 0 }}"
+                      data-upload data-upload-label="{{ __('giya.mass.collect_btn') }}" data-upload-back="{{ route('profile') }}">
                     @csrf
                     <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                     @error('mass')<p class="vq-error" role="alert">{{ $message }}</p>@enderror
@@ -64,7 +65,8 @@
                 </div>
 
                 <form method="POST" action="{{ route('mass.store') }}" enctype="multipart/form-data"
-                      class="vq-actions" id="pbForm" data-located="{{ $here ? '1' : '0' }}">
+                      class="vq-actions" id="pbForm" data-located="{{ $here ? '1' : '0' }}"
+                      data-upload data-upload-label="{{ __('giya.mass.title') }}" data-upload-back="{{ route('profile') }}">
                     @csrf
                     @if ($church)<input type="hidden" name="church_id" value="{{ $church->id }}">@endif
                     <input type="hidden" name="lat" id="pbLat">

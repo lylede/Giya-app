@@ -538,4 +538,18 @@ class StampCardTest extends TestCase
         $this->assertSame(3, substr_count(trim($csv), "\n") + 1, 'A header and two check-ins.');
         $this->assertSame(1, \App\Models\ActivityLog::where('action', 'Downloaded the Mass check-in record')->count());
     }
+
+    public function test_a_mass_check_in_done_in_time_but_sent_late_still_counts(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-13 10:20:00', 'Asia/Manila'));   // check-in closed at 9:45
+        $this->sundayMass('09:30:00', '10:30:00');
+
+        $this->massCheckIn()->assertSessionHasErrors('mass');                      // pressed now: too late
+        $this->massCheckIn(['lat' => 10.29, 'lng' => 123.9, 'taken_at' => '2026-12-13T09:25:00+08:00'])->assertSessionHasNoErrors();
+        $this->assertSame('09:25', \App\Models\MassCheckIn::sole()->checked_in_at->timezone('Asia/Manila')->format('H:i'));
+
+        // A time from the future, or long ago, does not count.
+        \App\Models\MassCheckIn::query()->delete();
+        $this->massCheckIn(['lat' => 10.29, 'lng' => 123.9, 'taken_at' => '2026-12-13T06:00:00+08:00'])->assertSessionHasErrors('mass');
+    }
 }

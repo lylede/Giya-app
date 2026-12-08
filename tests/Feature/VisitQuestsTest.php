@@ -350,4 +350,26 @@ class VisitQuestsTest extends TestCase
         // A pilgrim cannot change it.
         $this->actingAs($this->user)->put(route('admin.church-quests.update', [$church, 'candle']), ['on' => 0])->assertForbidden();
     }
+
+    public function test_quests_sent_by_the_upload_script_get_json_answers(): void
+    {
+        [$stop] = $this->trip();
+
+        // Refused: why, for the page to show.
+        $this->actingAs($this->user)->postJson($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), ['lat' => 10.45, 'lng' => 123.75])
+            ->assertStatus(422)->assertJsonPath('message', __('giya.quest.not_there', ['church' => $stop->church->name]));
+        $this->actingAs($this->user)->get($this->url('plan.quests', $stop))->assertDontSee(__('giya.quest.not_there', ['church' => $stop->church->name]));
+
+        // Saved: where to go next.
+        $res = $this->actingAs($this->user)->postJson($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), self::HERE)->assertOk();
+        $this->assertNotEmpty($res->json('redirect'));
+        $this->assertSame(1, QuestCompletion::count());
+
+        // Sent later from the phone's waiting list: a photo, at the church where it was taken.
+        $this->actingAs($this->user)->withHeader('X-Giya-Later', '1')
+            ->postJson($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), self::HERE + [
+                'photo' => UploadedFile::fake()->image('photo.jpg', 1600, 1200), 'taken_at' => now()->subMinutes(40)->toIso8601String(),
+            ])->assertOk();
+        $this->assertSame(2, QuestCompletion::count());
+    }
 }

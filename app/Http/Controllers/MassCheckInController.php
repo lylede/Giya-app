@@ -97,9 +97,10 @@ class MassCheckInController extends Controller
         }
 
         $trusted = ! \App\Support\Presence::required();   // a demo: no times either
+        $at = $this->takenAt($request);                     // sent later from a slow church signal: when it was done
         $mass = $trusted
-            ? ['schedule' => null, 'starts' => now(), 'ends' => now()]
-            : MassTime::checkInNow($church->loadMissing('schedules'));
+            ? ['schedule' => null, 'starts' => $at, 'ends' => $at]
+            : MassTime::checkInNow($church->loadMissing('schedules'), $at);
         if (! $mass) {
             return back()->withErrors(['mass' => __('giya.mass.not_checkin_time', [
                 'church' => $church->name, 'before' => MassTime::CHECKIN_EARLY, 'after' => MassTime::CHECKIN_LATE,
@@ -138,7 +139,7 @@ class MassCheckInController extends Controller
         $checkIn = MassCheckIn::create([
             'user_id' => $user->id, 'church_id' => $church->id, 'schedule_id' => $mass['schedule']?->id,
             'visit_history_id' => $visit->id, 'photo_url' => $photo,
-            'starts_at' => $mass['starts'], 'ends_at' => $mass['ends'], 'checked_in_at' => now(),
+            'starts_at' => $mass['starts'], 'ends_at' => $mass['ends'], 'checked_in_at' => $at,
         ]);
 
         if ($checkIn->state() === 'waiting') {
@@ -160,12 +161,16 @@ class MassCheckInController extends Controller
             'acc' => ['nullable', 'numeric', 'min:0'],
         ]);
         $user = Auth::user();
-        $checkIn = MassCheckIn::open($user->id);
+        $at = $this->takenAt($request);
+        $checkIn = MassCheckIn::open($user->id)
+            // Collected at the church on time, but sent later on slow signal.
+            ?? MassCheckIn::where('user_id', $user->id)->whereNull('collected_at')->where('checked_in_at', '>=', now()->startOfDay())
+                ->latest('checked_in_at')->get()->first(fn ($c) => $c->state($at) === 'collect');
 
         if (! $checkIn) {
             return redirect()->route('mass.show')->withErrors(['mass' => __('giya.mass.nothing_to_collect')]);
         }
-        if ($checkIn->state() === 'waiting') {
+        if ($checkIn->state($at) === 'waiting') {
             return back()->withErrors(['mass' => __('giya.mass.not_over', ['time' => $checkIn->ends_at->timezone(config('app.timezone'))->format('g:i A')])]);
         }
         if (! PassportBook::isThere($user, $checkIn->church, isset($data['lat']) ? (float) $data['lat'] : null,
@@ -178,5 +183,22 @@ class MassCheckInController extends Controller
         StampLedger::sync($user);
 
         return redirect()->route('profile')->with('success', __('giya.mass.stamped', ['church' => $checkIn->church->name]));
+    }
+
+    /**
+     * When the pilgrim pressed the button. A form kept on the phone through a
+     * slow church signal (giya-upload.js) arrives later with taken_at; it
+     * counts for up to two hours back, never in the future.
+     */
+    private function takenAt(Request $request): \Illuminate\Support\Carbon
+    {
+        $now = now();
+        try {
+            $at = $request->filled('taken_at') ? \Illuminate\Support\Carbon::parse((string) $request->input('taken_at')) : null;
+        } catch (\Throwable) {
+            $at = null;
+        }
+
+        return $at && $at->lte($now) && $at->gte($now->copy()->subHours(2)) ? $at->timezone(config('app.timezone')) : $now;
     }
 }

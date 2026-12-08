@@ -9738,3 +9738,27 @@ html[data-theme="dark"] .pe-note { background: rgba(215, 169, 74, .1); }
 /* Events list: room for the name; dates on one line. */
 .pe-table th:first-child, .pe-table td:first-child { min-width: 240px; }
 .pe-table td:nth-child(3) { white-space: nowrap; }
+
+/* Slow signal (giya-upload.js): sending, kept on the phone, waiting to send. */
+.is-sending { position: relative; overflow: hidden; opacity: .9; }
+.is-sending::after { content: ""; position: absolute; left: -40%; bottom: 0; width: 40%; height: 3px; background: rgba(255, 255, 255, .7); animation: up-slide 1.1s linear infinite; }
+@keyframes up-slide { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .is-sending::after { animation: none; left: 0; width: 100%; opacity: .4; } }
+.up-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .875rem; line-height: 1.5; text-align: left; }
+.up-note[hidden] { display: none; }
+.up-note.is-kept { background: #FBF3E2; color: var(--text); border: 1px solid #F0D9A8; }
+.up-note.is-error { background: #FBEAE6; color: var(--primary); }
+.up-continue { width: 100%; margin-top: 10px; }
+/* Just under the top bar, clear of the form's buttons and the Giya helper. */
+.up-chip { position: fixed; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 1200;
+  display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); padding: 6px 6px 6px 14px; border-radius: 999px;
+  background: #2B1F1A; color: #fff; font-size: .8125rem; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.up-chip[hidden] { display: none; }
+.up-chip > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-chip button { flex-shrink: 0; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--gold); color: #2B1F1A; font: inherit; font-weight: 800; cursor: pointer; }
+.up-chip button[hidden] { display: none; }
+.up-chip .bi { color: var(--gold); }
+html[data-theme="dark"] .up-note.is-kept { background: rgba(215, 169, 74, .1); border-color: rgba(215, 169, 74, .3); }
+html[data-theme="dark"] .up-note.is-error { background: rgba(231, 165, 143, .12); color: var(--primary-light); }
+.up-note.is-done { background: #EEF6EF; color: #1F6B35; border: 1px solid #CFE5D3; }
+html[data-theme="dark"] .up-note.is-done { background: rgba(31, 107, 53, .16); color: #8FD3A4; border-color: rgba(31, 107, 53, .4); }
