@@ -257,6 +257,13 @@ class QuestSetup
         };
     }
 
+    /** Which drawn icon (plan/quest-icon) a quest shows. */
+    public static function art(string $key, ?Church $church = null): string
+    {
+        return ['pray' => 'pray', 'candle' => 'candle', 'highlight' => 'highlight', 'photo' => 'photo'][$key]
+            ?? (self::needsPhoto($key, $church) ? 'photo' : 'flag');
+    }
+
     public static function icon(string $key, ?Church $church = null): string
     {
         return ['pray' => 'journal-text', 'candle' => 'giya-candle', 'highlight' => 'search', 'photo' => 'camera-fill'][$key]

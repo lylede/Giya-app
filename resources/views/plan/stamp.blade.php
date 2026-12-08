@@ -15,7 +15,15 @@
     <div class="vq-stamp-card">
         @if (! $last)
             {{-- One church done: no stamp for a single church. Stamps come from the whole trip. --}}
-            <div class="vq-visited-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
+            <div class="vq-visited-mark" aria-hidden="true">
+                {{-- A brush-stroke check inside a ring drawn by hand. --}}
+                <svg viewBox="0 0 96 96" focusable="false">
+                    <path class="vm-spot" d="M24 34c8-14 30-20 46-10s16 32 4 44-38 14-50 2-8-24 0-36z"/>
+                    <path class="vm-ring" d="M74.5 31.5C69 21 59 15 47.5 15.2 29 15.6 15.5 30 15.6 48.4 15.8 66.6 30.4 81 48.6 80.8 66 80.6 80.4 67 80.8 49.6c.1-4-.5-7.8-1.8-11.4"/>
+                    <path class="vm-ring is-thin" d="M78.6 34.8c-.8-1.6-1.8-3.2-2.8-4.6"/>
+                    <path class="vm-check" d="M27.6 50.4c2.8-1.6 6-.8 8.8 2 2.2 2.2 4.2 4.8 5.8 7.6 7.2-13 17-25 30.6-34.4 2-1.3 3.6.6 2.2 2.2C63.8 39.6 54.8 52.8 48.2 67.6c-1.2 2.8-4.8 2.8-6.4.4-3.2-5.2-7.4-10.6-13.6-13.8-1.6-.9-1.8-3.2-.6-3.8z"/>
+                </svg>
+            </div>
             <h1>{{ __('giya.stamp.visited_title') }}</h1>
             <p class="vq-lead">{{ __('giya.stamp.visited_body', ['church' => $church->name, 'done' => $visited, 'total' => $total]) }}</p>
             <div class="vq-trip-progress" role="img" aria-label="{{ __('giya.stamp.visited_body', ['church' => $church->name, 'done' => $visited, 'total' => $total]) }}">
@@ -36,7 +44,15 @@
             <p class="vq-lead">{{ trans_choice('giya.book.earned_trip', $tripStamps->count(), ['name' => $itinerary->name, 'count' => $tripStamps->count()]) }}</p>
         @else
             {{-- The last church, but the trip gave no stamps: say why, and what to do. --}}
-            <div class="vq-visited-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
+            <div class="vq-visited-mark" aria-hidden="true">
+                {{-- A brush-stroke check inside a ring drawn by hand. --}}
+                <svg viewBox="0 0 96 96" focusable="false">
+                    <path class="vm-spot" d="M24 34c8-14 30-20 46-10s16 32 4 44-38 14-50 2-8-24 0-36z"/>
+                    <path class="vm-ring" d="M74.5 31.5C69 21 59 15 47.5 15.2 29 15.6 15.5 30 15.6 48.4 15.8 66.6 30.4 81 48.6 80.8 66 80.6 80.4 67 80.8 49.6c.1-4-.5-7.8-1.8-11.4"/>
+                    <path class="vm-ring is-thin" d="M78.6 34.8c-.8-1.6-1.8-3.2-2.8-4.6"/>
+                    <path class="vm-check" d="M27.6 50.4c2.8-1.6 6-.8 8.8 2 2.2 2.2 4.2 4.8 5.8 7.6 7.2-13 17-25 30.6-34.4 2-1.3 3.6.6 2.2 2.2C63.8 39.6 54.8 52.8 48.2 67.6c-1.2 2.8-4.8 2.8-6.4.4-3.2-5.2-7.4-10.6-13.6-13.8-1.6-.9-1.8-3.2-.6-3.8z"/>
+                </svg>
+            </div>
             <h1>{{ __('giya.stamp.trip_done_title') }}</h1>
             <p class="vq-lead">
                 @if ($trip['churches'] < \App\Support\StampLedger::TRIP_MIN_CHURCHES)

@@ -8817,9 +8817,13 @@ html[data-theme="dark"] .vq-chip { color: var(--gold-light); }
 .vq-item:hover { border-color: var(--border); }
 .vq-item.is-next { border: 1.5px solid var(--gold); }
 .vq-item.is-done { background: var(--bg-secondary); }
-.vq-item-icon { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--gold-bg); color: var(--primary); font-size: 1rem; }
-.vq-item.is-done .vq-item-icon { background: var(--primary); color: #fff; }
+.vq-item-icon { width: 44px; height: 44px; flex-shrink: 0; display: block; color: var(--primary); }
 html[data-theme="dark"] .vq-item-icon { color: var(--gold-light); }
+/* Drawn icons (also on the church page): a line drawing over a gold spot set slightly off. */
+.svc-art { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.svc-art .svc-spot { fill: var(--gold-light, #F0C76C); opacity: .5; stroke: none; }
+html[data-theme="dark"] .svc-art .svc-spot { fill: var(--primary, #8E3B2F); opacity: .55; }
+.quest-art .quest-check { fill: currentColor; stroke: none; }
 .vq-item-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .vq-item-text b { font-size: .9375rem; }
 .vq-item-text small { font-size: .8125rem; color: var(--text-muted); }
@@ -9328,8 +9332,22 @@ html[data-theme="dark"] .sh-icon { background: #3A2E1E; color: var(--gold-light)
 .pp-more { margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--primary); font-weight: 700; font-size: .8125rem; cursor: pointer; }
 
 /* After marking a church visited: a check, not a stamp; the trip's progress. */
-.vq-visited-mark { width: 88px; height: 88px; margin: 6px auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(47, 122, 74, .12); color: #2F7A4A; font-size: 2.6rem; }
-html[data-theme="dark"] .vq-visited-mark { color: #8BD3A5; background: rgba(139, 211, 165, .12); }
+.vq-visited-mark { width: 112px; height: 112px; margin: 2px auto 12px; color: var(--primary); }
+.vq-visited-mark svg { width: 100%; height: 100%; overflow: visible; }
+.vq-visited-mark .vm-spot { fill: var(--gold-light, #F0C76C); opacity: .55; }
+.vq-visited-mark .vm-ring { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.vq-visited-mark .vm-ring.is-thin { stroke-width: 1.4; }
+.vq-visited-mark .vm-check { fill: currentColor; }
+html[data-theme="dark"] .vq-visited-mark { color: var(--gold-light); }
+html[data-theme="dark"] .vq-visited-mark .vm-spot { fill: var(--primary); opacity: .6; }
+/* The one moment on this screen: the ring is drawn, then the check is brushed on. */
+@media (prefers-reduced-motion: no-preference) {
+  .vq-visited-mark .vm-ring { stroke-dasharray: 220; stroke-dashoffset: 220; animation: vm-draw .7s ease-out .1s forwards; }
+  .vq-visited-mark .vm-ring.is-thin { stroke-dasharray: 8; stroke-dashoffset: 8; animation-delay: .75s; animation-duration: .15s; }
+  .vq-visited-mark .vm-check { clip-path: inset(0 100% 0 0); animation: vm-brush .45s cubic-bezier(.3,.7,.3,1) .7s forwards; }
+}
+@keyframes vm-draw { to { stroke-dashoffset: 0; } }
+@keyframes vm-brush { to { clip-path: inset(0 0 0 0); } }
 .vq-trip-progress { display: flex; justify-content: center; gap: 6px; margin: 4px 0 12px; }
 .vq-trip-progress span { width: 22px; height: 6px; border-radius: 999px; background: var(--border); }
 .vq-trip-progress span.is-on { background: var(--gold); }

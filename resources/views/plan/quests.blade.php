@@ -46,7 +46,7 @@
                         <a @class(['vq-item', 'is-done' => $q['done'], 'is-next' => ! $q['done'] && $loop->index === collect($quests)->search(fn ($x) => ! $x['done'])])
                            href="{{ route('plan.quests.show', ['itinerary' => $itinerary->id, 'stop' => $stop->id, 'quest' => $q['key']]) }}">
                             <span class="vq-item-icon" aria-hidden="true">
-                                <i class="bi bi-{{ $q['done'] ? 'check-lg' : \App\Support\QuestSetup::icon($q['key'], $church) }}"></i>
+                                @include('plan.quest-icon', ['kind' => $q['done'] ? 'done' : \App\Support\QuestSetup::art($q['key'], $church)])
                             </span>
                             <span class="vq-item-text">
                                 <b>{{ $questTitle($q['key']) }}@if ($q['stamps'] ?? false) <span class="vq-stamp-tag"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ __('giya.quest.for_stamps') }}</span>@endif</b>
