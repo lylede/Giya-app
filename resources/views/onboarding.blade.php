@@ -10,6 +10,14 @@
         ['img' => 'discover', 'title' => __('giya.onboarding.s1_title'), 'text' => __('giya.onboarding.s1_text')],
         ['img' => 'routes',   'title' => __('giya.onboarding.s2_title'), 'text' => __('giya.onboarding.s2_text')],
         ['img' => 'ai-guide', 'title' => __('giya.onboarding.s3_title'), 'text' => __('giya.onboarding.s3_text')],
+        // Permissions, asked up front like an app does. A website may only ask
+        // from a tap, so each one has its own Allow button (giya-permissions.js).
+        ['img' => 'perms',    'title' => __('giya.onboarding.p_title'),  'text' => __('giya.onboarding.p_text')],
+    ];
+    $perms = [
+        ['key' => 'location', 'icon' => 'bi-geo-alt-fill',  'title' => __('giya.onboarding.loc_title'),   'text' => __('giya.onboarding.loc_text')],
+        ['key' => 'notify',   'icon' => 'bi-bell-fill',     'title' => __('giya.onboarding.notif_title'), 'text' => __('giya.onboarding.notif_text')],
+        ['key' => 'photos',   'icon' => 'bi-camera-fill',   'title' => __('giya.onboarding.photo_title'), 'text' => __('giya.onboarding.photo_text')],
     ];
 @endphp
 <!DOCTYPE html>
@@ -21,6 +29,7 @@
     <title>GIYA - {{ __('giya.onboarding.title') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo/giya-logo.svg') }}?v=2">
     <link rel="stylesheet" href="{{ asset('assets/css/giya.css') }}?v={{ filemtime(public_path('assets/css/giya.css')) }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/giya-icons.css') }}?v={{ filemtime(public_path('assets/css/giya-icons.css')) }}">
 </head>
 <body class="onb-page">
 
@@ -34,8 +43,38 @@
 
     <div class="onb-track" id="onbTrack" tabindex="0">
         @foreach ($slides as $i => $s)
-            <section class="onb-slide" aria-roledescription="slide"
+            <section @class(['onb-slide', 'is-perms' => $s['img'] === 'perms']) aria-roledescription="slide"
                      aria-label="{{ __('giya.onboarding.slide', ['n' => $i + 1, 'total' => count($slides)]) }}">
+                @if ($s['img'] === 'perms')
+                    <h2 class="onb-title">{{ $s['title'] }}</h2>
+                    <p class="onb-text">{{ $s['text'] }}</p>
+                    <ul class="onb-perms" id="onbPerms"
+                        data-allow="{{ __('giya.onboarding.allow') }}" data-allowed="{{ __('giya.onboarding.allowed') }}"
+                        data-asking="{{ __('giya.onboarding.asking') }}" data-blocked="{{ __('giya.onboarding.blocked') }}"
+                        data-later="{{ __('giya.onboarding.later') }}"
+                        data-loc-blocked="{{ __('giya.onboarding.loc_blocked') }}"
+                        data-loc-blocked-ios="{{ __('giya.onboarding.loc_blocked_ios') }}"
+                        data-notif-blocked="{{ __('giya.onboarding.notif_blocked') }}"
+                        data-notif-ios="{{ __('giya.onboarding.notif_ios') }}"
+                        data-not-here="{{ __('giya.onboarding.not_here') }}"
+                        data-insecure="{{ __('giya.onboarding.insecure') }}">
+                        @foreach ($perms as $p)
+                            <li class="onb-perm" data-perm="{{ $p['key'] }}">
+                                <span class="onb-perm-icon" aria-hidden="true"><i class="bi {{ $p['icon'] }}"></i></span>
+                                <span class="onb-perm-text">
+                                    <b>{{ $p['title'] }}</b>
+                                    <span>{{ $p['text'] }}</span>
+                                    <small class="onb-perm-note" data-note hidden></small>
+                                </span>
+                                @if ($p['key'] === 'photos')
+                                    <span class="onb-perm-state is-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.onboarding.ready') }}</span>
+                                @else
+                                    <button type="button" class="onb-perm-btn" data-ask>{{ __('giya.onboarding.allow') }}</button>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
                 {{-- Drawn, not a small picture, so they stay sharp on any phone. --}}
                 <span class="onb-icon is-{{ $s['img'] }}" aria-hidden="true">
                     @if ($s['img'] === 'discover')
@@ -79,6 +118,7 @@
                 {{-- One h1 per page: the first slide titles the page, the others are sections. --}}
                 <{{ $loop->first ? 'h1' : 'h2' }} class="onb-title">{{ $s['title'] }}</{{ $loop->first ? 'h1' : 'h2' }}>
                 <p class="onb-text">{{ $s['text'] }}</p>
+                @endif
             </section>
         @endforeach
     </div>
@@ -99,6 +139,7 @@
     </div>
 </main>
 
+<script src="{{ asset('assets/js/giya-permissions.js') }}?v={{ filemtime(public_path('assets/js/giya-permissions.js')) }}"></script>
 <script src="{{ asset('assets/js/giya-onboarding.js') }}?v={{ filemtime(public_path('assets/js/giya-onboarding.js')) }}"></script>
 </body>
 </html>

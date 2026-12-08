@@ -9520,3 +9520,35 @@ html[data-theme="dark"] .dm-tag.is-warn { color: var(--gold); }
 /* Church page header, dark theme: maroon is too dark to read there. */
 html[data-theme="dark"] .pb-kicker,
 html[data-theme="dark"] .pb-church-link { color: var(--primary-light); }
+
+/* Welcome slides: "Before you start" (location, notifications, photos). */
+.onb-perms { list-style: none; margin: 18px 0 0; padding: 0; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.onb-perm { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 14px; border-radius: 16px; background: #fff; border: 1px solid rgba(142, 59, 47, .12); }
+.onb-perm-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #F8E3C6; color: var(--primary); font-size: 1.125rem; }
+.onb-perm-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.onb-perm-text b { font-size: .9375rem; color: var(--text); }
+.onb-perm-text > span { font-size: .78125rem; line-height: 1.45; color: var(--text-muted); }
+.onb-perm-note { margin-top: 4px; font-size: .75rem; line-height: 1.45; color: #8A5A00; }
+.onb-perm-btn { min-width: 84px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--primary); color: #fff; font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.onb-perm-btn:hover:not(:disabled) { background: var(--primary-dark); }
+.onb-perm-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.onb-perm-btn:disabled { cursor: default; }
+.onb-perm-btn.is-ok, .onb-perm-state.is-ok { background: #E4F1E6; color: #1F6B35; }
+.onb-perm-btn.is-blocked { background: #F6E4E1; color: var(--primary); cursor: default; }
+.onb-perm-btn.is-later { background: #F1ECE4; color: var(--text-muted); }
+.onb-perm-state { min-height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+.onb-perm[data-state="asking"] .onb-perm-btn { opacity: .75; }
+/* This slide can be taller than the screen (a small phone, a long note
+   after a refusal): it scrolls on its own, clear of the logo and Skip. */
+.onb-slide.is-perms { justify-content: safe center; overflow-y: auto; padding-top: calc(76px + env(safe-area-inset-top)); padding-bottom: 16px; }
+.onb-slide.is-perms .onb-title { flex-shrink: 0; }
+@media (max-width: 479px) {
+  .onb-slide.is-perms { padding-left: 18px; padding-right: 18px; }
+  .onb-perm { grid-template-columns: 36px 1fr; gap: 6px 12px; align-items: start; padding: 12px; }
+  .onb-perm-icon { width: 36px; height: 36px; font-size: 1rem; }
+  .onb-perm-btn, .onb-perm-state { grid-column: 2; justify-self: start; min-height: 36px; }
+}
+html[data-theme="dark"] .onb-perm { background: var(--surface); border-color: var(--border); }
+html[data-theme="dark"] .onb-perm-icon { background: var(--gold-bg); color: var(--gold-light); }
+html[data-theme="dark"] .onb-perm-note { color: var(--gold-light); }
+.onb-slide.is-perms { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }

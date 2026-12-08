@@ -206,6 +206,17 @@
        push address changed (the push service rotates them) or whose row the
        server dropped is registered again without visiting Profile. Once a
        day is plenty. */
+    /* Allowed on the welcome slides, before there was an account to
+       subscribe: subscribe this phone now that someone is signed in. */
+    var wanted = false;
+    try { wanted = localStorage.getItem('giya-push-wanted') === '1'; } catch (e) { /* private mode */ }
+    if (supported && wanted && csrfMeta && Notification.permission === 'granted') {
+      enable().then(function (s) {
+        if (s === 'on') { try { localStorage.removeItem('giya-push-wanted'); } catch (e) { /* ignore */ } }
+      }).catch(function () { /* tried again on the next page */ });
+      return;
+    }
+
     if (supported && Notification.permission === 'granted') {
       try {
         var last = Number(localStorage.getItem('giya-push-checked') || 0);

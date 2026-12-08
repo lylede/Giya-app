@@ -24,6 +24,17 @@ class OnboardingTest extends TestCase
             ->assertSee('I already have an account');
     }
 
+    public function test_the_last_slide_asks_for_permissions_before_sign_in(): void
+    {
+        $this->get(route('onboarding'))->assertOk()
+            ->assertSee(__('giya.onboarding.p_title'))
+            ->assertSee('data-perm="location"', false)
+            ->assertSee('data-perm="notify"', false)
+            ->assertSee('data-perm="photos"', false)
+            ->assertSee(__('giya.onboarding.photo_text'))
+            ->assertSee('giya-permissions.js', false);
+    }
+
     public function test_get_started_goes_to_sign_up_and_is_remembered(): void
     {
         $this->get(route('onboarding.finish', ['next' => 'register']))
