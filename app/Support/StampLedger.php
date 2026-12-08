@@ -251,6 +251,16 @@ class StampLedger
     /* ── Sunday Mass ────────────────────────────────────────────────────── */
 
     /** The Mass stamp for this weekend, if there is one. */
+    /** Today's Mass stamp, if there is one: Mass stamps are one a day. */
+    public static function massToday(int $userId): ?CardStamp
+    {
+        // Timestamps are kept in the app's own time zone, so today is its today.
+        return self::ready()
+            ? CardStamp::kept()->where('user_id', $userId)->where('source', 'mass')
+                ->where('earned_at', '>=', now()->startOfDay())->latest('earned_at')->first()
+            : null;
+    }
+
     public static function massThisWeekend(int $userId): ?CardStamp
     {
         return self::ready()

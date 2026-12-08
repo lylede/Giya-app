@@ -1,6 +1,6 @@
 {{--
     The Pilgrim Passport on Profile Overview: one list of stamps (each
-    itinerary or Visita Iglesia by its name, each event, each Sunday Mass;
+    itinerary or Visita Iglesia by its name, each event, each Mass;
     earned first) and the visit photos. The counts are in
     the profile header. The milestone badges are in
     Pilgrim Achievements. PilgrimPassport works it
@@ -15,7 +15,7 @@
     @php
         /* One list of what earned stamps: each itinerary or Visita Iglesia
            (named after the trip, never per church), each event and each
-           Sunday Mass. Earned first, newest first; then what is under way. */
+           Mass. Earned first, newest first; then what is under way. */
         $tilts = [-10, 7, -5, 9, -8, 4];
         $items = collect();
         foreach ($passport['ledger']->groupBy(fn ($s) => $s->source === 'mass' ? 'mass'.$s->id : $s->source.$s->source_id) as $group) {

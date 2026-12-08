@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', __('giya.mass.title'))
 
-{{-- Sunday Mass check-in with a photo (MassCheckInController). --}}
+{{-- Mass check-in with a photo, any day (MassCheckInController). --}}
 @section('content')
 <div class="vq-page is-quest">
     <a class="vq-back" href="{{ route('profile') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.mass.back') }}</a>
@@ -16,11 +16,6 @@
                 <div class="pb-where is-ok">
                     <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                     <span>{{ __('giya.mass.done', ['church' => $already->church->name ?? '']) }}</span>
-                </div>
-            @elseif (! $isWeekend)
-                <div class="pb-where">
-                    <i class="bi bi-calendar-event-fill" aria-hidden="true"></i>
-                    <span>{{ __('giya.mass.not_weekend') }}</span>
                 </div>
             @else
                 <div @class(['pb-where', 'is-ok' => $here])>

@@ -1,7 +1,7 @@
 {{--
     The pilgrim stamp card (App\Support\StampCard), drawn like a café loyalty
     card. Stamps come from StampLedger: 2 for a finished trip with its
-    quests, 1 for each passport event, 1 for Sunday Mass with a photo.
+    quests, 1 for each passport event, 1 a day for Mass with a photo.
     Seven to a card; the seventh circle is the reward the admin set. A line
     from the Gospels goes with the latest Mass.
 --}}
@@ -81,10 +81,8 @@
             <span class="stampcard-status is-done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.stamps.full', ['reward' => $sc['given']->label()]) }}</span>
         @elseif ($sc['stamped_now'])
             <span class="stampcard-status is-done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.stamps.stamped_week') }}</span>
-        @elseif ($sc['is_weekend'])
-            <a class="btn btn-primary btn-sm stampcard-mass" href="{{ route('mass.show') }}"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.mass.button') }}</a>
         @else
-            <span class="stampcard-status">{{ __('giya.stamps.need_week', ['day' => $sc['ends']->translatedFormat('l, M j')]) }}</span>
+            <a class="btn btn-primary btn-sm stampcard-mass" href="{{ route('mass.show') }}"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.mass.button') }}</a>
         @endif
         <span class="stampcard-facts">
             <a class="stampcard-more" href="{{ route('profile.stamps') }}" onclick="if (window.GiyaProfile) { event.preventDefault(); GiyaProfile.show('stamps', document.querySelector('[data-tab=stamps]')); window.scrollTo({ top: 0, behavior: 'smooth' }); }">{{ __('giya.book.see_card') }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>

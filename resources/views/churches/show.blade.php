@@ -294,7 +294,7 @@
             </div>
 
             {{-- The Masses of the coming week, each with Remind me (an hour
-                 before) and, during a Saturday or Sunday Mass, Check in with
+                 before) and, during any Mass, Check in with
                  a photo for the Mass stamp (MassCheckInController). --}}
             @php
                 $soon = array_slice(\App\Support\MassTime::upcoming($church, 7), 0, 8);
@@ -307,7 +307,7 @@
                         @php
                             $weekday = $m['schedule']->weekdays() ? $m['starts']->dayOfWeek : null;
                             $key = $m['schedule']->id.':'.($weekday ?? 'd');
-                            $open = \App\Support\MassTime::isOpen($m) && \App\Support\MassTime::isWeekend($m['starts']);
+                            $open = \App\Support\MassTime::isOpen($m);
                         @endphp
                         <li @class(['mass-row', 'is-now' => \App\Support\MassTime::isOpen($m)])>
                             <span class="mass-when">

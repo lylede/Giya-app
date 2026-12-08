@@ -6,13 +6,13 @@ use App\Models\Schedule;
 use Illuminate\Support\Carbon;
 
 /**
- * Did a check-in count as going to Sunday Mass?
+ * Did a check-in count as going to Mass?
  *
- * Yes when it is on a Saturday (the anticipated Mass) or a Sunday, and falls
- * within one of the church's published Mass times that day: from half an
- * hour before it starts until it ends, or 90 minutes after the start when no
- * end is set. A church with no Mass times entered yet counts for any
- * weekend check-in, so pilgrims are not held back by missing data.
+ * Yes on any day, when it falls within one of the church's published Mass
+ * times that day: from half an hour before it starts until it ends, or 90
+ * minutes after the start when no end is set. A church with no Mass times
+ * entered yet counts for any check-in, so pilgrims are not held back by
+ * missing data (an admin reviews the photo).
  */
 final class MassTime
 {
@@ -33,14 +33,10 @@ final class MassTime
         return $at->isSaturday() || $at->isSunday();
     }
 
-    /** A Saturday or Sunday check-in at Mass (or at a church with no Mass times yet). */
-    public static function countsAsSundayMass(int $churchId, Carbon|string $when): bool
+    /** A check-in during one of the church's Masses, any day (or at a church with no Mass times yet). */
+    public static function countsAsMass(int $churchId, Carbon|string $when): bool
     {
         $at = Carbon::parse($when)->timezone(config('app.timezone'));
-
-        if (! self::isWeekend($at)) {
-            return false;
-        }
 
         $masses = self::masses($churchId);
         if ($masses->isEmpty()) {

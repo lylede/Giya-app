@@ -172,7 +172,7 @@ class StampCard
         $total = $all->count();
         [$current, $best] = self::streaks(self::weeks($user->id));
         $thisWeek = self::weekOf(now());
-        $massNow = StampLedger::massThisWeekend($user->id);
+        $massNow = StampLedger::massToday($user->id);
         $stampedNow = (bool) $massNow;
 
         $done = intdiv($total, self::PER_CARD);
@@ -200,7 +200,6 @@ class StampCard
             'stamps'      => $stamps,   // CardStamp rows: source trip, event or mass
             // A line from the Gospels with the latest Mass stamp, or for the coming Sunday.
             'verse'       => GospelVerses::forWeekend(Carbon::parse($lastMass ? $lastMass->period : $thisWeek)),
-            'is_weekend'  => MassTime::isWeekend(now()->timezone(config('app.timezone'))),
             'trip_done'   => StampLedger::ready() && (bool) StampLedger::tripPairThisWeek($user->id),
             'completed'   => $done,
             'total'       => $total,

@@ -190,7 +190,7 @@
             <input type="search" name="q" class="giya-input is-compact" value="{{ request('q') }}" placeholder="Search a pilgrim by name or email" aria-label="Search a pilgrim">
             <select name="source" class="giya-input is-compact" aria-label="Kind of stamp" onchange="this.form.submit()">
                 <option value="">Every kind</option>
-                @foreach (['trip' => 'Trips', 'event' => 'Events', 'mass' => 'Sunday Mass', 'admin' => 'Given by hand'] as $k => $l)
+                @foreach (['trip' => 'Trips', 'event' => 'Events', 'mass' => 'Mass', 'admin' => 'Given by hand'] as $k => $l)
                     <option value="{{ $k }}" @selected(request('source') === $k)>{{ $l }}</option>
                 @endforeach
             </select>
@@ -240,7 +240,7 @@
     <div class="card adm-panel">
         <div class="pl-head">
             <div>
-                <h2 class="dm-panel-title">Sunday Mass photos</h2>
+                <h2 class="dm-panel-title">Mass photos</h2>
                 <p class="pl-sub">Each one gave a stamp at once. Mark it fine, or if the photo is not proof of Mass (a screenshot, a selfie at home), remove the stamp: the pilgrim is told your reason in the bell.</p>
             </div>
             <form method="GET" action="{{ route('admin.passport') }}" class="mp-filter">
@@ -259,7 +259,7 @@
             </form>
         </div>
         @if (! $masses || $masses->isEmpty())
-            <x-empty-state icon="camera-fill" title="Nothing to look at" desc="Mass check-ins appear here when pilgrims check in at a Saturday or Sunday Mass with a photo." />
+            <x-empty-state icon="camera-fill" title="Nothing to look at" desc="Mass check-ins appear here when pilgrims check in at a Mass with a photo." />
         @else
             <ul class="mp-grid">
                 @foreach ($masses as $m)

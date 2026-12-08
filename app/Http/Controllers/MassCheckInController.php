@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Sunday Mass check-in: one stamp a weekend on the 7-stamp card.
+ * Mass check-in: one stamp a day on the 7-stamp card.
  *
- * On a Saturday or Sunday, at a church (the phone's location, or a check-in
- * there today), during one of its Mass times (or any time at a church whose
- * times are not entered yet), with a photo as proof. The stamp lands at
- * once; an admin can remove a fake one (Admin > Passport > Mass photos).
+ * Any day, at a church (the phone's location, or a check-in there today),
+ * during one of its Mass times (or any time at a church whose times are not
+ * entered yet), with a photo as proof. The stamp lands at once; an admin can
+ * remove a fake one (Admin > Faith Quests > Mass photos).
  */
 class MassCheckInController extends Controller
 {
@@ -30,8 +30,7 @@ class MassCheckInController extends Controller
         $church = $request->integer('church') ? \App\Models\Church::active()->find($request->integer('church')) : null;
 
         return view('passport.mass', [
-            'isWeekend' => MassTime::isWeekend(now()->timezone(config('app.timezone'))),
-            'already'   => StampLedger::massThisWeekend($user->id),
+            'already'   => StampLedger::massToday($user->id),
             'church'    => $church,
             'here'      => $church
                 ? (PassportBook::isThere($user, $church, null, null) ? $church : null)
@@ -61,12 +60,7 @@ class MassCheckInController extends Controller
         ]);
 
         $user = Auth::user();
-        $now = now()->timezone(config('app.timezone'));
-
-        if (! MassTime::isWeekend($now)) {
-            return back()->withErrors(['mass' => __('giya.mass.not_weekend')]);
-        }
-        if (StampLedger::massThisWeekend($user->id)) {
+        if (StampLedger::massToday($user->id)) {
             return back()->withErrors(['mass' => __('giya.mass.already')]);
         }
 
@@ -84,7 +78,7 @@ class MassCheckInController extends Controller
                 ? __('giya.book.not_there', ['church' => $chosen->name])
                 : __('giya.mass.not_at_church')]);
         }
-        if (! MassTime::countsAsSundayMass($church->id, now())) {
+        if (! MassTime::countsAsMass($church->id, now())) {
             return back()->withErrors(['mass' => __('giya.mass.not_mass_time', ['church' => $church->name])]);
         }
 

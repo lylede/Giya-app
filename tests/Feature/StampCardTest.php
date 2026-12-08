@@ -79,10 +79,10 @@ class StampCardTest extends TestCase
             $where + ['photo' => \Illuminate\Http\UploadedFile::fake()->image('mass.jpg', 800, 600)]);
     }
 
-    public function test_one_mass_stamp_per_weekend_with_a_photo(): void
+    public function test_one_mass_stamp_a_day_with_a_photo(): void
     {
         $this->massCheckIn()->assertRedirect(route('profile'))->assertSessionHasNoErrors();
-        $this->massCheckIn()->assertSessionHasErrors('mass');
+        $this->massCheckIn()->assertSessionHasErrors('mass');   // the same day
 
         $card = StampCard::for($this->user);
         $this->assertSame(1, $card['total']);
@@ -90,14 +90,35 @@ class StampCardTest extends TestCase
         $this->assertSame('mass', $card['stamps'][0]->source);
     }
 
-    public function test_mass_check_in_needs_a_photo_a_church_and_a_weekend(): void
+    public function test_mass_check_in_needs_a_photo_and_a_church(): void
     {
         $this->actingAs($this->user)->post(route('mass.store'), ['lat' => 10.29, 'lng' => 123.9])->assertSessionHasErrors('photo');
         $this->massCheckIn(['lat' => 10.40, 'lng' => 123.70])->assertSessionHasErrors('mass');
-
-        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Manila'));   // a Wednesday
-        $this->massCheckIn()->assertSessionHasErrors('mass');
         $this->assertSame(0, \App\Models\CardStamp::count());
+    }
+
+    public function test_any_day_mass_counts_once_a_day(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 06:10:00', 'Asia/Manila'));   // a Wednesday
+        $daily = \App\Models\Schedule::create(['church_id' => $this->church->id, 'event_name' => 'Morning Mass', 'event_type' => 'Mass',
+            'start_time' => '06:00:00', 'end_time' => '07:00:00', 'status' => 'Published',
+            'recurrence' => 'Daily', 'recurrence_rule' => ['type' => 'daily']]);
+        \App\Support\MassTime::forget();
+
+        $this->massCheckIn()->assertSessionHasNoErrors();
+        $this->massCheckIn()->assertSessionHasErrors('mass');
+
+        // Thursday's Mass is a new day; outside a Mass time is not.
+        Carbon::setTestNow(Carbon::parse('2026-12-17 12:00:00', 'Asia/Manila'));
+        \App\Support\MassTime::forget();
+        $this->massCheckIn()->assertSessionHasErrors('mass');
+        Carbon::setTestNow(Carbon::parse('2026-12-17 06:20:00', 'Asia/Manila'));
+        \App\Support\MassTime::forget();
+        $this->massCheckIn()->assertSessionHasNoErrors();
+
+        $this->assertSame(2, \App\Models\CardStamp::where('source', 'mass')->count());
+        $this->assertSame(1, count(\App\Support\StampCard::weeks($this->user->id)), 'Both in the same week: one week for the streak.');
+        $this->assertNotNull($daily);
     }
 
     public function test_a_visit_alone_is_not_a_stamp(): void
