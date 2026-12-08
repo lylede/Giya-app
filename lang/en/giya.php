@@ -1659,4 +1659,19 @@ return [
         'photo' => 'Your photo',
         'sent_here' => 'Sent. You can go on.',
     ],
+
+    'novena' => [
+        'kicker' => 'Novena of Masses',
+        'got_of' => 'Night :got of :need',
+        'how_row' => 'Hear Mass :need nights in a row. Check in at Mass and collect its stamp each night to light a parol.',
+        'how_any' => 'Hear Mass on any :need nights within the dates. Check in at Mass and collect its stamp to light a parol.',
+        'broken' => 'A night was missed, so the novena started again. Hear Mass tonight to light the first parol.',
+        'out' => 'Too few nights are left to finish this novena. Your Mass stamps still count on your card.',
+        'night' => 'Night :n',
+        'go_mass' => 'Check in at Mass',
+        'where_one' => 'Only Masses at :church count.',
+        'where_any' => 'A Mass at any church counts, one a night.',
+        'night_of' => 'Night :night of :need for :event.',
+        'finished_now' => 'You finished :event!',
+    ],
 ];

@@ -111,7 +111,9 @@ class PassportAdminController extends Controller
     {
         return [
             'title'               => ['required', 'string', 'max:120'],
-            'kind'                => ['nullable', 'in:event,feast'],
+            'kind'                => ['nullable', 'in:event,feast,novena'],
+            'nights'              => ['nullable', 'integer', 'min:2', 'max:31', 'required_if:kind,novena'],
+            'every_night'         => ['nullable', 'boolean'],
             'municipality'        => ['nullable', 'string', 'max:120', 'required_if:kind,feast'],
             'description'         => ['nullable', 'string', 'max:1500'],
             'starts_on'           => ['required', 'date'],
@@ -122,7 +124,7 @@ class PassportAdminController extends Controller
             'stamps'              => ['required', 'integer', 'min:1', 'max:7'],
             'is_active'           => ['nullable', 'boolean'],
             'announce'            => ['nullable', 'boolean'],
-            'tasks'               => ['required', 'array', 'min:1', 'max:12'],
+            'tasks'               => ['required_unless:kind,novena', 'array', 'min:1', 'max:12'],
             'tasks.*.id'          => ['nullable', 'integer'],
             'tasks.*.title'       => ['required', 'string', 'max:120'],
             'tasks.*.description' => ['nullable', 'string', 'max:500'],
@@ -133,7 +135,8 @@ class PassportAdminController extends Controller
     private function eventMessages(): array
     {
         return [
-            'tasks.required'         => 'Add at least one task.',
+            'tasks.required_unless'  => 'Add at least one task.',
+            'nights.required_if'     => 'Say how many nights of Mass finish the novena.',
             'tasks.*.title.required' => 'Every task needs a name.',
             'ends_on.after_or_equal' => 'The event cannot end before it starts.',
             'municipality.required_if' => 'Choose the town whose feast day this is.',
@@ -143,6 +146,7 @@ class PassportAdminController extends Controller
     public function storeEvent(Request $request): RedirectResponse
     {
         $data = $request->validate($this->eventRules(), $this->eventMessages());
+        $this->checkNights($data);
         $event = DB::transaction(fn () => $this->saveEvent(new PassportEvent, $data, $request));
 
         $told = $request->boolean('announce') && $event->isRunning() ? PassportEvents::announce($event) : 0;
@@ -154,6 +158,7 @@ class PassportAdminController extends Controller
     public function updateEvent(Request $request, PassportEvent $event): RedirectResponse
     {
         $data = $request->validate($this->eventRules(), $this->eventMessages());
+        $this->checkNights($data);
         DB::transaction(fn () => $this->saveEvent($event, $data, $request));
 
         $told = $request->boolean('announce') && $event->isRunning() ? PassportEvents::announce($event) : 0;
@@ -199,11 +204,28 @@ class PassportAdminController extends Controller
         return redirect()->route('admin.passport', ['events' => $event->phase()])->with('success', 'Restored "'.$event->title.'".');
     }
 
+    /** A novena cannot need more nights than its dates hold. */
+    private function checkNights(array $data): void
+    {
+        if (($data['kind'] ?? null) !== 'novena') {
+            return;
+        }
+        $days = \Illuminate\Support\Carbon::parse($data['starts_on'])->diffInDays(\Illuminate\Support\Carbon::parse($data['ends_on'])) + 1;
+        if ((int) $data['nights'] > $days) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'nights' => 'The dates hold only '.(int) $days.' '.\Illuminate\Support\Str::plural('night', (int) $days).'. Make the dates longer or ask for fewer nights.',
+            ]);
+        }
+    }
+
     private function saveEvent(PassportEvent $event, array $data, Request $request): PassportEvent
     {
+        $kind = in_array($data['kind'] ?? 'event', ['feast', 'novena'], true) ? $data['kind'] : 'event';
         $event->fill([
             'title'        => $data['title'],
-            'kind'         => ($data['kind'] ?? 'event') === 'feast' ? 'feast' : 'event',
+            'kind'         => $kind,
+            'nights'       => $kind === 'novena' ? (int) $data['nights'] : null,
+            'every_night'  => $kind === 'novena' ? $request->boolean('every_night') : true,
             'municipality' => ($data['kind'] ?? 'event') === 'feast' ? trim((string) ($data['municipality'] ?? '')) ?: null : null,
             'description'  => $data['description'] ?? null,
             'starts_on'    => $data['starts_on'],
@@ -216,8 +238,9 @@ class PassportAdminController extends Controller
         ])->save();
 
         // Tasks kept by id, so pilgrims' progress on them stays.
+        // A novena has no tasks: its nights of Mass are the tasks.
         $keep = [];
-        foreach (array_values($data['tasks']) as $i => $t) {
+        foreach ($kind === 'novena' ? [] : array_values($data['tasks'] ?? []) as $i => $t) {
             $task = ! empty($t['id']) ? $event->tasks()->find($t['id']) : null;
             $task ??= $event->tasks()->make();
             $task->fill([
@@ -315,7 +338,14 @@ class PassportAdminController extends Controller
         $keys = $event->tasks->map->key();
         $badges = \App\Models\PassportBadge::with('church:id,name')->whereIn('badge', $keys)->get()->groupBy('user_id');
         $done = PassportEventCompletion::where('event_id', $event->id)->get()->keyBy('user_id');
-        $users = \App\Models\User::whereIn('id', $badges->keys()->merge($done->keys())->unique())->get(['id', 'name', 'email'])->keyBy('id');
+        // A novena: everyone who heard Mass within its dates (at its church, if set).
+        $massGoers = $event->isNovena()
+            ? \App\Models\CardStamp::kept()->where('source', 'mass')
+                ->whereBetween('earned_at', [$event->starts_on->copy()->startOfDay(), $event->ends_on->copy()->endOfDay()])
+                ->when($event->church_id, fn ($q) => $q->where('church_id', $event->church_id))
+                ->distinct()->pluck('user_id')
+            : collect();
+        $users = \App\Models\User::whereIn('id', $badges->keys()->merge($done->keys())->merge($massGoers)->unique())->get(['id', 'name', 'email'])->keyBy('id');
 
         $toCheck = $done->filter(fn ($c) => $c->status === 'Pending' || ($c->status === 'Approved' && ! $c->reviewed_at && $event->needsReview()));
         $show = in_array($request->query('show'), ['waiting', 'all'], true) ? $request->query('show') : ($toCheck->isNotEmpty() ? 'waiting' : 'all');
@@ -323,17 +353,19 @@ class PassportAdminController extends Controller
         $rows = $users->map(function ($u) use ($badges, $done, $event) {
             $mine = $badges->get($u->id, collect())->keyBy('badge');
             $c = $done->get($u->id);
+            $novena = $event->isNovena() ? PassportEvents::nights($u, $event) : null;
 
             return [
                 'user'   => $u,
                 'tasks'  => $event->tasks->map(fn ($t) => ['task' => $t, 'done' => $mine->get($t->key())]),
-                'got'    => $mine->count(),
-                'need'   => $event->tasks->count(),
+                'novena' => $novena,
+                'got'    => $novena ? $novena['got'] : $mine->count(),
+                'need'   => $novena ? $novena['need'] : $event->tasks->count(),
                 'done'   => $c,
                 // To check: stamps given, photos not looked at yet.
                 'state'  => ! $c ? 'In progress'
                     : ($c->status === 'Approved' && ! $c->reviewed_at && $event->needsReview() ? 'To check' : $c->status),
-                'last'   => $c?->completed_at ?? $mine->max('completed_at'),
+                'last'   => $c?->completed_at ?? ($novena ? $novena['lit']->max('earned_at') : $mine->max('completed_at')),
             ];
         })
             ->when($show === 'waiting', fn ($r) => $r->whereIn('state', ['Pending', 'To check']))

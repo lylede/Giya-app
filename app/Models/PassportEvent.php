@@ -19,11 +19,11 @@ class PassportEvent extends Model
 
     protected $table = 'passport_events';
 
-    protected $fillable = ['title', 'kind', 'municipality', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active', 'stamps'];
+    protected $fillable = ['title', 'kind', 'municipality', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active', 'stamps', 'nights', 'every_night'];
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'reward_value' => 'integer', 'is_active' => 'boolean', 'stamps' => 'integer'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'reward_value' => 'integer', 'is_active' => 'boolean', 'stamps' => 'integer', 'nights' => 'integer', 'every_night' => 'boolean'];
     }
 
     public function remover(): BelongsTo
@@ -92,6 +92,20 @@ class PassportEvent extends Model
     public function isFeast(): bool
     {
         return $this->kind === 'feast';
+    }
+
+    /** A novena of Masses, like Simbang Gabi: Mass on so many nights. */
+    public function isNovena(): bool
+    {
+        return $this->kind === 'novena';
+    }
+
+    /** Nights of Mass a novena needs: 9 unless set, never more than its days. */
+    public function nightsNeeded(): int
+    {
+        $days = $this->starts_on && $this->ends_on ? $this->starts_on->diffInDays($this->ends_on) + 1 : 9;
+
+        return max(1, min((int) ($this->nights ?: 9), (int) $days));
     }
 
     /** An event with a photo task is checked by an administrator before its stamps. */

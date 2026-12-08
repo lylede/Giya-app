@@ -182,7 +182,17 @@ class MassCheckInController extends Controller
         $checkIn->update(['collected_at' => now(), 'card_stamp_id' => $stamp->id]);
         StampLedger::sync($user);
 
-        return redirect()->route('profile')->with('success', __('giya.mass.stamped', ['church' => $checkIn->church->name]));
+        // Simbang Gabi and other novenas of Masses: tonight's lantern, or the novena finished.
+        $message = __('giya.mass.stamped', ['church' => $checkIn->church->name]);
+        foreach (\App\Support\PassportEvents::massCollected($user) as $p) {
+            if (! empty($p['just_done'])) {
+                $message .= ' '.__('giya.novena.finished_now', ['event' => $p['event']->title]);
+            } elseif (! $p['finished'] && $p['novena']['lit']->has(now()->toDateString())) {
+                $message .= ' '.__('giya.novena.night_of', ['night' => $p['got'], 'need' => $p['need'], 'event' => $p['event']->title]);
+            }
+        }
+
+        return redirect()->route('profile')->with('success', $message);
     }
 
     /**

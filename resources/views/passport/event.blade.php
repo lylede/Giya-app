@@ -17,7 +17,7 @@
     <article @class(['pb-page', 'is-event', 'is-approved' => $approved])>
         <header class="pb-head is-event">
             <div class="pb-head-text">
-                <span class="pb-kicker">{{ $event->isFeast() && $event->municipality ? __('giya.events.feast_of', ['town' => $event->municipality]) : __('giya.events.kicker') }}</span>
+                <span class="pb-kicker">{{ $event->isFeast() && $event->municipality ? __('giya.events.feast_of', ['town' => $event->municipality]) : ($event->isNovena() ? __('giya.novena.kicker') : __('giya.events.kicker')) }}</span>
                 <h1>{{ $event->title }}</h1>
                 <p>
                     {{ $event->church ? $event->church->name : __('giya.events.any_church') }}
@@ -48,12 +48,52 @@
                 <b class="pb-status-no"><i class="bi bi-x-circle" aria-hidden="true"></i> {{ __('giya.events.rejected_label') }}</b>
                 @if ($finished->review_note)<span class="pb-review-note">{{ $finished->review_note }}</span>@endif
                 <span>{{ __('giya.events.rejected_how') }}</span>
+            @elseif (! empty($novena))
+                <b>{{ __('giya.novena.got_of', ['got' => $got, 'need' => $need]) }}</b>
+                <span>
+                    @if (! $event->isRunning()) {{ __('giya.events.not_running') }}
+                    @elseif ($novena['out']) {{ __('giya.novena.out') }}
+                    @elseif ($novena['broken']) {{ __('giya.novena.broken') }}
+                    @else {{ $event->every_night ? __('giya.novena.how_row', ['need' => $need]) : __('giya.novena.how_any', ['need' => $need]) }}
+                    @endif
+                </span>
             @else
                 <b>{{ __('giya.events.got_of', ['got' => $got, 'need' => $need]) }}</b>
                 <span>{{ $event->isRunning() ? __('giya.events.how') : __('giya.events.not_running') }}</span>
             @endif
             <span class="pb-bar" aria-hidden="true"><span style="width: {{ round($got / max(1, $need) * 100) }}%"></span></span>
         </div>
+
+        @if (! empty($novena))
+            {{-- One parol a night, lit when the pilgrim heard Mass. --}}
+            @php $nights = $novena['lit']->values(); @endphp
+            <ol class="nv-parols" aria-label="{{ __('giya.novena.got_of', ['got' => $got, 'need' => $need]) }}">
+                @for ($i = 0; $i < $need; $i++)
+                    <li @class(['is-lit' => isset($nights[$i])])>
+                        @include('passport.parol', ['n' => $i + 1])
+                        <small>{{ isset($nights[$i]) ? $nights[$i]->earned_at->translatedFormat('M j') : '' }}</small>
+                    </li>
+                @endfor
+            </ol>
+
+            @if ($nights->isNotEmpty())
+                <ul class="nv-heard">
+                    @foreach ($nights as $i => $st)
+                        <li>
+                            <b>{{ __('giya.novena.night', ['n' => $i + 1]) }}</b>
+                            <span>{{ $st->earned_at->translatedFormat('l, M j') }} · {{ $st->church->name ?? '' }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if (! $finished && $event->isRunning() && ! $novena['out'])
+                <div class="nv-cta">
+                    <a class="btn btn-primary" href="{{ route('mass.show') }}"><i class="bi bi-giya-candle" aria-hidden="true"></i> {{ __('giya.novena.go_mass') }}</a>
+                    <small>{{ $event->church ? __('giya.novena.where_one', ['church' => $event->church->name]) : __('giya.novena.where_any') }}</small>
+                </div>
+            @endif
+        @endif
 
         <ul class="pb-badges">
             @foreach ($tasks as $i => $t)

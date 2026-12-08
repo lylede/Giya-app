@@ -379,6 +379,7 @@
                 <button type="button" class="btn btn-outline" data-preset="hunt"><i class="bi bi-camera-fill"></i> Scavenger hunt</button>
                 <button type="button" class="btn btn-outline" data-preset="selfie"><i class="bi bi-giya-pilgrim"></i> Selfie with the priest</button>
                 <button type="button" class="btn btn-outline" data-preset="feast"><i class="bi bi-giya-candle"></i> Feast day</button>
+                <button type="button" class="btn btn-outline" data-preset="simbang"><i class="bi bi-star-fill"></i> Simbang Gabi</button>
                 <button type="button" class="btn btn-primary" data-preset="blank"><i class="bi bi-plus-lg"></i> New event</button>
             </div>
         </div>
@@ -422,15 +423,15 @@
                                         'id' => $e->id, 'title' => $e->title, 'kind' => $e->kind, 'municipality' => $e->municipality, 'description' => $e->description,
                                         'starts_on' => $e->starts_on->toDateString(), 'ends_on' => $e->ends_on->toDateString(),
                                         'church_id' => $e->church_id, 'reward_type' => $e->reward_type, 'reward_value' => $e->reward_value,
-                                        'is_active' => $e->is_active, 'stamps' => $e->stamps, 'url' => route('admin.passport.events.update', $e),
+                                        'is_active' => $e->is_active, 'stamps' => $e->stamps, 'nights' => $e->nights, 'every_night' => (bool) $e->every_night, 'url' => route('admin.passport.events.update', $e),
                                         'tasks' => $e->tasks->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'description' => $t->description, 'needs_photo' => $t->needs_photo])->values(),
                                     ];
                                 @endphp
                                 <tr @class(['is-muted' => ! $e->is_active || $e->trashed()])>
-                                    <td><div class="cell-strong">{{ $e->title }}</div>@if ($e->isFeast())<span class="badge badge-gold">Feast day of {{ $e->municipality }}</span>@endif @if ($e->description)<div class="cell-small cell-muted">{{ \Illuminate\Support\Str::limit($e->description, 70) }}</div>@endif</td>
+                                    <td><div class="cell-strong">{{ $e->title }}</div>@if ($e->isFeast())<span class="badge badge-gold">Feast day of {{ $e->municipality }}</span>@endif @if ($e->isNovena())<span class="badge badge-gold">Novena{{ $e->every_night ? ', every night in a row' : '' }}</span>@endif @if ($e->description)<div class="cell-small cell-muted">{{ \Illuminate\Support\Str::limit($e->description, 70) }}</div>@endif</td>
                                     <td class="cell-muted">{{ $e->church->name ?? 'Any church' }}</td>
                                     <td class="cell-small">{{ $e->starts_on->format('M j') }} to {{ $e->ends_on->format('M j, Y') }}</td>
-                                    <td class="cell-small">{{ $e->tasks->count() }}</td>
+                                    <td class="cell-small">{{ $e->isNovena() ? $e->nightsNeeded().' nights of Mass' : $e->tasks->count() }}</td>
                                     <td class="cell-small">{{ $e->stamps }}</td>
                                     <td class="cell-small">{{ $e->rewardLabel() ?? 'Stamps only' }}</td>
                                     <td class="cell-small">
@@ -655,6 +656,7 @@
                         <select id="evKind" name="kind" class="giya-input">
                             <option value="event">Event (scavenger hunt, selfie, anything)</option>
                             <option value="feast">Municipal feast day</option>
+                            <option value="novena">Novena of Masses (Simbang Gabi)</option>
                         </select>
                     </div>
                     <div class="field" id="evTownField" hidden>
@@ -663,6 +665,19 @@
                         <datalist id="evTowns">
                             @foreach (\App\Http\Controllers\Admin\ChurchController::TOWNS as $town)<option value="{{ $town }}"></option>@endforeach
                         </datalist>
+                    </div>
+                </div>
+                {{-- A novena: Mass on so many nights, no tasks. --}}
+                <div class="dm-row pe-novena" id="evNovena" hidden>
+                    <div class="field">
+                        <label class="dm-label" for="evNights">Nights of Mass</label>
+                        <input id="evNights" type="number" name="nights" class="giya-input" min="2" max="31" value="9">
+                        <small class="dm-hint">One Mass check-in a night, within the dates.</small>
+                    </div>
+                    <div class="field">
+                        <span class="dm-label">Order</span>
+                        <label class="pl-check"><input type="checkbox" name="every_night" id="evEveryNight" value="1" checked> Every night in a row</label>
+                        <small class="dm-hint" id="evEveryHint">A missed night starts the novena again.</small>
                     </div>
                 </div>
                 <div class="dm-row">
@@ -685,7 +700,7 @@
                     <div class="field">
                         <label class="dm-label" for="evStamps">Stamps earned</label>
                         <input id="evStamps" type="number" name="stamps" class="giya-input" min="1" max="7" value="1" required>
-                        <small class="dm-hint">On the 7-stamp card, for finishing every task.</small>
+                        <small class="dm-hint">On the 7-stamp card, for finishing the event.</small>
                     </div>
                     <div class="field">
                         {{-- Type to search: too many churches for a dropdown. The
@@ -718,7 +733,7 @@
                     </div>
                 </div>
 
-                <fieldset class="pe-tasks">
+                <fieldset class="pe-tasks" id="evTaskSet">
                     <legend class="dm-label">Tasks</legend>
                     <p class="dm-hint pe-tasks-hint">Pilgrims do every task to earn the stamps. Tick Photo when a photo is the proof.</p>
                     <ol id="evTasks"></ol>
@@ -815,6 +830,13 @@
         });
     }
 
+    // December 16 to 24 this year, or next year once this year's has passed.
+    function simbangDay(d) {
+        const now = new Date();
+        const y = (now.getMonth() === 11 && now.getDate() > 24) ? now.getFullYear() + 1 : now.getFullYear();
+        return y + '-12-' + String(d).padStart(2, '0');
+    }
+
     const PRESETS = {
         hunt: { title: 'Photo scavenger hunt', description: 'Find each of these around the church and take a photo of it.',
             tasks: [{ title: 'The church bell', needs_photo: true }, { title: 'The oldest image or statue', needs_photo: true }, { title: 'The holy water font', needs_photo: true }] },
@@ -823,6 +845,9 @@
         feast: { kind: 'feast', title: 'Feast day of ', description: 'Celebrate the town\'s patron saint: light a candle, pray, and take a photo with the patron\'s image.', stamps: 2,
             tasks: [{ title: 'Light a candle at the church', needs_photo: false }, { title: 'Say a prayer for the patron saint', needs_photo: false },
                     { title: 'Photo with the patron saint\'s image or a priest', description: 'Ask the parish first before photographing a priest.', needs_photo: true }] },
+        simbang: { kind: 'novena', title: 'Simbang Gabi', nights: 9, every_night: true, stamps: 2, starts_on: simbangDay(16), ends_on: simbangDay(24),
+            description: 'Hear Mass on nine nights in a row, December 16 to 24. Each Mass check-in lights a parol. The dawn Misa de Gallo and the evening Mass both count.',
+            tasks: [] },
         blank: { title: '', description: '', tasks: [{ title: '', needs_photo: true }] },
     };
 
@@ -833,8 +858,8 @@
         el('evTitle').textContent = e ? 'Edit ' + e.title : 'New event';
         el('evName').value = p.title || '';
         el('evDesc').value = p.description || '';
-        el('evStart').value = e ? e.starts_on : today;
-        el('evEnd').value = e ? e.ends_on : inDays(14);
+        el('evStart').value = e ? e.starts_on : (p.starts_on || today);
+        el('evEnd').value = e ? e.ends_on : (p.ends_on || inDays(14));
         el('evChurch').value = e && e.church_id ? e.church_id : '';
         el('evChurchName').value = e && e.church_id ? (CHURCH_NAME[e.church_id] || '') : '';
         syncChurch();
@@ -844,10 +869,13 @@
         el('evStamps').value = e ? (e.stamps || 1) : (p.stamps || 1);
         el('evKind').value = p.kind || 'event';
         el('evTown').value = e && e.municipality ? e.municipality : '';
+        el('evNights').value = p.nights || 9;
+        el('evEveryNight').checked = p.every_night === undefined || p.every_night === null ? true : !!p.every_night;
         syncKind();
         el('evAnnounce').checked = !e;
         list.innerHTML = '';
         (p.tasks || []).forEach(addTask);
+        if (!list.children.length) addTask({ title: '', needs_photo: true });   // ready if they switch away from a novena
         syncReward();
         GiyaUI.Modal.open('eventModal');
         setTimeout(() => el('evName').focus(), 60);
@@ -896,9 +924,22 @@
     /* A feast day belongs to a town. */
     function syncKind() {
         const feast = el('evKind').value === 'feast';
+        const novena = el('evKind').value === 'novena';
         el('evTownField').hidden = !feast;
         el('evTown').required = feast;
+        // A novena's tasks are its nights of Mass: no task list is sent.
+        el('evNovena').hidden = !novena;
+        el('evNights').required = novena;
+        el('evTaskSet').hidden = novena;
+        el('evTaskSet').disabled = novena;
+        syncEvery();
     }
+    function syncEvery() {
+        el('evEveryHint').textContent = el('evEveryNight').checked
+            ? 'A missed night starts the novena again.'
+            : 'Any nights within the dates count.';
+    }
+    if (el('evEveryNight')) el('evEveryNight').addEventListener('change', syncEvery);
     if (el('evKind')) el('evKind').addEventListener('change', syncKind);
     // "Feast day of" fills in with the town picked.
     if (el('evTown')) el('evTown').addEventListener('change', function () {

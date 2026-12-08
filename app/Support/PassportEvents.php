@@ -57,6 +57,19 @@ class PassportEvents
 
     public static function progress(User $user, PassportEvent $event): array
     {
+        if ($event->isNovena()) {
+            $n = self::nights($user, $event);
+
+            return [
+                'event'    => $event,
+                'tasks'    => collect(),
+                'novena'   => $n,
+                'got'      => $n['got'],
+                'need'     => $n['need'],
+                'finished' => PassportEventCompletion::where('user_id', $user->id)->where('event_id', $event->id)->first(),
+            ];
+        }
+
         $done = PassportBadge::where('user_id', $user->id)
             ->whereIn('badge', $event->tasks->map->key())
             ->get()->groupBy('badge')->map->first();
@@ -68,6 +81,104 @@ class PassportEvents
             'need'     => $event->tasks->count(),
             'finished' => PassportEventCompletion::where('user_id', $user->id)->where('event_id', $event->id)->first(),
         ];
+    }
+
+    /**
+     * A novena of Masses (Simbang Gabi): the nights the pilgrim heard Mass
+     * within the event's dates, one kept Mass stamp a night, at the event's
+     * church if it has one. Every night in a row: the nights of the latest
+     * unbroken run (a missed night starts it again, while there are still
+     * enough nights left). Otherwise any nights count.
+     *
+     * Returns got, need, the lit nights (date => stamp), done, broken (a run
+     * was cut and started over) and out (too few nights left to finish).
+     */
+    public static function nights(User $user, PassportEvent $event): array
+    {
+        $need = $event->nightsNeeded();
+        $from = $event->starts_on->copy()->startOfDay();
+        $to = $event->ends_on->copy()->endOfDay();
+
+        $all = \App\Models\CardStamp::kept()->with('church:id,name')
+            ->where('user_id', $user->id)->where('source', 'mass')
+            ->whereBetween('earned_at', [$from, $to])
+            ->when($event->church_id, fn ($q) => $q->where('church_id', $event->church_id))
+            ->orderBy('earned_at')->get()
+            ->groupBy(fn ($st) => $st->earned_at->toDateString())->map->first();
+
+        $today = today();
+        $broken = false;
+
+        if (! $event->every_night) {
+            $lit = $all->take($need);
+            $left = max(0, $today->diffInDays($event->ends_on, false) + 1) - ($all->has($today->toDateString()) ? 1 : 0);
+            $got = $lit->count();
+
+            return ['got' => $got, 'need' => $need, 'lit' => $lit, 'done' => $got >= $need, 'broken' => false,
+                'out' => $got < $need && ($got + max(0, $left)) < $need];
+        }
+
+        // The first unbroken run long enough finishes it; otherwise the latest run.
+        $runs = [];
+        $run = collect();
+        $prev = null;
+        foreach ($all as $date => $st) {
+            if ($prev && \Illuminate\Support\Carbon::parse($prev)->addDay()->toDateString() !== $date) {
+                $runs[] = $run;
+                $run = collect();
+            }
+            $run->put($date, $st);
+            $prev = $date;
+        }
+        if ($run->isNotEmpty()) {
+            $runs[] = $run;
+        }
+
+        $full = collect($runs)->first(fn ($r) => $r->count() >= $need);
+        if ($full) {
+            return ['got' => $need, 'need' => $need, 'lit' => $full->take($need), 'done' => true, 'broken' => false, 'out' => false];
+        }
+
+        $last = end($runs) ?: collect();
+        // The run is still alive if its last night is today or last night.
+        $alive = $last->isNotEmpty() && \Illuminate\Support\Carbon::parse($last->keys()->last())->gte($today->copy()->subDay());
+        $lit = $alive ? $last : collect();
+        $broken = count($runs) > 1 || ($last->isNotEmpty() && ! $alive);
+
+        // Nights still ahead, tonight included unless already heard.
+        $ahead = max(0, $today->diffInDays($event->ends_on, false) + 1) - ($lit->has($today->toDateString()) ? 1 : 0);
+        $got = $lit->count();
+
+        return ['got' => $got, 'need' => $need, 'lit' => $lit, 'done' => false, 'broken' => $broken,
+            'out' => ($got + max(0, $ahead)) < $need];
+    }
+
+    /**
+     * After a Mass stamp: finish any running novena it completes. Returns
+     * the running novenas with the pilgrim's progress, for the message.
+     */
+    public static function massCollected(User $user)
+    {
+        if (! self::ready()) {
+            return collect();
+        }
+
+        return PassportEvent::running()->where('kind', 'novena')->get()->map(function (PassportEvent $event) use ($user) {
+            $p = self::progress($user, $event);
+            if ($p['novena']['done'] && ! $p['finished']) {
+                $done = PassportEventCompletion::firstOrCreate(
+                    ['user_id' => $user->id, 'event_id' => $event->id],
+                    ['completed_at' => now(), 'status' => 'Approved', 'reviewed_at' => now()]
+                );
+                if ($done->wasRecentlyCreated) {
+                    self::award($user, $event);
+                    $p['finished'] = $done;
+                    $p['just_done'] = true;
+                }
+            }
+
+            return $p;
+        });
     }
 
     /**

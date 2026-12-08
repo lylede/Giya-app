@@ -1649,4 +1649,19 @@ return [
         'photo' => 'Imong litrato',
         'sent_here' => 'Napadala na. Mahimo ka nang mopadayon.',
     ],
+
+    'novena' => [
+        'kicker' => 'Nobena sa mga Misa',
+        'got_of' => 'Gabii :got sa :need',
+        'how_row' => 'Pagsimba sulod sa :need ka gabii nga sunod-sunod. Pag-check in sa Misa ug kuhaa ang stamp matag gabii aron modan-ag ang usa ka parol.',
+        'how_any' => 'Pagsimba sa bisan unsang :need ka gabii sulod sa mga petsa. Pag-check in sa Misa ug kuhaa ang stamp aron modan-ag ang usa ka parol.',
+        'broken' => 'Adunay gabii nga nalaktawan, busa nagsugod pag-usab ang nobena. Pagsimba karong gabii aron modan-ag ang unang parol.',
+        'out' => 'Kulang na ang nahabilin nga mga gabii aron mahuman kini nga nobena. Maihap gihapon ang imong mga Mass stamp sa imong card.',
+        'night' => 'Gabii :n',
+        'go_mass' => 'Pag-check in sa Misa',
+        'where_one' => 'Ang mga Misa lang sa :church ang maihap.',
+        'where_any' => 'Maihap ang Misa sa bisan unsang simbahan, usa matag gabii.',
+        'night_of' => 'Gabii :night sa :need para sa :event.',
+        'finished_now' => 'Nahuman nimo ang :event!',
+    ],
 ];
