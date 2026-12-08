@@ -15,14 +15,18 @@
 
         <div class="d-flex align-items-center gap-4 mb-4 flex-wrap">
             @php $pilgrimTitle = \App\Models\StampReward::titleFor($user->id); @endphp
-            {{-- A gold frame from a full stamp card rings the photo. --}}
-            <span @class(['profile-avatar', 'has-frame' => $pilgrimTitle])>
-                @if ($user->avatarPath())
-                    <img src="{{ $user->avatarPath() }}" alt="{{ $user->name }}">
-                @else
-                    <span class="profile-avatar-initials">{{ $user->initials() }}</span>
-                @endif
-            </span>
+            {{-- A full stamp card's gold frame: the photo in a gilded niche. --}}
+            @if ($pilgrimTitle)
+                @include('profile.gold-frame', ['user' => $user, 'fid' => 'gfHead'])
+            @else
+                <span class="profile-avatar">
+                    @if ($user->avatarPath())
+                        <img src="{{ $user->avatarPath() }}" alt="{{ $user->name }}">
+                    @else
+                        <span class="profile-avatar-initials">{{ $user->initials() }}</span>
+                    @endif
+                </span>
+            @endif
             <div style="flex:1;min-width:220px">
                 <h1 style="font-family:var(--font-title);color:#fff;font-size: 1.625rem;line-height:1.2;margin:0">{{ $user->name }}</h1>
                 @if ($pilgrimTitle)

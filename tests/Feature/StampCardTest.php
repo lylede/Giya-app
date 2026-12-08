@@ -300,7 +300,7 @@ class StampCardTest extends TestCase
         $this->actingAs($other)->get(route('rewards.certificate', $cert))->assertNotFound();
 
         $this->actingAs($this->user)->get(route('profile'))->assertOk()
-            ->assertSee('profile-avatar has-frame', false)->assertSee('Faithful Pilgrim')
+            ->assertSee('class="gold-frame"', false)->assertSee('gold-frame-art', false)->assertSee('Faithful Pilgrim')
             ->assertSee(__('giya.book.rewards'))->assertSee(route('rewards.certificate', $cert), false);
     }
 

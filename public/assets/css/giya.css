@@ -9416,10 +9416,18 @@ html[data-theme="dark"] .vq-done-line { color: #8BD3A5; }
 .profile-avatar { width: 80px; height: 80px; border-radius: 18px; border: 3px solid rgba(215, 169, 74, .55); flex-shrink: 0; overflow: hidden; display: block; position: relative; }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .profile-avatar-initials { width: 100%; height: 100%; background: var(--gold); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--primary-dark); }
-.profile-avatar.has-frame { border: 0; padding: 4px; border-radius: 22px; overflow: visible;
-  background: conic-gradient(from 210deg, #F6D77B, #C9962E, #FFF1C2, #B9851F, #F6D77B);
-  box-shadow: 0 0 0 2px rgba(255, 241, 194, .35), 0 6px 18px rgba(201, 150, 46, .45); }
-.profile-avatar.has-frame img, .profile-avatar.has-frame .profile-avatar-initials { border-radius: 18px; }
+/* The gold frame (profile/gold-frame): an arched, gilded niche. The SVG is
+   104 x 134; the photo window is an arch 81 wide at (11.5, 21.5). */
+.gold-frame { --gf-w: 104px; position: relative; display: block; flex-shrink: 0; width: var(--gf-w); aspect-ratio: 104 / 134;
+  filter: drop-shadow(0 6px 14px rgba(36, 20, 4, .35)); }
+.gold-frame-photo { position: absolute; left: 11.06%; top: 16.04%; width: 77.88%; height: 72.76%; overflow: hidden;
+  border-radius: calc(var(--gf-w) * .39) calc(var(--gf-w) * .39) 0 0 / calc(var(--gf-w) * .39) calc(var(--gf-w) * .39) 0 0; background: #3B2A22; }
+.gold-frame-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gold-frame-photo .profile-avatar-initials { font-size: calc(var(--gf-w) * .3); padding-top: 12%;
+  background: radial-gradient(circle at 50% 35%, #8E3B2F, #4A1A12 80%); color: #F2D27E; }
+.gold-frame-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .gold-frame-glint { display: none; } }
+@media (max-width: 480px) { .profile-header-card .gold-frame { --gf-w: 88px; } }
 .profile-title { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(90deg, #F6D77B, #C9962E); color: #3B2A22; font-size: .75rem; font-weight: 800; letter-spacing: .02em; }
 .profile-title .bi { font-size: .6875rem; }
 .sh-row.is-reward .btn { flex-shrink: 0; }
