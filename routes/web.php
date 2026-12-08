@@ -254,9 +254,12 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::post('/passport/events', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeEvent'])->name('passport.events.store');
     Route::put('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateEvent'])->name('passport.events.update');
     Route::delete('/passport/events/{event}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyEvent'])->name('passport.events.destroy');
+    Route::delete('/passport/events/{event}/forever', [\App\Http\Controllers\Admin\PassportAdminController::class, 'forceDestroyEvent'])->withTrashed()->name('passport.events.forever');
+    Route::patch('/passport/events/{event}/restore', [\App\Http\Controllers\Admin\PassportAdminController::class, 'restoreEvent'])->withTrashed()->name('passport.events.restore');
+    Route::get('/passport/mass/record.csv', [\App\Http\Controllers\Admin\PassportAdminController::class, 'massRecordCsv'])->name('passport.mass.csv');
     Route::patch('/passport/mass/{stamp}/ok', [\App\Http\Controllers\Admin\PassportAdminController::class, 'reviewMass'])->name('passport.mass.review');
     Route::patch('/passport/mass/{stamp}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'revokeMass'])->name('passport.mass.revoke');
-    Route::get('/passport/events/{event}/pilgrims', [\App\Http\Controllers\Admin\PassportAdminController::class, 'participants'])->name('passport.events.pilgrims');
+    Route::get('/passport/events/{event}/pilgrims', [\App\Http\Controllers\Admin\PassportAdminController::class, 'participants'])->withTrashed()->name('passport.events.pilgrims');
     Route::patch('/passport/finished/{completion}/approve', [\App\Http\Controllers\Admin\PassportAdminController::class, 'approveCompletion'])->name('passport.completions.approve');
     Route::patch('/passport/finished/{completion}/reject', [\App\Http\Controllers\Admin\PassportAdminController::class, 'rejectCompletion'])->name('passport.completions.reject');
     Route::patch('/passport/finished/{completion}/stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'changeCompletion'])->name('passport.completions.stamps');

@@ -9673,3 +9673,68 @@ html[data-theme="dark"] .pe-task-photo:has(input:checked) { background: rgba(231
 /* The two options under the tasks. */
 .pe-options { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 4px; }
 .pe-options .pl-check { margin: 0; padding: 4px 0; }
+
+/* Faith Quests > Events: Current, Finished, Removed, All. */
+.pe-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.pe-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface, #fff);
+  font-size: .8125rem; font-weight: 600; color: var(--text); text-decoration: none; }
+.pe-chip span { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-muted); font-size: .6875rem; font-weight: 800; text-align: center; }
+.pe-chip:hover { border-color: var(--primary); color: var(--primary); }
+.pe-chip.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pe-chip.is-on span { background: rgba(255, 255, 255, .22); color: #fff; }
+.pe-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #FBF3E2; font-size: .8125rem; line-height: 1.5; }
+.pe-note .bi { margin-top: 2px; color: #7A5A00; }
+.pe-removed { margin-top: 3px; white-space: nowrap; }
+html[data-theme="dark"] .pe-note { background: rgba(215, 169, 74, .1); }
+
+/* Faith Quests > Mass photos: the record's summary. */
+.mr-summary { margin: 0 0 18px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-secondary, #FAF6F0); }
+.mr-stats { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.mr-stats li { padding: 10px 12px; border-radius: 10px; background: var(--surface, #fff); border: 1px solid var(--border); }
+.mr-stats b { display: block; font-size: 1.375rem; line-height: 1.2; color: var(--text); }
+.mr-stats span { font-size: .75rem; color: var(--text-muted); }
+.mr-stats .is-good b { color: #1F6B35; }
+.mr-stats .is-warn b { color: #9A6400; }
+.mr-stats .is-bad b { color: var(--primary); }
+.mr-charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; }
+.mr-chart { padding: 12px 14px; border-radius: 10px; background: var(--surface, #fff); border: 1px solid var(--border); }
+.mr-chart h3 { margin: 0 0 10px; font-size: .8125rem; font-weight: 700; color: var(--text); }
+.mr-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 120px; }
+.mr-days li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+.mr-bar { width: 100%; max-width: 28px; height: calc(var(--p, 0%) * .72); min-height: 2px; border-radius: 6px 6px 2px 2px; background: var(--gold); }
+.mr-days b { font-size: .6875rem; color: var(--text); }
+.mr-days small { font-size: .6875rem; color: var(--text-muted); }
+.mr-churches { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mr-churches li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 28px; gap: 8px; align-items: center; font-size: .8125rem; }
+.mr-churches li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-hbar { display: block; height: 10px; width: var(--p, 0%); min-width: 3px; border-radius: 999px; background: var(--primary); }
+.mr-churches b { text-align: right; }
+.mr-record-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.mr-record-head h3 { margin: 0; font-size: .9375rem; font-weight: 700; }
+@media (max-width: 900px) { .mr-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mr-charts { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .mr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-p="0"] { --p: 0%; }
+[data-p="5"] { --p: 5%; }
+[data-p="10"] { --p: 10%; }
+[data-p="15"] { --p: 15%; }
+[data-p="20"] { --p: 20%; }
+[data-p="25"] { --p: 25%; }
+[data-p="30"] { --p: 30%; }
+[data-p="35"] { --p: 35%; }
+[data-p="40"] { --p: 40%; }
+[data-p="45"] { --p: 45%; }
+[data-p="50"] { --p: 50%; }
+[data-p="55"] { --p: 55%; }
+[data-p="60"] { --p: 60%; }
+[data-p="65"] { --p: 65%; }
+[data-p="70"] { --p: 70%; }
+[data-p="75"] { --p: 75%; }
+[data-p="80"] { --p: 80%; }
+[data-p="85"] { --p: 85%; }
+[data-p="90"] { --p: 90%; }
+[data-p="95"] { --p: 95%; }
+[data-p="100"] { --p: 100%; }
+
+/* Events list: room for the name; dates on one line. */
+.pe-table th:first-child, .pe-table td:first-child { min-width: 240px; }
+.pe-table td:nth-child(3) { white-space: nowrap; }

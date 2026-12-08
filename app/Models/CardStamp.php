@@ -72,7 +72,8 @@ class CardStamp extends Model
         }
 
         if ($this->source === 'event') {
-            $event = PassportEvent::with('church')->find($this->source_id);
+            // A removed event keeps its name on stamps already earned.
+            $event = PassportEvent::withTrashed()->with('church')->find($this->source_id);
 
             return [
                 'kind'  => $event?->isFeast() ? 'feast' : 'event',
@@ -81,7 +82,7 @@ class CardStamp extends Model
                     ? __('giya.events.feast_of', ['town' => $event->municipality])
                     : ($event?->church?->name ?? __('giya.events.any_place')),
                 'glyph' => 'star',
-                'url'   => $event ? route('passport.event', $event) : null,
+                'url'   => $event && ! $event->trashed() ? route('passport.event', $event) : null,
             ];
         }
 

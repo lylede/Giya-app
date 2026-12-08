@@ -49,6 +49,7 @@ class LogAdminActivity
         'admin.schedules.export' => 'Downloaded the schedules list',
         'admin.reports.download' => 'Downloaded a report',
         'admin.app-feedback.download' => 'Downloaded the app feedback',
+        'admin.passport.mass.csv'     => 'Downloaded the Mass check-in record',
     ];
 
     public function handle(Request $request, Closure $next): Response

@@ -38,7 +38,19 @@ class PassportAdminController extends Controller
 
         return view('admin.passport', [
             'tab'      => $tab,
-            'events'   => PassportEvent::with('church', 'tasks')
+            // Current (running, upcoming, off), Finished, Removed, or All.
+            'eventsShow' => $show = in_array($request->query('events'), ['finished', 'removed', 'all'], true) ? $request->query('events') : 'current',
+            'eventCounts' => [
+                'current'  => PassportEvent::whereDate('ends_on', '>=', today()->toDateString())->count(),
+                'finished' => PassportEvent::whereDate('ends_on', '<', today()->toDateString())->count(),
+                'removed'  => PassportEvent::onlyTrashed()->count(),
+                'all'      => PassportEvent::withTrashed()->count(),
+            ],
+            'events'   => PassportEvent::with('church', 'tasks', 'remover:id,name')
+                ->when($show === 'current', fn ($q) => $q->whereDate('ends_on', '>=', today()->toDateString()))
+                ->when($show === 'finished', fn ($q) => $q->whereDate('ends_on', '<', today()->toDateString()))
+                ->when($show === 'removed', fn ($q) => $q->onlyTrashed())
+                ->when($show === 'all', fn ($q) => $q->withTrashed())
                 ->withCount(['completions as finished_count' => fn ($q) => $q->where('status', 'Approved'),
                     'completions as waiting_count' => fn ($q) => $q->where(fn ($w) => $w->where('status', 'Pending')
                         ->orWhere(fn ($w) => $w->where('status', 'Approved')->whereNull('reviewed_at')))])
@@ -50,8 +62,16 @@ class PassportAdminController extends Controller
                 ? \App\Models\CardStamp::with('user:id,name,email', 'church:id,name', 'schedule')->where('source', 'mass')
                     ->when($request->integer('church'), fn ($q, $id) => $q->where('church_id', $id))
                     ->when($request->query('show', 'waiting') === 'waiting', fn ($q) => $q->whereNull('reviewed_at')->whereNull('revoked_at'))
+                    ->when($request->query('show') === 'record', fn ($q) => $q->whereRaw('1 = 0'))
                     ->when($request->query('show') === 'removed', fn ($q) => $q->whereNotNull('revoked_at'))
                     ->latest('earned_at')->paginate(24)->withQueryString()
+                : null,
+            // The record: a summary for a period, and every check-in.
+            'massRange' => $massRange = array_key_exists((string) $request->query('range'), \App\Support\MassRecord::RANGES) ? (string) $request->query('range') : '30',
+            'massSummary' => $tab === 'mass' && \App\Support\StampLedger::ready()
+                ? \App\Support\MassRecord::summary($massRange, $request->integer('church') ?: null) : null,
+            'massCheckins' => $tab === 'mass' && $request->query('show') === 'record' && \Illuminate\Support\Facades\Schema::hasTable('mass_checkins')
+                ? \App\Support\MassRecord::checkins($massRange, $request->integer('church') ?: null)->with('stamp')->paginate(30)->withQueryString()
                 : null,
             'massWaiting' => \App\Support\StampLedger::ready()
                 ? \App\Models\CardStamp::where('source', 'mass')->whereNull('reviewed_at')->whereNull('revoked_at')->count() : 0,
@@ -142,13 +162,41 @@ class PassportAdminController extends Controller
             'Saved "'.$event->title.'".'.($told ? ' '.$told.' pilgrims were told in the bell.' : ''));
     }
 
-    public function destroyEvent(PassportEvent $event): RedirectResponse
+    /**
+     * Remove an event: pilgrims no longer see it, but it stays on record
+     * (Removed) with its tasks, pilgrims, photos and stamps, and can be
+     * restored. Nothing pilgrims earned is taken back.
+     */
+    public function destroyEvent(Request $request, PassportEvent $event): RedirectResponse
     {
-        $title = $event->title;
-        \App\Models\PassportBadge::whereIn('badge', $event->tasks->map->key())->delete();
+        $event->forceFill(['deleted_by' => $request->user()->id])->save();
         $event->delete();
 
-        return redirect()->route('admin.passport')->with('success', 'Deleted "'.$title.'". Rewards already given stay.');
+        return redirect()->route('admin.passport', ['events' => 'removed'])->with('success',
+            'Removed "'.$event->title.'". Pilgrims no longer see it. It stays here under Removed, with its pilgrims and stamps, and can be restored.');
+    }
+
+    /**
+     * Only an administrator's choice, and only for a removed event: erase it
+     * with its tasks and pilgrims' progress. Nothing is ever erased on its
+     * own. Stamps and rewards already earned stay.
+     */
+    public function forceDestroyEvent(PassportEvent $event): RedirectResponse
+    {
+        abort_unless($event->trashed(), 404);
+        $title = $event->title;
+        \App\Models\PassportBadge::whereIn('badge', $event->tasks->map->key())->delete();
+        $event->forceDelete();
+
+        return redirect()->route('admin.passport', ['events' => 'removed'])->with('success', 'Deleted "'.$title.'" for good. Stamps and rewards already earned stay.');
+    }
+
+    public function restoreEvent(PassportEvent $event): RedirectResponse
+    {
+        $event->restore();
+        $event->forceFill(['deleted_by' => null])->save();
+
+        return redirect()->route('admin.passport', ['events' => $event->phase()])->with('success', 'Restored "'.$event->title.'".');
     }
 
     private function saveEvent(PassportEvent $event, array $data, Request $request): PassportEvent
@@ -195,6 +243,28 @@ class PassportAdminController extends Controller
      * rename, and whether each counts for the trip's 2 stamps. A name left
      * blank uses the built-in, translated one.
      */
+    /** The Mass check-in record as a spreadsheet (CSV), for a period and church. */
+    public function massRecordCsv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $range = array_key_exists((string) $request->query('range'), \App\Support\MassRecord::RANGES) ? (string) $request->query('range') : '30';
+        $rows = \App\Support\MassRecord::checkins($range, $request->integer('church') ?: null)->with('stamp')->get();
+        $tz = config('app.timezone');
+
+        return response()->streamDownload(function () use ($rows, $tz) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Pilgrim', 'Email', 'Church', 'Mass starts', 'Mass ends', 'Checked in', 'Collected', 'Status']);
+            foreach ($rows as $c) {
+                fputcsv($out, [
+                    $c->user->name ?? 'Deleted user', $c->user->email ?? '', $c->church->name ?? '',
+                    $c->starts_at->timezone($tz)->format('Y-m-d H:i'), $c->ends_at->timezone($tz)->format('Y-m-d H:i'),
+                    $c->checked_in_at->timezone($tz)->format('Y-m-d H:i'), $c->collected_at?->timezone($tz)->format('Y-m-d H:i') ?? '',
+                    \App\Support\MassRecord::status($c, $c->stamp)[0],
+                ]);
+            }
+            fclose($out);
+        }, 'giya-mass-checkins-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
+    }
+
     /** "Be at the church" on or off (off for a demo away from the churches). */
     public function updatePlace(Request $request): RedirectResponse
     {

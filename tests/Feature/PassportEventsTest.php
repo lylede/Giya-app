@@ -326,4 +326,57 @@ class PassportEventsTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.passport.stamps.give'), ['email' => 'nobody@example.com', 'count' => 1, 'note' => 'x'])
             ->assertSessionHasErrors('email');
     }
+
+    public function test_a_removed_event_stays_on_record_and_can_be_restored(): void
+    {
+        $event = $this->hunt(['title' => 'Marian hunt QA']);
+        [$bell, $hello] = $event->tasks->all();
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $bell]),
+            $this->here + ['photo' => UploadedFile::fake()->image('bell.jpg', 600, 600)]);
+        $this->actingAs($this->user)->post(route('passport.event.collect', [$event, $hello]), $this->here);
+        $this->assertSame(1, PassportEventCompletion::count());
+
+        $this->actingAs($this->admin)->delete(route('admin.passport.events.destroy', $event))
+            ->assertRedirect(route('admin.passport', ['events' => 'removed']));
+
+        // Kept, with who removed it; pilgrims no longer see it.
+        $this->assertSoftDeleted('passport_events', ['id' => $event->id]);
+        $this->assertSame($this->admin->id, PassportEvent::withTrashed()->find($event->id)->deleted_by);
+        $this->assertSame(1, PassportEventCompletion::count(), 'Who took part is kept.');
+        $this->actingAs($this->user)->get(route('passport.event', $event))->assertNotFound();
+        $stamp = \App\Models\CardStamp::where('source', 'event')->sole();
+        $this->assertSame($event->title, $stamp->what()['title'], 'The stamp keeps the event name.');
+        $this->assertSame(0, \App\Support\PassportEvents::toCheck()->count(), 'Nothing to check on a removed event.');
+
+        // The admin sees it under Removed, and its pilgrims.
+        $this->actingAs($this->admin)->get(route('admin.passport'))->assertOk()->assertDontSee('Pilgrims taking part in Marian hunt QA');
+        $this->actingAs($this->admin)->get(route('admin.passport', ['events' => 'removed']))->assertOk()
+            ->assertSee('Pilgrims taking part in Marian hunt QA')->assertSee('Restore')->assertSee('by Admin');
+        $this->actingAs($this->admin)->get(route('admin.passport.events.pilgrims', $event))->assertOk();
+
+        // Restored: back for pilgrims.
+        $this->actingAs($this->admin)->patch(route('admin.passport.events.restore', $event))->assertRedirect();
+        $this->actingAs($this->user)->get(route('passport.event', $event))->assertOk();
+        $this->assertNull($event->fresh()->deleted_by);
+
+        // Delete forever: only once removed, and only by an administrator.
+        $this->actingAs($this->admin)->delete(route('admin.passport.events.forever', $event))->assertNotFound();
+        $this->actingAs($this->admin)->delete(route('admin.passport.events.destroy', $event));
+        $this->actingAs($this->user)->delete(route('admin.passport.events.forever', $event))->assertForbidden();
+        $this->actingAs($this->admin)->delete(route('admin.passport.events.forever', $event))->assertRedirect();
+        $this->assertNull(PassportEvent::withTrashed()->find($event->id));
+        $this->assertSame(1, \App\Models\CardStamp::where('source', 'event')->count(), 'Stamps already earned stay.');
+    }
+
+    public function test_finished_events_are_listed_apart(): void
+    {
+        $event = $this->hunt(['title' => 'Marian hunt QA']);
+        $this->travel(10)->days();
+
+        $this->actingAs($this->admin)->get(route('admin.passport'))->assertOk()->assertDontSee('Pilgrims taking part in Marian hunt QA');
+        $this->actingAs($this->admin)->get(route('admin.passport', ['events' => 'finished']))->assertOk()
+            ->assertSee('Pilgrims taking part in Marian hunt QA')->assertSee('Finished');
+        $this->actingAs($this->admin)->get(route('admin.passport', ['events' => 'all']))->assertSee('Pilgrims taking part in Marian hunt QA');
+        $this->assertNotNull($event);
+    }
 }

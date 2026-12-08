@@ -241,13 +241,18 @@
         <div class="pl-head">
             <div>
                 <h2 class="dm-panel-title">Mass photos</h2>
-                <p class="pl-sub">Each one gave a stamp at once. Mark it fine, or if the photo is not proof of Mass (a screenshot, a selfie at home), remove the stamp: the pilgrim is told your reason in the bell.</p>
+                <p class="pl-sub">Pilgrims check in with a photo when Mass begins and collect the stamp at the church when it ends. Mark a photo fine, or if it is not proof of Mass (a screenshot, a selfie at home), remove the stamp: the pilgrim is told your reason in the bell. Everything stays in the record.</p>
             </div>
             <form method="GET" action="{{ route('admin.passport') }}" class="mp-filter">
                 <input type="hidden" name="view" value="mass">
-                <select name="show" class="giya-input is-compact" aria-label="Which photos" onchange="this.form.submit()">
-                    @foreach (['waiting' => 'Waiting to be looked at', 'all' => 'All', 'removed' => 'Removed'] as $k => $l)
+                <select name="show" class="giya-input is-compact" aria-label="What to show" onchange="this.form.submit()">
+                    @foreach (['waiting' => 'Photos waiting to be looked at', 'all' => 'All photos', 'removed' => 'Removed stamps', 'record' => 'Check-in record'] as $k => $l)
                         <option value="{{ $k }}" @selected(request('show', 'waiting') === $k)>{{ $l }}</option>
+                    @endforeach
+                </select>
+                <select name="range" class="giya-input is-compact" aria-label="Period" onchange="this.form.submit()">
+                    @foreach (\App\Support\MassRecord::RANGES as $k => $l)
+                        <option value="{{ $k }}" @selected($massRange === (string) $k)>{{ $l }}</option>
                     @endforeach
                 </select>
                 {{-- Type to search for a church; empty shows every church. --}}
@@ -258,8 +263,75 @@
                        value="{{ $picked ? $picked->name.' ('.\App\Services\RoutePlanner::townName((string) ($picked->municipality ?: $picked->location)).')' : '' }}">
             </form>
         </div>
-        @if (! $masses || $masses->isEmpty())
-            <x-empty-state icon="camera-fill" title="Nothing to look at" desc="Mass check-ins appear here when pilgrims check in at a Mass with a photo." />
+        {{-- The summary for the period (and church) chosen above. --}}
+        @if ($massSummary)
+            @php $ms = $massSummary; $maxDay = max(1, max($ms['days'])); @endphp
+            <section class="mr-summary" aria-label="Mass check-ins, {{ \App\Support\MassRecord::RANGES[$massRange] }}">
+                <ul class="mr-stats">
+                    <li><b>{{ $ms['checkins'] }}</b><span>Check-ins</span></li>
+                    <li class="is-good"><b>{{ $ms['collected'] }}</b><span>Stamps collected</span></li>
+                    <li class="is-warn"><b>{{ $ms['left'] }}</b><span>Left early (never collected)</span></li>
+                    <li><b>{{ $ms['now'] }}</b><span>At Mass now</span></li>
+                    <li class="is-bad"><b>{{ $ms['removed'] }}</b><span>Stamps removed</span></li>
+                    <li><b>{{ $ms['pilgrims'] }}</b><span>Pilgrims</span></li>
+                </ul>
+                <div class="mr-charts">
+                    <div class="mr-chart">
+                        <h3>Busiest days</h3>
+                        <ol class="mr-days">
+                            @foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $i => $d)
+                                <li title="{{ $ms['days'][$i] }} stamps"><span class="mr-bar" data-p="{{ (int) (round($ms['days'][$i] / $maxDay * 20) * 5) }}"></span><b>{{ $ms['days'][$i] }}</b><small>{{ $d }}</small></li>
+                            @endforeach
+                        </ol>
+                    </div>
+                    <div class="mr-chart">
+                        <h3>Top churches</h3>
+                        @if ($ms['churches'])
+                            @php $maxChurch = max(1, $ms['churches'][0]['n']); @endphp
+                            <ul class="mr-churches">
+                                @foreach ($ms['churches'] as $c)
+                                    <li><span>{{ $c['name'] }}</span><span class="mr-hbar" data-p="{{ (int) (round($c['n'] / $maxChurch * 20) * 5) }}"></span><b>{{ $c['n'] }}</b></li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="cell-muted cell-small">No stamps in this period.</p>
+                        @endif
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        @if (request('show') === 'record')
+            {{-- Every check-in and what became of it. --}}
+            <div class="mr-record-head">
+                <h3>Check-in record</h3>
+                <a class="btn btn-outline btn-sm" href="{{ route('admin.passport.mass.csv', array_filter(['range' => $massRange, 'church' => request()->integer('church') ?: null])) }}"><i class="bi bi-download"></i> Download CSV</a>
+            </div>
+            @if (! $massCheckins || $massCheckins->isEmpty())
+                <x-empty-state icon="calendar-check" title="No check-ins in this period" desc="Every Mass check-in is kept here: collected, left early, or with its stamp removed." />
+            @else
+                <div class="adm-scroller"><div>
+                    <table class="giya-table">
+                        <thead><tr><th>Pilgrim</th><th>Church</th><th>Mass</th><th>Checked in</th><th>Collected</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach ($massCheckins as $c)
+                                @php $st = \App\Support\MassRecord::status($c, $c->stamp); $tz = config('app.timezone'); @endphp
+                                <tr>
+                                    <td><div class="cell-strong">{{ $c->user->name ?? 'Deleted user' }}</div><div class="cell-small cell-muted">{{ $c->user->email ?? '' }}</div></td>
+                                    <td class="cell-small">{{ $c->church->name ?? 'A church' }}</td>
+                                    <td class="cell-small">{{ $c->starts_at->timezone($tz)->format('D, M j') }}<br>{{ $c->starts_at->timezone($tz)->format('g:i') }} to {{ $c->ends_at->timezone($tz)->format('g:i A') }}</td>
+                                    <td class="cell-small">{{ $c->checked_in_at->timezone($tz)->format('g:i A') }}</td>
+                                    <td class="cell-small">{{ $c->collected_at?->timezone($tz)->format('g:i A') ?? '-' }}</td>
+                                    <td><span class="badge {{ $st[1] }}">{{ $st[0] }}</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div></div>
+                <div class="mt-3"><x-pagination :paginator="$massCheckins" /></div>
+            @endif
+        @elseif (! $masses || $masses->isEmpty())
+            <x-empty-state icon="camera-fill" title="Nothing to look at" desc="Mass photos appear here when pilgrims check in at a Mass." />
         @else
             <ul class="mp-grid">
                 @foreach ($masses as $m)
@@ -311,21 +383,41 @@
             </div>
         </div>
 
+        {{-- Finished and removed events stay, for the record. --}}
+        <nav class="pe-filter" aria-label="Show events">
+            @foreach (['current' => 'Current', 'finished' => 'Finished', 'removed' => 'Removed', 'all' => 'All'] as $k => $label)
+                <a href="{{ route('admin.passport', $k === 'current' ? [] : ['events' => $k]) }}" @class(['pe-chip', 'is-on' => $eventsShow === $k])
+                   @if ($eventsShow === $k) aria-current="page" @endif>{{ $label }} <span>{{ $eventCounts[$k] }}</span></a>
+            @endforeach
+        </nav>
+        @if ($eventsShow === 'removed' && $events->isNotEmpty())
+            <p class="pe-note"><i class="bi bi-info-circle"></i> Removed events are hidden from pilgrims. Their tasks, pilgrims, photos and stamps are kept here for the record. Restore one to show it again.</p>
+        @endif
+
         @if ($events->isEmpty())
-            <x-empty-state icon="giya-candle" title="No events yet" desc="Start with a scavenger hunt or a selfie with the priest above." />
+            @php
+                $empty = [
+                    'current'  => ['No current events', 'Start with a scavenger hunt or a selfie with the priest above.'],
+                    'finished' => ['No finished events yet', 'Events move here the day after they end, with their pilgrims and stamps.'],
+                    'removed'  => ['Nothing removed', 'A removed event stays here for the record, and can be restored.'],
+                    'all'      => ['No events yet', 'Start with a scavenger hunt or a selfie with the priest above.'],
+                ][$eventsShow];
+            @endphp
+            <x-empty-state icon="giya-candle" :title="$empty[0]" :desc="$empty[1]" />
         @else
             <div class="adm-scroller">
                 <div>
-                    <table class="giya-table">
+                    <table class="giya-table pe-table">
                         <thead>
                             <tr><th>Event</th><th>Where</th><th>Dates</th><th>Tasks</th><th>Stamps</th><th>Reward</th><th>Pilgrims</th><th>Status</th><th class="pl-actions-head">Actions</th></tr>
                         </thead>
                         <tbody>
                             @foreach ($events as $e)
                                 @php
-                                    $status = ! $e->is_active ? ['Off', 'badge-brown']
+                                    $status = $e->trashed() ? ['Removed', 'badge-suspended']
+                                        : (! $e->is_active ? ['Off', 'badge-brown']
                                         : ($e->isRunning() ? ['Running', 'badge-green']
-                                        : ($e->starts_on->isFuture() ? ['Upcoming', 'badge-gold'] : ['Ended', 'badge-brown']));
+                                        : ($e->starts_on->isFuture() ? ['Upcoming', 'badge-gold'] : ['Finished', 'badge-brown'])));
                                     $payload = [
                                         'id' => $e->id, 'title' => $e->title, 'kind' => $e->kind, 'municipality' => $e->municipality, 'description' => $e->description,
                                         'starts_on' => $e->starts_on->toDateString(), 'ends_on' => $e->ends_on->toDateString(),
@@ -334,7 +426,7 @@
                                         'tasks' => $e->tasks->map(fn ($t) => ['id' => $t->id, 'title' => $t->title, 'description' => $t->description, 'needs_photo' => $t->needs_photo])->values(),
                                     ];
                                 @endphp
-                                <tr @class(['is-muted' => ! $e->is_active])>
+                                <tr @class(['is-muted' => ! $e->is_active || $e->trashed()])>
                                     <td><div class="cell-strong">{{ $e->title }}</div>@if ($e->isFeast())<span class="badge badge-gold">Feast day of {{ $e->municipality }}</span>@endif @if ($e->description)<div class="cell-small cell-muted">{{ \Illuminate\Support\Str::limit($e->description, 70) }}</div>@endif</td>
                                     <td class="cell-muted">{{ $e->church->name ?? 'Any church' }}</td>
                                     <td class="cell-small">{{ $e->starts_on->format('M j') }} to {{ $e->ends_on->format('M j, Y') }}</td>
@@ -345,20 +437,39 @@
                                         <a href="{{ route('admin.passport.events.pilgrims', $e) }}" class="pl-link">{{ $e->finished_count }} approved</a>
                                         @if ($e->waiting_count)<div><a href="{{ route('admin.passport.events.pilgrims', [$e, 'show' => 'waiting']) }}" class="badge badge-gold">{{ $e->waiting_count }} waiting</a></div>@endif
                                     </td>
-                                    <td><span class="badge {{ $status[1] }}">{{ $status[0] }}</span></td>
+                                    <td>
+                                        <span class="badge {{ $status[1] }}">{{ $status[0] }}</span>
+                                        @if ($e->trashed())
+                                            <div class="cell-small cell-muted pe-removed">{{ $e->deleted_at->format('M j, Y') }}@if ($e->remover) by {{ $e->remover->name }}@endif</div>
+                                        @endif
+                                    </td>
                                     <td>
                                         <div class="d-flex gap-1 justify-content-end">
                                             <a class="icon-btn" title="Pilgrims" aria-label="Pilgrims taking part in {{ $e->title }}" href="{{ route('admin.passport.events.pilgrims', $e) }}"><i class="bi bi-giya-pilgrim"></i></a>
+                                            @if ($e->trashed())
+                                            <form method="POST" action="{{ route('admin.passport.events.restore', $e) }}">
+                                                @csrf @method('PATCH')
+                                                <button type="submit" class="btn btn-outline btn-sm" title="Show it to pilgrims again"><i class="bi bi-arrow-return-left"></i> Restore</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.passport.events.forever', $e) }}"
+                                                  data-confirm-title="Delete {{ $e->title }} forever?"
+                                                  data-confirm="This cannot be undone. Its tasks and every pilgrim's progress on it are erased, and it leaves this record. Stamps and rewards already earned stay."
+                                                  data-confirm-ok="Delete forever">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="icon-btn is-danger" title="Delete forever" aria-label="Delete {{ $e->title }} forever"><i class="bi bi-trash3"></i></button>
+                                            </form>
+                                            @else
                                             <button type="button" class="icon-btn" title="Edit" aria-label="Edit {{ $e->title }}" data-event="{{ json_encode($payload) }}">
                                                 <i class="bi bi-pencil-square"></i>
                                             </button>
                                             <form method="POST" action="{{ route('admin.passport.events.destroy', $e) }}"
-                                                  data-confirm-title="Delete {{ $e->title }}?"
-                                                  data-confirm="Pilgrims' progress on it goes too. Rewards already given stay."
-                                                  data-confirm-ok="Delete event">
+                                                  data-confirm-title="Remove {{ $e->title }}?"
+                                                  data-confirm="Pilgrims will no longer see it. It stays under Removed with its pilgrims, photos and stamps, and you can restore it. Stamps already earned stay."
+                                                  data-confirm-ok="Remove event">
                                                 @csrf @method('DELETE')
-                                                <button type="submit" class="icon-btn is-danger" title="Delete"><i class="bi bi-trash3"></i></button>
+                                                <button type="submit" class="icon-btn is-danger" title="Remove" aria-label="Remove {{ $e->title }}"><i class="bi bi-trash3"></i></button>
                                             </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

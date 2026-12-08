@@ -27,6 +27,16 @@ class MassCheckIn extends Model
             'reminded_at' => 'datetime', 'collected_at' => 'datetime'];
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function stamp(): BelongsTo
+    {
+        return $this->belongsTo(CardStamp::class, 'card_stamp_id');
+    }
+
     public function church(): BelongsTo
     {
         return $this->belongsTo(Church::class);

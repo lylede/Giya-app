@@ -516,4 +516,26 @@ class StampCardTest extends TestCase
         $this->massCollect([])->assertSessionHasNoErrors();
         $this->assertSame(1, \App\Models\CardStamp::where('source', 'mass')->count());
     }
+
+    public function test_the_mass_record_keeps_every_check_in_with_a_summary(): void
+    {
+        $this->massStamp();                                   // collected
+        $this->travel(1)->days();
+        \App\Models\MassCheckIn::create(['user_id' => $this->user->id, 'church_id' => $this->church->id, 'photo_url' => '/x.jpg',
+            'starts_at' => now()->subHours(4), 'ends_at' => now()->subHours(3), 'checked_in_at' => now()->subHours(4)]);   // left early
+        $admin = $this->person('admin@example.com', 'admin');
+
+        $summary = \App\Support\MassRecord::summary('30', null);
+        $this->assertSame([2, 1, 1, 0, 1], [$summary['checkins'], $summary['collected'], $summary['left'], $summary['removed'], $summary['pilgrims']]);
+        $this->assertSame('Santo Niño', $summary['churches'][0]['name']);
+
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'mass', 'show' => 'record']))->assertOk()
+            ->assertSee('Left early (never collected)')->assertSee('Check-in record')
+            ->assertSee('Collected')->assertSee('Left early')->assertSee('Busiest days');
+
+        $csv = $this->actingAs($admin)->get(route('admin.passport.mass.csv', ['range' => 'all']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Pilgrim,Email,Church', $csv);
+        $this->assertSame(3, substr_count(trim($csv), "\n") + 1, 'A header and two check-ins.');
+        $this->assertSame(1, \App\Models\ActivityLog::where('action', 'Downloaded the Mass check-in record')->count());
+    }
 }

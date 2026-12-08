@@ -143,9 +143,9 @@ class DashboardController extends Controller
              'icon' => 'camera-fill', 'one' => 'Mass photo to look at', 'many' => 'Mass photos to look at',
              'url' => route('admin.passport', ['view' => 'mass']), 'tone' => 'gold'],
             // Finished events whose photos wait for a look before the stamps; one event goes straight to its pilgrims.
-            ['n' => $evWaiting = \App\Support\PassportEvents::ready() ? \App\Models\PassportEventCompletion::where('status', 'Pending')->count() : 0,
+            ['n' => $evWaiting = \App\Support\PassportEvents::ready() ? \App\Models\PassportEventCompletion::where('status', 'Pending')->whereHas('event')->count() : 0,
              'icon' => 'giya-candle', 'one' => 'finished event to check', 'many' => 'finished events to check',
-             'url' => $evWaiting && ($evIds = \App\Models\PassportEventCompletion::where('status', 'Pending')->distinct()->pluck('event_id'))->count() === 1
+             'url' => $evWaiting && ($evIds = \App\Models\PassportEventCompletion::where('status', 'Pending')->whereHas('event')->distinct()->pluck('event_id'))->count() === 1
                 ? route('admin.passport.events.pilgrims', [$evIds->first(), 'show' => 'waiting']) : route('admin.passport'), 'tone' => 'gold'],
             ['n' => \Illuminate\Support\Facades\Schema::hasTable('trip_stories') ? \App\Models\TripStory::where('status', 'Pending')->count() : 0,
              'icon' => 'pencil-square', 'one' => 'trip story waiting for approval', 'many' => 'trip stories waiting for approval',

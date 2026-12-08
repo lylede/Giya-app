@@ -6,10 +6,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A time-limited passport event: a photo scavenger hunt, a selfie with the priest. */
+/**
+ * A time-limited passport event: a photo scavenger hunt, a selfie with the
+ * priest. Removing one keeps it (soft delete, with who removed it), so its
+ * pilgrims, photos and stamps stay on record and it can be restored.
+ */
 class PassportEvent extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'passport_events';
 
     protected $fillable = ['title', 'kind', 'municipality', 'description', 'starts_on', 'ends_on', 'church_id', 'reward_type', 'reward_value', 'is_active', 'stamps'];
@@ -17,6 +24,21 @@ class PassportEvent extends Model
     protected function casts(): array
     {
         return ['starts_on' => 'date', 'ends_on' => 'date', 'reward_value' => 'integer', 'is_active' => 'boolean', 'stamps' => 'integer'];
+    }
+
+    public function remover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    /** Current (running, upcoming or off), finished, or removed. */
+    public function phase(): string
+    {
+        return match (true) {
+            $this->trashed() => 'removed',
+            $this->ends_on->lt(today()) => 'finished',
+            default => 'current',
+        };
     }
 
     public function church(): BelongsTo

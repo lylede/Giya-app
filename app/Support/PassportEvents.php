@@ -119,7 +119,8 @@ class PassportEvents
     /** Finished events whose photos an administrator has not looked at yet. */
     public static function toCheck()
     {
-        return PassportEventCompletion::where(fn ($q) => $q->where('status', 'Pending')
+        return PassportEventCompletion::whereHas('event')   // not a removed event
+            ->where(fn ($q) => $q->where('status', 'Pending')
             ->orWhere(fn ($q) => $q->where('status', 'Approved')->whereNull('reviewed_at')
                 ->whereHas('event.tasks', fn ($t) => $t->where('needs_photo', true))));
     }
