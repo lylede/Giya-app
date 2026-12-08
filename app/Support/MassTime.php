@@ -18,6 +18,18 @@ final class MassTime
 {
     public const EARLY_MINUTES = 30;
 
+    /** Check in from this many minutes before a Mass starts... */
+    public const CHECKIN_EARLY = 10;
+
+    /** ...until this many minutes after it started (arriving late). */
+    public const CHECKIN_LATE = 15;
+
+    /** The stamp is collected after the Mass ends, for this many minutes. */
+    public const COLLECT_FOR = 60;
+
+    /** A church with no Mass times yet: collect this long after checking in. */
+    public const NO_TIMES_WAIT = 60;
+
     public const DEFAULT_LENGTH = 90;
 
     /** @var array<int, \Illuminate\Support\Collection> */
@@ -98,6 +110,48 @@ final class MassTime
         usort($out, fn ($a, $b) => $a['starts'] <=> $b['starts']);
 
         return $out;
+    }
+
+    /**
+     * The Mass a pilgrim can check in to now at this church: from
+     * CHECKIN_EARLY minutes before it starts until CHECKIN_LATE after.
+     * A church with no Mass times yet: now, collected NO_TIMES_WAIT later.
+     *
+     * @return array{schedule: ?Schedule, starts: Carbon, ends: Carbon}|null
+     */
+    public static function checkInNow(\App\Models\Church $church, ?Carbon $now = null): ?array
+    {
+        $now = ($now ?? now())->copy()->timezone(config('app.timezone'));
+
+        if (self::masses($church->id)->isEmpty()) {
+            return ['schedule' => null, 'starts' => $now->copy(), 'ends' => $now->copy()->addMinutes(self::NO_TIMES_WAIT)];
+        }
+
+        foreach ([$now->copy()->subDay()->startOfDay(), $now->copy()->startOfDay()] as $day) {
+            foreach (self::masses($church->id) as $mass) {
+                if (! $mass->start_time || ! self::occursOn($mass, $day)) {
+                    continue;
+                }
+                $start = self::clock($day, $mass->start_time);
+                $end = $mass->end_time ? self::clock($day, $mass->end_time) : null;
+                if (! $end || $end->lte($start)) {
+                    $end = $start->copy()->addMinutes(self::DEFAULT_LENGTH);
+                }
+                if ($now->betweenIncluded($start->copy()->subMinutes(self::CHECKIN_EARLY), $start->copy()->addMinutes(self::CHECKIN_LATE))) {
+                    return ['schedule' => $mass, 'starts' => $start, 'ends' => $end];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Can a pilgrim check in to this Mass now (10 minutes before to 15 after its start)? */
+    public static function canCheckIn(array $mass, ?Carbon $now = null): bool
+    {
+        $now ??= now();
+
+        return $now->betweenIncluded($mass['starts']->copy()->subMinutes(self::CHECKIN_EARLY), $mass['starts']->copy()->addMinutes(self::CHECKIN_LATE));
     }
 
     /** Is this Mass on now, within the check-in window? */

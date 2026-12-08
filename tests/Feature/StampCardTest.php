@@ -79,10 +79,37 @@ class StampCardTest extends TestCase
             $where + ['photo' => \Illuminate\Http\UploadedFile::fake()->image('mass.jpg', 800, 600)]);
     }
 
+    /** Step 2: collect at the church after Mass. */
+    private function massCollect(array $where = ['lat' => 10.29, 'lng' => 123.9])
+    {
+        return $this->actingAs($this->user)->post(route('mass.collect'), $where);
+    }
+
+    /** Both steps at a church with no Mass times: check in, an hour later collect. */
+    private function massStamp(): void
+    {
+        $this->massCheckIn()->assertSessionHasNoErrors();
+        $this->travel(\App\Support\MassTime::NO_TIMES_WAIT + 1)->minutes();
+        $this->massCollect()->assertSessionHasNoErrors();
+    }
+
     public function test_one_mass_stamp_a_day_with_a_photo(): void
     {
-        $this->massCheckIn()->assertRedirect(route('profile'))->assertSessionHasNoErrors();
-        $this->massCheckIn()->assertSessionHasErrors('mass');   // the same day
+        // Step 1: check in. No stamp yet: Mass is not over.
+        $this->massCheckIn()->assertRedirect(route('mass.show'))->assertSessionHasNoErrors();
+        $this->assertSame(0, \App\Models\CardStamp::count());
+        $this->actingAs($this->user)->get(route('mass.show'))->assertOk()->assertSee(__('giya.mass.waiting_title'));
+        $this->assertSame(__('giya.mass.wait_note_title'), \App\Models\Notification::where('user_id', $this->user->id)->value('title'));
+        $this->massCollect()->assertSessionHasErrors('mass');
+
+        // Step 2: after Mass, at the church.
+        $this->travel(\App\Support\MassTime::NO_TIMES_WAIT + 1)->minutes();
+        $this->actingAs($this->user)->get(route('mass.show'))->assertSee(__('giya.mass.collect_btn'));
+        $this->assertSame(1, \App\Support\Notifier::massCollect(), 'The phone is told to collect.');
+        $this->massCollect(['lat' => 10.45, 'lng' => 123.75])->assertSessionHasErrors('mass');   // left already
+        $this->massCollect()->assertRedirect(route('profile'))->assertSessionHasNoErrors();
+
+        $this->massCheckIn()->assertSessionHasErrors('mass');   // one a day
 
         $card = StampCard::for($this->user);
         $this->assertSame(1, $card['total']);
@@ -99,22 +126,34 @@ class StampCardTest extends TestCase
 
     public function test_any_day_mass_counts_once_a_day(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-12-16 06:10:00', 'Asia/Manila'));   // a Wednesday
+        Carbon::setTestNow(Carbon::parse('2026-12-16 05:52:00', 'Asia/Manila'));   // a Wednesday, 8 minutes before Mass
         $daily = \App\Models\Schedule::create(['church_id' => $this->church->id, 'event_name' => 'Morning Mass', 'event_type' => 'Mass',
             'start_time' => '06:00:00', 'end_time' => '07:00:00', 'status' => 'Published',
             'recurrence' => 'Daily', 'recurrence_rule' => ['type' => 'daily']]);
         \App\Support\MassTime::forget();
 
         $this->massCheckIn()->assertSessionHasNoErrors();
-        $this->massCheckIn()->assertSessionHasErrors('mass');
+        Carbon::setTestNow(Carbon::parse('2026-12-16 06:59:00', 'Asia/Manila'));
+        $this->massCollect()->assertSessionHasErrors('mass');                       // a minute before the end
+        Carbon::setTestNow(Carbon::parse('2026-12-16 07:05:00', 'Asia/Manila'));
+        $this->massCollect()->assertSessionHasNoErrors();
+        $this->massCheckIn()->assertSessionHasErrors('mass');                       // one a day
 
-        // Thursday's Mass is a new day; outside a Mass time is not.
-        Carbon::setTestNow(Carbon::parse('2026-12-17 12:00:00', 'Asia/Manila'));
-        \App\Support\MassTime::forget();
-        $this->massCheckIn()->assertSessionHasErrors('mass');
-        Carbon::setTestNow(Carbon::parse('2026-12-17 06:20:00', 'Asia/Manila'));
-        \App\Support\MassTime::forget();
+        // Thursday: too early, too late, then in time.
+        foreach (['05:45:00', '06:20:00', '12:00:00'] as $t) {
+            Carbon::setTestNow(Carbon::parse('2026-12-17 '.$t, 'Asia/Manila'));
+            \App\Support\MassTime::forget();
+            $this->massCheckIn()->assertSessionHasErrors('mass');
+        }
+        Carbon::setTestNow(Carbon::parse('2026-12-17 06:14:00', 'Asia/Manila'));    // late, but within 15 minutes
         $this->massCheckIn()->assertSessionHasNoErrors();
+        Carbon::setTestNow(Carbon::parse('2026-12-17 08:01:00', 'Asia/Manila'));    // over an hour after the end: missed
+        $this->massCollect()->assertSessionHasErrors('mass');
+        Carbon::setTestNow(Carbon::parse('2026-12-17 06:14:00', 'Asia/Manila'));
+        \App\Models\MassCheckIn::query()->delete();
+        $this->massCheckIn()->assertSessionHasNoErrors();
+        Carbon::setTestNow(Carbon::parse('2026-12-17 07:30:00', 'Asia/Manila'));
+        $this->massCollect()->assertSessionHasNoErrors();
 
         $this->assertSame(2, \App\Models\CardStamp::where('source', 'mass')->count());
         $this->assertSame(1, count(\App\Support\StampCard::weeks($this->user->id)), 'Both in the same week: one week for the streak.');
@@ -131,7 +170,7 @@ class StampCardTest extends TestCase
 
     public function test_an_admin_can_remove_a_fake_mass_stamp(): void
     {
-        $this->massCheckIn();
+        $this->massStamp();
         $stamp = \App\Models\CardStamp::sole();
         $admin = $this->person('admin@example.com', 'admin');
 
@@ -391,7 +430,8 @@ class StampCardTest extends TestCase
 
     public function test_the_schedule_tab_lists_this_weeks_masses_with_check_in_during_mass(): void
     {
-        $mass = $this->sundayMass('09:30:00', '10:30:00');   // it is Sunday 10 AM: on now
+        Carbon::setTestNow(Carbon::parse('2026-12-13 09:22:00', 'Asia/Manila'));   // 8 minutes before Mass
+        $mass = $this->sundayMass('09:30:00', '10:30:00');
         $this->church->load('schedules');
 
         $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertOk()
@@ -400,6 +440,9 @@ class StampCardTest extends TestCase
             ->assertSee(route('mass.remind', $mass), false);
 
         $this->massCheckIn(['lat' => 10.29, 'lng' => 123.9, 'church_id' => $this->church->id])->assertSessionHasNoErrors();
+        $this->actingAs($this->user)->get(route('churches.show', $this->church))->assertSee('mass-mine', false);
+        Carbon::setTestNow(Carbon::parse('2026-12-13 10:31:00', 'Asia/Manila'));
+        $this->massCollect()->assertSessionHasNoErrors();
         $this->assertSame($mass->id, \App\Models\CardStamp::sole()->schedule_id, 'The admin sees which Mass it was.');
     }
 
@@ -412,7 +455,7 @@ class StampCardTest extends TestCase
 
     public function test_admin_marks_a_mass_photo_fine_and_it_leaves_the_waiting_list(): void
     {
-        $this->massCheckIn();
+        $this->massStamp();
         $admin = $this->person('admin@example.com', 'admin');
 
         $this->actingAs($admin)->patch(route('admin.passport.mass.review', \App\Models\CardStamp::sole()))->assertRedirect();
@@ -462,5 +505,15 @@ class StampCardTest extends TestCase
         $this->assertSame('jubilee', \App\Support\PilgrimFrame::for($this->user));
         $this->actingAs($this->user)->get(route('profile'))->assertOk()
             ->assertSee('gold-frame is-jubilee', false)->assertSee('gold-frame is-jubilee is-mini', false);
+    }
+
+    public function test_with_the_demo_switch_off_check_in_and_collect_at_once(): void
+    {
+        $this->sundayMass('06:00:00', '07:00:00');   // it is 10 AM: no Mass now
+        \App\Support\Presence::set(false);
+
+        $this->massCheckIn(['lat' => 10.45, 'lng' => 123.75, 'church_id' => $this->church->id])->assertSessionHasNoErrors();
+        $this->massCollect([])->assertSessionHasNoErrors();
+        $this->assertSame(1, \App\Models\CardStamp::where('source', 'mass')->count());
     }
 }

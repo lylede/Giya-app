@@ -88,6 +88,7 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
 
     Route::get('/mass', [\App\Http\Controllers\MassCheckInController::class, 'show'])->name('mass.show');
     Route::post('/mass', [\App\Http\Controllers\MassCheckInController::class, 'store'])->middleware('throttle:giya-actions')->name('mass.store');
+    Route::post('/mass/collect', [\App\Http\Controllers\MassCheckInController::class, 'collect'])->middleware('throttle:giya-actions')->name('mass.collect');
     Route::post('/mass/remind/{schedule}', [\App\Http\Controllers\MassCheckInController::class, 'remind'])->middleware('throttle:giya-actions')->name('mass.remind');
 
     /* Pilgrim Passport: a page per church, badges collected there, the church stamp */

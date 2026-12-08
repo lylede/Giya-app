@@ -294,12 +294,23 @@
             </div>
 
             {{-- The Masses of the coming week, each with Remind me (an hour
-                 before) and, during any Mass, Check in with
+                 before) and, from 10 minutes before a Mass, Check in with
                  a photo for the Mass stamp (MassCheckInController). --}}
             @php
                 $soon = array_slice(\App\Support\MassTime::upcoming($church, 7), 0, 8);
                 $reminders = auth()->check() ? \App\Support\MassReminders::keysFor(auth()->id()) : [];
             @endphp
+            {{-- Checked in at Mass here: the stamp to collect once it ends. --}}
+            @auth
+                @php $myMass = \App\Models\MassCheckIn::open(auth()->id()); @endphp
+                @if ($myMass && $myMass->church_id === $church->id)
+                    <a class="mass-mine" href="{{ route('mass.show') }}">
+                        <i class="bi bi-{{ $myMass->state() === 'collect' ? 'check-circle-fill' : 'hourglass-split' }}" aria-hidden="true"></i>
+                        <span>{{ $myMass->state() === 'collect' ? __('giya.mass.collect_btn') : __('giya.mass.waiting_body', ['time' => $myMass->ends_at->timezone(config('app.timezone'))->format('g:i A'), 'church' => $church->name]) }}</span>
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                @endif
+            @endauth
             @if ($soon)
                 <h3 class="mass-week-title">{{ __('giya.massrem.week') }}</h3>
                 <ul class="mass-week">
@@ -307,7 +318,7 @@
                         @php
                             $weekday = $m['schedule']->weekdays() ? $m['starts']->dayOfWeek : null;
                             $key = $m['schedule']->id.':'.($weekday ?? 'd');
-                            $open = \App\Support\MassTime::isOpen($m);
+                            $open = \App\Support\MassTime::canCheckIn($m);
                         @endphp
                         <li @class(['mass-row', 'is-now' => \App\Support\MassTime::isOpen($m)])>
                             <span class="mass-when">

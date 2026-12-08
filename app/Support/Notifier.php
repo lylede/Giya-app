@@ -326,6 +326,32 @@ class Notifier
         ]);
     }
 
+    /**
+     * Mass has ended for pilgrims who checked in: collect the stamp now,
+     * at the church (MassCheckInController::collect). Once per check-in.
+     */
+    public static function massCollect(): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('mass_checkins')) {
+            return 0;
+        }
+        $sent = 0;
+        \App\Models\MassCheckIn::with('church')->whereNull('collected_at')->whereNull('reminded_at')
+            ->where('ends_at', '<=', now())
+            ->where('ends_at', '>=', now()->subMinutes(\App\Support\MassTime::COLLECT_FOR))
+            ->each(function ($c) use (&$sent) {
+                $until = $c->ends_at->copy()->addMinutes(\App\Support\MassTime::COLLECT_FOR)->timezone(config('app.timezone'));
+                self::notifyOne($c->user_id, __('giya.mass.ready_push_title'), [
+                    'type' => 'system', 'url' => route('mass.show'), 'dedupe_key' => 'mass-ready:'.$c->id,
+                    'message' => __('giya.mass.ready_push', ['church' => $c->church?->name, 'time' => $until->format('g:i A')]),
+                ]);
+                $c->update(['reminded_at' => now()]);
+                $sent++;
+            });
+
+        return $sent;
+    }
+
     private static function notifyOne(int $userId, string $title, array $options): void
     {
         Notification::notify($userId, $title, $options);

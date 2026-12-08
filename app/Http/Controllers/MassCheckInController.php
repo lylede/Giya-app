@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MassCheckIn;
 use App\Models\VisitHistory;
 use App\Support\MassTime;
 use App\Support\PassportBook;
@@ -14,12 +15,18 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Mass check-in: one stamp a day on the 7-stamp card.
+ * Mass check-in, in two steps, one stamp a day on the 7-stamp card:
  *
- * Any day, at a church (the phone's location, or a check-in there today),
- * during one of its Mass times (or any time at a church whose times are not
- * entered yet), with a photo as proof. The stamp lands at once; an admin can
- * remove a fake one (Admin > Faith Quests > Mass photos).
+ *   1. Check in at the church with a photo, from 10 minutes before a Mass
+ *      starts until 15 minutes after (MassTime::checkInNow). A church whose
+ *      Mass times are not entered yet: any time, collected an hour later.
+ *   2. Collect the stamp at the church once the Mass has ended, for an hour
+ *      (MassTime::COLLECT_FOR). The bell, and the phone (giya:mass-reminders),
+ *      say when.
+ *
+ * With "be at the church" off (Admin > Faith Quests, for a demo) neither
+ * the place nor the times are checked: check in and collect at once.
+ * An admin can remove a fake stamp (Admin > Faith Quests > Mass photos).
  */
 class MassCheckInController extends Controller
 {
@@ -28,11 +35,16 @@ class MassCheckInController extends Controller
         $user = Auth::user();
         // From a church's Schedule tab: that church.
         $church = $request->integer('church') ? \App\Models\Church::active()->find($request->integer('church')) : null;
+        $open = MassCheckIn::open($user->id);
 
         return view('passport.mass', [
-            'already'   => StampLedger::massToday($user->id),
-            'church'    => $church,
-            'here'      => $church
+            'already' => StampLedger::massToday($user->id),
+            'open'    => $open,
+            'state'   => $open?->state(),
+            'church'  => $open?->church ?? $church,
+            'next'    => $church && ! $open ? collect(MassTime::upcoming($church->loadMissing('schedules'), 2))
+                ->first(fn ($m) => $m['starts']->copy()->addMinutes(MassTime::CHECKIN_LATE)->gte(now())) : null,
+            'here'    => $church
                 ? (PassportBook::isThere($user, $church, null, null) ? $church : null)
                 : PassportBook::churchHere($user, null, null),
         ]);
@@ -50,6 +62,7 @@ class MassCheckInController extends Controller
         return response()->json(['on' => $on, 'message' => $on ? __('giya.massrem.on') : __('giya.massrem.off')]);
     }
 
+    /** Step 1: check in at the start of Mass, with a photo. */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -60,8 +73,12 @@ class MassCheckInController extends Controller
         ]);
 
         $user = Auth::user();
+
         if (StampLedger::massToday($user->id)) {
             return back()->withErrors(['mass' => __('giya.mass.already')]);
+        }
+        if (MassCheckIn::open($user->id)) {
+            return redirect()->route('mass.show');
         }
 
         $lat = isset($data['lat']) ? (float) $data['lat'] : null;
@@ -78,8 +95,15 @@ class MassCheckInController extends Controller
                 ? __('giya.book.not_there', ['church' => $chosen->name])
                 : __('giya.mass.not_at_church')]);
         }
-        if (! MassTime::countsAsMass($church->id, now())) {
-            return back()->withErrors(['mass' => __('giya.mass.not_mass_time', ['church' => $church->name])]);
+
+        $trusted = ! \App\Support\Presence::required();   // a demo: no times either
+        $mass = $trusted
+            ? ['schedule' => null, 'starts' => now(), 'ends' => now()]
+            : MassTime::checkInNow($church->loadMissing('schedules'));
+        if (! $mass) {
+            return back()->withErrors(['mass' => __('giya.mass.not_checkin_time', [
+                'church' => $church->name, 'before' => MassTime::CHECKIN_EARLY, 'after' => MassTime::CHECKIN_LATE,
+            ])]);
         }
 
         try {
@@ -111,11 +135,48 @@ class MassCheckInController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-        // Which Mass it was, for the admin's list.
-        $mass = collect(MassTime::upcoming($church->loadMissing('schedules'), 1))->first(fn ($m) => MassTime::isOpen($m));
-        StampLedger::addMass($user, $church, $visit->id, $photo, $mass['schedule']->id ?? null);
+        $checkIn = MassCheckIn::create([
+            'user_id' => $user->id, 'church_id' => $church->id, 'schedule_id' => $mass['schedule']?->id,
+            'visit_history_id' => $visit->id, 'photo_url' => $photo,
+            'starts_at' => $mass['starts'], 'ends_at' => $mass['ends'], 'checked_in_at' => now(),
+        ]);
+
+        if ($checkIn->state() === 'waiting') {
+            \App\Models\Notification::notify($user->id, __('giya.mass.wait_note_title'), [
+                'type' => 'system', 'url' => route('mass.show'), 'dedupe_key' => 'mass-in:'.$checkIn->id,
+                'message' => __('giya.mass.wait_note', ['church' => $church->name, 'time' => $checkIn->ends_at->timezone(config('app.timezone'))->format('g:i A')]),
+            ]);
+        }
+
+        return redirect()->route('mass.show')->with('success', __('giya.mass.checked_in', ['church' => $church->name]));
+    }
+
+    /** Step 2: after Mass, at the church, collect the stamp. */
+    public function collect(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
+            'acc' => ['nullable', 'numeric', 'min:0'],
+        ]);
+        $user = Auth::user();
+        $checkIn = MassCheckIn::open($user->id);
+
+        if (! $checkIn) {
+            return redirect()->route('mass.show')->withErrors(['mass' => __('giya.mass.nothing_to_collect')]);
+        }
+        if ($checkIn->state() === 'waiting') {
+            return back()->withErrors(['mass' => __('giya.mass.not_over', ['time' => $checkIn->ends_at->timezone(config('app.timezone'))->format('g:i A')])]);
+        }
+        if (! PassportBook::isThere($user, $checkIn->church, isset($data['lat']) ? (float) $data['lat'] : null,
+                isset($data['lng']) ? (float) $data['lng'] : null, isset($data['acc']) ? (float) $data['acc'] : null)) {
+            return back()->withErrors(['mass' => __('giya.mass.collect_there', ['church' => $checkIn->church->name])]);
+        }
+
+        $stamp = StampLedger::addMass($user, $checkIn->church, (int) $checkIn->visit_history_id, $checkIn->photo_url, $checkIn->schedule_id);
+        $checkIn->update(['collected_at' => now(), 'card_stamp_id' => $stamp->id]);
         StampLedger::sync($user);
 
-        return redirect()->route('profile')->with('success', __('giya.mass.stamped', ['church' => $church->name]));
+        return redirect()->route('profile')->with('success', __('giya.mass.stamped', ['church' => $checkIn->church->name]));
     }
 }

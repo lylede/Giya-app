@@ -14,6 +14,7 @@ class SendMassReminders extends Command
     public function handle(): int
     {
         $this->info(MassReminders::deliverAll().' reminder(s) sent.');
+        $this->info(\App\Support\Notifier::massCollect().' "collect your Mass stamp" note(s) sent.');
 
         return self::SUCCESS;
     }

@@ -81,6 +81,13 @@
             <span class="stampcard-status is-done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.stamps.full', ['reward' => $sc['given']->label()]) }}</span>
         @elseif ($sc['stamped_now'])
             <span class="stampcard-status is-done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.stamps.stamped_week') }}</span>
+        @elseif ($massOpen = \App\Models\MassCheckIn::open((int) auth()->id()))
+            {{-- Checked in: collect when Mass ends. --}}
+            @if ($massOpen->state() === 'collect')
+                <a class="btn btn-primary btn-sm stampcard-mass" href="{{ route('mass.show') }}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.mass.collect_btn') }}</a>
+            @else
+                <a class="stampcard-status" href="{{ route('mass.show') }}"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ __('giya.mass.wait_note', ['church' => $massOpen->church->name, 'time' => $massOpen->ends_at->timezone(config('app.timezone'))->format('g:i A')]) }}</a>
+            @endif
         @else
             <a class="btn btn-primary btn-sm stampcard-mass" href="{{ route('mass.show') }}"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.mass.button') }}</a>
         @endif
