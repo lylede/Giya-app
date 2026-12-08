@@ -162,21 +162,21 @@ class PassportBook
      * Is the pilgrim at the church? The phone's position within the church
      * area, or a check-in there today.
      */
-    public static function isThere(User $user, Church $church, ?float $lat, ?float $lng): bool
+    public static function isThere(User $user, Church $church, ?float $lat, ?float $lng, ?float $accuracy = null): bool
     {
         // The admin turned "be at the church" off (a demo): trusted.
         if (! Presence::required()) {
             return true;
         }
 
-        $checkedIn = VisitHistory::where('user_id', $user->id)->where('church_id', $church->id)
-            ->where('visited_at', '>=', now()->startOfDay())->exists();
-
-        if ($checkedIn) {
-            return true;
-        }
-
+        /* Only the phone's own position, sent just now, counts. An earlier
+           check-in there today does not: it let quests through from home
+           all day after one visit. A position rougher than MAX_ACCURACY_M
+           (a laptop guessing from its internet connection) is no proof. */
         if ($lat === null || $lng === null || $church->latitude === null || $church->longitude === null) {
+            return false;
+        }
+        if ($accuracy !== null && $accuracy > Presence::MAX_ACCURACY_M) {
             return false;
         }
 
@@ -253,7 +253,8 @@ class PassportBook
             }
         }
 
-        if ($today) {
+        // An earlier check-in today counts only while "be at the church" is off.
+        if ($today && ! Presence::required()) {
             return Church::find($today);
         }
 

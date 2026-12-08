@@ -263,8 +263,19 @@ class VisitQuestsTest extends TestCase
             ->assertSessionHasErrors('place');
         $this->assertSame(0, QuestCompletion::count());
 
-        // At the church: counts.
-        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), self::HERE)
+        // A check-in there earlier today is not enough.
+        \App\Models\VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $stop->church_id, 'visited_at' => now(),
+            'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), $far)
+            ->assertSessionHasErrors('place');
+
+        // A rough position (a laptop guessing from its connection) is not enough either.
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), self::HERE + ['acc' => 4000])
+            ->assertSessionHasErrors(['place' => __('giya.quest.too_rough', ['m' => 4000])]);
+        $this->assertSame(0, QuestCompletion::count());
+
+        // At the church, precise enough: counts.
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), self::HERE + ['acc' => 25])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, QuestCompletion::count());
 

@@ -1198,6 +1198,7 @@ return [
         'extra_intro' => 'Buhata kini sa simbahan, unya markahi nga nahuman.',
         'not_there' => 'Kinahanglan naa ka sa :church para niini nga quest. Adto sa sulod o duol sa simbahan, i-on ang imong lokasyon, ug sulayi pag-usab.',
         'no_location' => 'Wala makuha sa GIYA ang imong lokasyon. Tugoti ang lokasyon para sa GIYA sa imong browser, dayon sulayi pag-usab.',
+        'too_rough' => 'Gibanabana ra kaayo ang imong lokasyon aron ipakita nga naa ka sa simbahan (mga :m m). I-on ang precise location (kung laptop, gamita hinuon ang imong phone), dayon sulayi pag-usab.',
     ],
     'stamp' => [
         'title' => 'Nakuha ang tatak',

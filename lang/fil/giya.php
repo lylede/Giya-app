@@ -1198,6 +1198,7 @@ return [
         'extra_intro' => 'Gawin ito sa simbahan, saka markahan na tapos.',
         'not_there' => 'Kailangan nasa :church ka para sa quest na ito. Pumasok o lumapit sa simbahan, i-on ang iyong lokasyon, at subukan ulit.',
         'no_location' => 'Hindi makuha ng GIYA ang iyong lokasyon. Payagan ang lokasyon para sa GIYA sa iyong browser, saka subukan ulit.',
+        'too_rough' => 'Masyadong tinatayang ang iyong lokasyon para ipakitang nasa simbahan ka (mga :m m). I-on ang precise location (kung laptop, gamitin na lang ang iyong phone), saka subukan ulit.',
     ],
     'stamp' => [
         'title' => 'Nakuha ang tatak',

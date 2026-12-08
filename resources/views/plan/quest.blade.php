@@ -56,7 +56,7 @@
 
                 <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                     @csrf
-                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
+                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                     <button type="submit" class="btn btn-primary vq-mark">{{ __('giya.quest.amen') }}</button>
                     <p class="vq-rule">{{ __('giya.quest.amen_note') }}</p>
                 </form>
@@ -73,7 +73,7 @@
                 <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn($church)['candle']['sub'] ?: __('giya.quest.candle_intro') }}</p>
                 <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                     @csrf
-                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
+                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                     <label class="vq-label" for="vqNote">{{ __('giya.quest.intention') }}</label>
                     <textarea id="vqNote" name="note" class="giya-input" rows="2" maxlength="200" placeholder="{{ __('giya.quest.intention_ph') }}">{{ old('note') }}</textarea>
                     <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-fire" aria-hidden="true"></i> {{ __('giya.quest.light') }}</button>
@@ -113,7 +113,7 @@
                     </a>
                     <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}">
                         @csrf
-                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
+                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                         <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.found') }}</button>
                     </form>
                 </div>
@@ -132,7 +132,7 @@
                 @if ($extra->needs_photo)
                     <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
                         @csrf
-                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
+                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                         <label class="vq-photo-pick" for="vqPhoto">
                             <img id="vqPreview" alt="" hidden>
                             <span id="vqPickText"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.quest.proof_photo') }}</span>
@@ -144,7 +144,7 @@
                 @else
                     <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                         @csrf
-                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
+                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                         <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.did_it') }}</button>
                     </form>
                 @endif
@@ -160,7 +160,7 @@
                 <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn($church)['photo']['sub'] ?: __('giya.quest.photo_intro') }}</p>
                 <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
                     @csrf
-                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
+                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng><input type="hidden" name="acc" data-acc>
                     <label class="vq-photo-pick" for="vqPhoto">
                         <img id="vqPreview" alt="" hidden>
                         <span id="vqPickText"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.quest.choose_photo') }}</span>

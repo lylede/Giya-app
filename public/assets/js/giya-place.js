@@ -24,11 +24,13 @@
         navigator.geolocation.getCurrentPosition(function (pos) {
             lat.value = pos.coords.latitude;
             lng.value = pos.coords.longitude;
+            var acc = form.querySelector('[data-acc]');
+            if (acc) acc.value = Math.round(pos.coords.accuracy || 0);
             form.submit();
         }, function () {
             // No position: say so, and let them try again.
             if (errorBox) { errorBox.hidden = false; errorBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
             if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
-        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+        }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
     }, true);
 })(document, navigator);

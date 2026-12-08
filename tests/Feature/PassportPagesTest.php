@@ -76,11 +76,17 @@ class PassportPagesTest extends TestCase
         $this->assertSame(1, PassportBadge::count());
     }
 
-    public function test_a_check_in_today_counts_as_being_there(): void
+    public function test_a_check_in_earlier_today_is_not_being_there_now(): void
     {
         VisitHistory::create(['user_id' => $this->user->id, 'church_id' => $this->church->id, 'visited_at' => now(),
             'completion_status' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
 
+        // Only the phone's own position counts: one visit does not open the church all day.
+        $this->collect('candle', ['note' => 'For Lola'], [])->assertSessionHasErrors();
+        $this->assertSame(0, PassportBadge::count());
+
+        // With "be at the church" off (a demo), it is trusted.
+        \App\Support\Presence::set(false);
         $this->collect('candle', ['note' => 'For Lola'], [])->assertSessionHasNoErrors();
         $this->assertSame('For Lola', PassportBadge::where('badge', 'candle')->value('note'));
     }

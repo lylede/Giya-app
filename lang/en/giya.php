@@ -1208,6 +1208,7 @@ return [
         'extra_intro' => 'Do this at the church, then tick it off.',
         'not_there' => 'You need to be at :church for this quest. Go inside or near the church, turn on your location, and try again.',
         'no_location' => 'GIYA could not get your location. Allow location for GIYA in your browser, then try again.',
+        'too_rough' => 'Your location is too rough to show you are at the church (about :m m). Turn on precise location (on a laptop, use your phone instead), then try again.',
     ],
     'stamp' => [
         'title' => 'Stamp collected',

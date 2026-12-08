@@ -90,15 +90,19 @@ class QuestController extends Controller
         $data = $request->validate([
             'lat'   => ['nullable', 'numeric', 'between:-90,90'],
             'lng'   => ['nullable', 'numeric', 'between:-180,180'],
+            'acc'   => ['nullable', 'numeric', 'min:0'],
             'note'  => ['nullable', 'string', 'max:200'],
             'photo' => [$needsPhoto ? 'required' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
         ]);
 
         /* Be at the church (unless an admin turned this off): the phone's
            position comes with the form, or a check-in there today. */
+        $acc = isset($data['acc']) ? (float) $data['acc'] : null;
         if (! PassportBook::isThere(Auth::user(), $stop->church,
-                isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null)) {
-            return back()->withInput()->withErrors(['place' => __('giya.quest.not_there', ['church' => $stop->church->name])]);
+                isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null, $acc)) {
+            return back()->withInput()->withErrors(['place' => $acc !== null && $acc > \App\Support\Presence::MAX_ACCURACY_M
+                ? __('giya.quest.too_rough', ['m' => (int) round($acc)])
+                : __('giya.quest.not_there', ['church' => $stop->church->name])]);
         }
 
         $highlightId = null;
