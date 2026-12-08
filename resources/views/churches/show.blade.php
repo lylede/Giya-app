@@ -410,7 +410,7 @@
                     @php $reqs = $sv->requirementList(); @endphp
                     <li class="svc-card">
                         <div class="svc-top">
-                            <span class="svc-icon" aria-hidden="true"><i class="bi bi-{{ $sv->icon() }}"></i></span>
+                            <span class="svc-icon" aria-hidden="true">@include('churches.svc-icon', ['kind' => $sv->kind, 'uid' => $sv->id])</span>
                             <div class="svc-name">
                                 <h3>{{ $sv->title() }}</h3>
                                 @if ($sv->schedule)<p class="svc-when"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ $sv->schedule }}</p>@endif

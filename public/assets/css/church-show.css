@@ -724,7 +724,10 @@ html[data-theme="dark"] .church-hero-category { color: #241C18; }
 .svc-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 .svc-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--card-bg, #fff); border: 1px solid var(--border); }
 .svc-top { display: flex; align-items: flex-start; gap: 12px; }
-.svc-icon { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: var(--gold-bg, #F7EBD3); color: var(--primary); font-size: 1.2rem; }
+.svc-icon { width: 48px; height: 48px; flex-shrink: 0; display: block; color: var(--primary); margin: -4px 0 0 -4px; }
+/* Drawn icons: a line drawing over a gold spot set slightly off. */
+.svc-art { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.svc-art .svc-spot { fill: var(--gold-light, #F0C76C); opacity: .5; stroke: none; }
 .svc-name { flex: 1; min-width: 0; }
 .svc-name h3 { margin: 0; font-size: 1rem; font-weight: 700; }
 .svc-when { margin: 3px 0 0; font-size: .8125rem; color: var(--text-muted); }
@@ -762,7 +765,8 @@ html[data-theme="dark"] .svc-est { color: var(--gold); }
 html[data-theme="dark"] .svc-card { background: var(--surface); border-color: var(--border); }
 html[data-theme="dark"] .svc-name h3,
 html[data-theme="dark"] .svc-reqs ul { color: var(--text); }
-html[data-theme="dark"] .svc-icon { background: var(--gold-bg); color: var(--gold-light); }
+html[data-theme="dark"] .svc-icon { color: var(--gold-light); }
+html[data-theme="dark"] .svc-art .svc-spot { fill: var(--primary, #8E3B2F); opacity: .55; }
 html[data-theme="dark"] .svc-price b { color: var(--gold-light); }
 html[data-theme="dark"] .svc-price b.is-ask { color: var(--text-muted); }
 html[data-theme="dark"] .svc-reqs summary { color: var(--primary-light); }
