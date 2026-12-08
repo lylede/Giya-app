@@ -88,9 +88,18 @@ class QuestController extends Controller
         $needsPhoto = \App\Support\QuestSetup::needsPhoto($quest);
 
         $data = $request->validate([
+            'lat'   => ['nullable', 'numeric', 'between:-90,90'],
+            'lng'   => ['nullable', 'numeric', 'between:-180,180'],
             'note'  => ['nullable', 'string', 'max:200'],
             'photo' => [$needsPhoto ? 'required' : 'prohibited', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
         ]);
+
+        /* Be at the church (unless an admin turned this off): the phone's
+           position comes with the form, or a check-in there today. */
+        if (! PassportBook::isThere(Auth::user(), $stop->church,
+                isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null)) {
+            return back()->withInput()->withErrors(['place' => __('giya.quest.not_there', ['church' => $stop->church->name])]);
+        }
 
         $highlightId = null;
         if ($quest === 'highlight') {

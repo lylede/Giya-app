@@ -23,6 +23,9 @@ use Tests\TestCase;
  */
 class VisitQuestsTest extends TestCase
 {
+    /** At the test churches (10.3, 123.9): visit quests need the phone there. */
+    private const HERE = ['lat' => 10.3, 'lng' => 123.9];
+
     use RefreshDatabase;
 
     private User $user;
@@ -101,7 +104,7 @@ class VisitQuestsTest extends TestCase
     {
         [$stop] = $this->trip();
 
-        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']), ['note' => 'For my lola'])
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']), self::HERE + ['note' => 'For my lola'])
             ->assertRedirect($this->url('plan.quests', $stop));
         $this->assertSame('For my lola', QuestCompletion::sole()->note);
 
@@ -147,7 +150,7 @@ class VisitQuestsTest extends TestCase
         $this->actingAs($this->user)->get($this->url('plan.quests.show', $stop, ['quest' => 'highlight']))->assertOk()
             ->assertSee('The image of the Santo Niño')->assertSee('Beside the main altar');
 
-        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'highlight']));
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'highlight']), self::HERE);
         $this->assertSame($h->id, QuestCompletion::sole()->highlight_id);
     }
 
@@ -158,7 +161,7 @@ class VisitQuestsTest extends TestCase
         }
         [$stop] = $this->trip();
 
-        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), [
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), self::HERE + [
             'photo' => UploadedFile::fake()->image('visit.jpg', 400, 300),
         ])->assertRedirect($this->url('plan.quests', $stop));
 
@@ -178,7 +181,7 @@ class VisitQuestsTest extends TestCase
         }
         [$stop] = $this->trip();
 
-        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), [
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), self::HERE + [
             'photo' => UploadedFile::fake()->image('camera.png', 4000, 3000),
         ])->assertRedirect($this->url('plan.quests', $stop));
 
@@ -198,7 +201,7 @@ class VisitQuestsTest extends TestCase
         [$stop] = $this->trip();
 
         $this->actingAs($this->user)->from($this->url('plan.quests.show', $stop, ['quest' => 'photo']))
-            ->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), [
+            ->post($this->url('plan.quests.complete', $stop, ['quest' => 'photo']), self::HERE + [
                 'photo' => UploadedFile::fake()->image('camera.jpg', 800, 600),
             ])
             ->assertRedirect($this->url('plan.quests.show', $stop, ['quest' => 'photo']))
@@ -213,7 +216,7 @@ class VisitQuestsTest extends TestCase
         $other = $this->person('other@example.com');
 
         $this->actingAs($other)->get($this->url('plan.quests', $stop))->assertForbidden();
-        $this->actingAs($other)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']))->assertForbidden();
+        $this->actingAs($other)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']), self::HERE)->assertForbidden();
         $this->actingAs($other)->post($this->url('plan.quests.mark', $stop))->assertForbidden();
         $this->assertSame(0, QuestCompletion::count());
     }
@@ -232,7 +235,7 @@ class VisitQuestsTest extends TestCase
     {
         $stops = $this->trip('Custom', 2, 'Basilica');
         foreach ($stops as $stop) {
-            $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']));
+            $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), self::HERE);
             $this->actingAs($this->user)->post($this->url('plan.quests.mark', $stop));
         }
 
@@ -242,5 +245,48 @@ class VisitQuestsTest extends TestCase
             ->assertSee(__('giya.badge.first_visit_t'))
             ->assertSee(__('giya.badge.first_basilica_b'))
             ->assertSee(__('giya.passport.progress', ['have' => 2, 'goal' => 10]));
+    }
+
+    public function test_quests_count_only_at_the_church_unless_an_admin_turns_it_off(): void
+    {
+        [$stop] = $this->trip();
+        $far = ['lat' => 10.45, 'lng' => 123.75];   // about 20 km away
+
+        // The page sends the phone's position with every quest.
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $stop, ['quest' => 'candle']))->assertOk()
+            ->assertSee('data-place="1"', false)->assertSee('giya-place.js', false);
+
+        // Far away, or no position: refused.
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']), $far)
+            ->assertSessionHasErrors(['place' => __('giya.quest.not_there', ['church' => $stop->church->name])]);
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']))
+            ->assertSessionHasErrors('place');
+        $this->assertSame(0, QuestCompletion::count());
+
+        // At the church: counts.
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'pray']), self::HERE)
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, QuestCompletion::count());
+
+        // A pilgrim cannot turn it off.
+        $this->actingAs($this->user)->put(route('admin.passport.place'), ['on' => 0])->assertForbidden();
+        $this->assertTrue(\App\Support\Presence::required());
+
+        // The admin turns it off for a demo: works from anywhere.
+        $admin = $this->person('admin@example.com');
+        $admin->forceFill(['role' => 'admin'])->save();
+        $this->actingAs($admin)->get(route('admin.passport', ['view' => 'quests']))->assertOk()
+            ->assertSee('Pilgrims must be at the church: On');
+        $this->actingAs($admin)->put(route('admin.passport.place'), ['on' => 0])->assertRedirect();
+        $this->assertFalse(\App\Support\Presence::required());
+
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $stop, ['quest' => 'candle']), $far)
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $stop, ['quest' => 'photo']))->assertSee('data-place="0"', false);
+        $this->assertSame(2, QuestCompletion::count());
+
+        // And back on.
+        $this->actingAs($admin)->put(route('admin.passport.place'), ['on' => 1]);
+        $this->assertTrue(\App\Support\Presence::required());
     }
 }

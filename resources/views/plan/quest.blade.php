@@ -12,9 +12,16 @@
     $back = route('plan.quests', ['itinerary' => $itinerary->id, 'stop' => $stop->id]);
     $action = route('plan.quests.complete', ['itinerary' => $itinerary->id, 'stop' => $stop->id, 'quest' => $quest]);
     $label = __('giya.quest.quest_n', ['n' => $number, 'total' => $count]);
+    // Be at the church: each button sends the phone's position (giya-place.js).
+    $needPlace = \App\Support\Presence::required();
 @endphp
 <div class="vq-page is-quest">
     <a class="vq-back" href="{{ $back }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ __('giya.quest.back') }}</a>
+
+    @error('place')
+        <div class="vq-place-error" role="alert"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>{{ $message }}</span></div>
+    @enderror
+    <p class="vq-error vq-place-error" data-place-error role="alert" hidden><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>{{ __('giya.quest.no_location') }}</span></p>
 
     @if ($quest === 'pray')
         <article class="vq-card">
@@ -47,8 +54,9 @@
                     @endforeach
                 </fieldset>
 
-                <form method="POST" action="{{ $action }}" class="vq-actions">
+                <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                     @csrf
+                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
                     <button type="submit" class="btn btn-primary vq-mark">{{ __('giya.quest.amen') }}</button>
                     <p class="vq-rule">{{ __('giya.quest.amen_note') }}</p>
                 </form>
@@ -63,8 +71,9 @@
                 <div class="vq-candle-art" aria-hidden="true"><span class="vq-flame"></span><span class="vq-wax"></span></div>
                 <h1>{{ \App\Support\QuestSetup::title('candle') }}</h1>
                 <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn()['candle']['sub'] ?: __('giya.quest.candle_intro') }}</p>
-                <form method="POST" action="{{ $action }}" class="vq-actions">
+                <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                     @csrf
+                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
                     <label class="vq-label" for="vqNote">{{ __('giya.quest.intention') }}</label>
                     <textarea id="vqNote" name="note" class="giya-input" rows="2" maxlength="200" placeholder="{{ __('giya.quest.intention_ph') }}">{{ old('note') }}</textarea>
                     <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-fire" aria-hidden="true"></i> {{ __('giya.quest.light') }}</button>
@@ -102,8 +111,9 @@
                     <a class="btn btn-outline vq-mark" href="{{ route('plan.quests.show', ['itinerary' => $itinerary->id, 'stop' => $stop->id, 'quest' => 'photo']) }}">
                         <i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.quest.photo_t') }}
                     </a>
-                    <form method="POST" action="{{ $action }}">
+                    <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}">
                         @csrf
+                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
                         <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.found') }}</button>
                     </form>
                 </div>
@@ -120,8 +130,9 @@
                 @if ($done)<p class="vq-done-line"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ __('giya.quest.done') }}</p>@endif
                 <p class="vq-lead">{{ $extra->description ?: __('giya.quest.extra_intro') }}</p>
                 @if ($extra->needs_photo)
-                    <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
+                    <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
                         @csrf
+                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
                         <label class="vq-photo-pick" for="vqPhoto">
                             <img id="vqPreview" alt="" hidden>
                             <span id="vqPickText"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.quest.proof_photo') }}</span>
@@ -131,8 +142,9 @@
                         <button type="submit" class="btn btn-primary vq-mark" id="vqPhotoSave" disabled>{{ __('giya.quest.save_photo') }}</button>
                     </form>
                 @else
-                    <form method="POST" action="{{ $action }}" class="vq-actions">
+                    <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                         @csrf
+                        <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
                         <button type="submit" class="btn btn-primary vq-mark"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.did_it') }}</button>
                     </form>
                 @endif
@@ -146,8 +158,9 @@
                 <span class="vq-eyebrow">{{ $label }}</span>
                 <h1>{{ \App\Support\QuestSetup::title('photo') }}</h1>
                 <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn()['photo']['sub'] ?: __('giya.quest.photo_intro') }}</p>
-                <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
+                <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
                     @csrf
+                    <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
                     <label class="vq-photo-pick" for="vqPhoto">
                         <img id="vqPreview" alt="" hidden>
                         <span id="vqPickText"><i class="bi bi-camera-fill" aria-hidden="true"></i> {{ __('giya.quest.choose_photo') }}</span>
@@ -164,6 +177,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/js/giya-place.js') }}?v={{ filemtime(public_path('assets/js/giya-place.js')) }}"></script>
 <script>
 (function () {
     // The photo quest: show the picture before it is saved.

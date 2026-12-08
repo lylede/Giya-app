@@ -24,6 +24,9 @@ use Tests\TestCase;
  */
 class StampLedgerTest extends TestCase
 {
+    /** At the test churches (10.3, 123.9): visit quests need the phone there. */
+    private const HERE = ['lat' => 10.3, 'lng' => 123.9];
+
     use RefreshDatabase;
 
     private User $user;
@@ -251,7 +254,7 @@ class StampLedgerTest extends TestCase
 
         foreach ($trip->stops()->get() as $s) {
             $this->actingAs($this->user)->get(route('plan.quests.show', [$trip, $s, $quest->key()]))->assertOk()->assertSee(__('giya.quest.did_it'));
-            $this->actingAs($this->user)->post(route('plan.quests.complete', [$trip, $s, $quest->key()]))->assertRedirect();
+            $this->actingAs($this->user)->post(route('plan.quests.complete', [$trip, $s, $quest->key()]), self::HERE)->assertRedirect();
         }
         $this->assertSame(2, CardStamp::where('source', 'trip')->count());
     }

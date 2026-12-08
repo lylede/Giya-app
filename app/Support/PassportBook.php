@@ -164,6 +164,11 @@ class PassportBook
      */
     public static function isThere(User $user, Church $church, ?float $lat, ?float $lng): bool
     {
+        // The admin turned "be at the church" off (a demo): trusted.
+        if (! Presence::required()) {
+            return true;
+        }
+
         $checkedIn = VisitHistory::where('user_id', $user->id)->where('church_id', $church->id)
             ->where('visited_at', '>=', now()->startOfDay())->exists();
 
@@ -248,7 +253,19 @@ class PassportBook
             }
         }
 
-        return $today ? Church::find($today) : null;
+        if ($today) {
+            return Church::find($today);
+        }
+
+        /* "Be at the church" is off (a demo): the nearest church to the
+           phone counts, however far away it is. */
+        if (! Presence::required() && $lat !== null && $lng !== null) {
+            return Church::active()->whereNotNull('latitude')->whereNotNull('longitude')->get()
+                ->sortBy(fn ($c) => RoutePlanner::km([$lat, $lng], [(float) $c->latitude, (float) $c->longitude]))
+                ->first();
+        }
+
+        return null;
     }
 
     /** How many church stamps the pilgrim has. */

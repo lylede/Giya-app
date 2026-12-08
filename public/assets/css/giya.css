@@ -9552,3 +9552,22 @@ html[data-theme="dark"] .onb-perm { background: var(--surface); border-color: va
 html[data-theme="dark"] .onb-perm-icon { background: var(--gold-bg); color: var(--gold-light); }
 html[data-theme="dark"] .onb-perm-note { color: var(--gold-light); }
 .onb-slide.is-perms { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+
+/* Faith Quests > Visit quests: the "be at the church" switch. */
+.vqa-place { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #EEF6EF; border: 1px solid #CFE5D3; font-size: .8125rem; line-height: 1.5; }
+.vqa-place > .bi { color: #1F6B35; font-size: 1.125rem; align-self: flex-start; margin-top: 1px; }
+.vqa-place > div { flex: 1; min-width: 0; }
+.vqa-place b { display: block; color: var(--text); }
+.vqa-place span { color: var(--text-muted); }
+.vqa-place .btn { flex-shrink: 0; }
+.vqa-place.is-off { background: #FDF2E2; border-color: #F0D3A4; }
+.vqa-place.is-off > .bi { color: #A35F00; }
+@media (max-width: 560px) { .vqa-place { flex-wrap: wrap; } .vqa-place .btn { margin-left: 30px; } }
+html[data-theme="dark"] .vqa-place { background: rgba(31, 107, 53, .16); border-color: rgba(31, 107, 53, .4); }
+html[data-theme="dark"] .vqa-place.is-off { background: rgba(215, 169, 74, .12); border-color: rgba(215, 169, 74, .35); }
+
+/* A visit quest refused because the phone is not at the church. */
+.vq-place-error { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #FBEAE6; color: var(--primary); font-size: .875rem; line-height: 1.5; }
+.vq-place-error[hidden] { display: none; }
+.vq-place-error .bi { margin-top: 2px; flex-shrink: 0; }
+html[data-theme="dark"] .vq-place-error { background: rgba(231, 165, 143, .12); color: var(--primary-light); }

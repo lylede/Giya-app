@@ -195,6 +195,17 @@ class PassportAdminController extends Controller
      * rename, and whether each counts for the trip's 2 stamps. A name left
      * blank uses the built-in, translated one.
      */
+    /** "Be at the church" on or off (off for a demo away from the churches). */
+    public function updatePlace(Request $request): RedirectResponse
+    {
+        $on = $request->boolean('on');
+        \App\Support\Presence::set($on);
+
+        return redirect()->route('admin.passport', ['view' => 'quests'])->with('success', $on
+            ? 'Pilgrims must be at the church again for visit quests, Mass check-in and church badges.'
+            : 'Location check is off. Visit quests, Mass check-in and church badges work from anywhere.');
+    }
+
     public function updateBuiltIn(Request $request, string $key): RedirectResponse
     {
         abort_unless(in_array($key, \App\Support\QuestSetup::BUILT_IN, true), 404);

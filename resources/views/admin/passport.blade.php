@@ -388,6 +388,21 @@
             </div>
         </div>
 
+        {{-- "Be at the church": the server checks the phone's position. Off for a demo. --}}
+        @php $placeOn = \App\Support\Presence::required(); @endphp
+        <form method="POST" action="{{ route('admin.passport.place') }}" @class(['vqa-place', 'is-off' => ! $placeOn])>
+            @csrf @method('PUT')
+            <input type="hidden" name="on" value="{{ $placeOn ? 0 : 1 }}">
+            <i class="bi bi-{{ $placeOn ? 'geo-alt-fill' : 'geo-alt' }}" aria-hidden="true"></i>
+            <div>
+                <b>Pilgrims must be at the church: {{ $placeOn ? 'On' : 'Off' }}</b>
+                <span>{{ $placeOn
+                    ? 'Visit quests, Mass check-in and church badges count only within 120 m of the church, checked with the phone\'s location.'
+                    : 'Turned off: these work from anywhere, for a demo or testing. Turn it back on before pilgrims use GIYA.' }}</span>
+            </div>
+            <button type="submit" @class(['btn', 'btn-sm', 'btn-primary' => ! $placeOn, 'btn-outline' => $placeOn])>{{ $placeOn ? 'Turn off' : 'Turn on' }}</button>
+        </form>
+
         {{-- What a trip needs for its stamps, in one line. --}}
         <div class="vqa-summary">
             <i class="bi bi-star-fill" aria-hidden="true"></i>

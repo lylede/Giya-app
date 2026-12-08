@@ -1180,7 +1180,7 @@ return [
         'amen_note' => 'Matsetsekan ang quest. Puwede mo itong ipanalangin muli kahit kailan.',
         'plain_intro' => 'Huminto sandali rito at ipanalangin ang mga taong dala mo sa puso.',
         'visita_intro' => 'Ipanalangin ang bawat istasyon sa harap ng altar, o tahimik habang naglalakad sa loob ng simbahan.',
-        'candle_intro' => 'Magsindi ng kandila sa simbahan, o dito, para sa taong o bagay na ipinapanalangin mo.',
+        'candle_intro' => 'Magsindi ng kandila sa simbahan para sa isang tao o bagay na ipinagdarasal mo.',
         'intention' => 'Ang intensyon mo (ikaw lang ang makakakita)',
         'intention_ph' => 'Para sa kalusugan ni lola',
         'light' => 'Sindihan ang kandila',
@@ -1196,6 +1196,8 @@ return [
         'did_it' => 'Nagawa ko na',
         'proof_photo' => 'Kumuha ng litrato bilang patunay',
         'extra_intro' => 'Gawin ito sa simbahan, saka markahan na tapos.',
+        'not_there' => 'Kailangan nasa :church ka para sa quest na ito. Pumasok o lumapit sa simbahan, i-on ang iyong lokasyon, at subukan ulit.',
+        'no_location' => 'Hindi makuha ng GIYA ang iyong lokasyon. Payagan ang lokasyon para sa GIYA sa iyong browser, saka subukan ulit.',
     ],
     'stamp' => [
         'title' => 'Nakuha ang tatak',

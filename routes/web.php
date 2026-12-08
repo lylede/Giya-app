@@ -265,6 +265,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::patch('/passport/trips/{trip}/restore-stamps', [\App\Http\Controllers\Admin\PassportAdminController::class, 'restoreTripStamps'])->whereNumber('trip')->name('passport.trips.restore');
     Route::delete('/passport/photos/{photo}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removePhoto'])->whereNumber('photo')->name('passport.photos.remove');
     Route::patch('/passport/stamps/{stamp}/remove', [\App\Http\Controllers\Admin\PassportAdminController::class, 'removeStamp'])->name('passport.stamps.remove');
+    Route::put('/passport/place', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updatePlace'])->name('passport.place');
     Route::put('/passport/quests/built-in/{key}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateBuiltIn'])->whereIn('key', \App\Support\QuestSetup::BUILT_IN)->name('passport.quests.builtin');
     Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');
     Route::put('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateQuest'])->name('passport.quests.update');

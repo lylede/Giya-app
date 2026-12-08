@@ -1180,7 +1180,7 @@ return [
         'amen_note' => 'Matsek ang quest. Mahimo nimo kining iampo pag-usab bisan kanus-a.',
         'plain_intro' => 'Hunong kadiyot dinhi ug iampo ang mga tawo nga imong gidala sa kasingkasing.',
         'visita_intro' => 'Iampo ang matag estasyon atubangan sa altar, o hilom samtang naglakaw sulod sa simbahan.',
-        'candle_intro' => 'Pagdagkot og kandila sa simbahan, o dinhi, alang sa tawo o butang nga imong giampo.',
+        'candle_intro' => 'Pagdagkot og kandila sa simbahan alang sa usa ka tawo o butang nga imong giampo.',
         'intention' => 'Imong intensyon (ikaw ra ang makakita)',
         'intention_ph' => 'Alang sa panglawas ni lola',
         'light' => 'Dagkoti ang kandila',
@@ -1196,6 +1196,8 @@ return [
         'did_it' => 'Nahuman na nako',
         'proof_photo' => 'Pagkuha og litrato isip pamatuod',
         'extra_intro' => 'Buhata kini sa simbahan, unya markahi nga nahuman.',
+        'not_there' => 'Kinahanglan naa ka sa :church para niini nga quest. Adto sa sulod o duol sa simbahan, i-on ang imong lokasyon, ug sulayi pag-usab.',
+        'no_location' => 'Wala makuha sa GIYA ang imong lokasyon. Tugoti ang lokasyon para sa GIYA sa imong browser, dayon sulayi pag-usab.',
     ],
     'stamp' => [
         'title' => 'Nakuha ang tatak',

@@ -1190,7 +1190,7 @@ return [
         'amen_note' => 'Ticks the quest. You can pray it again any time.',
         'plain_intro' => 'Pause here for a moment and pray for whoever you carry in your heart.',
         'visita_intro' => 'Pray each station before the altar, or quietly as you walk inside the church.',
-        'candle_intro' => 'Light a candle at the church, or here, for someone or something you are praying for.',
+        'candle_intro' => 'Light a candle at the church for someone or something you are praying for.',
         'intention' => 'Your intention (only you can see it)',
         'intention_ph' => 'For my lola\'s health',
         'light' => 'Light the candle',
@@ -1206,6 +1206,8 @@ return [
         'did_it' => 'I did it',
         'proof_photo' => 'Take a photo as proof',
         'extra_intro' => 'Do this at the church, then tick it off.',
+        'not_there' => 'You need to be at :church for this quest. Go inside or near the church, turn on your location, and try again.',
+        'no_location' => 'GIYA could not get your location. Allow location for GIYA in your browser, then try again.',
     ],
     'stamp' => [
         'title' => 'Stamp collected',
