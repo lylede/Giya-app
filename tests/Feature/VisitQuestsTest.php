@@ -289,4 +289,54 @@ class VisitQuestsTest extends TestCase
         $this->actingAs($admin)->put(route('admin.passport.place'), ['on' => 1]);
         $this->assertTrue(\App\Support\Presence::required());
     }
+
+    public function test_one_church_can_change_hide_and_add_its_own_quests(): void
+    {
+        [$shrine, $other] = $this->trip('Custom', 2);
+        $admin = $this->person('admin2@example.com');
+        $admin->forceFill(['role' => 'admin'])->save();
+        $church = $shrine->church;
+
+        // Rename the candle and hide the prayer, at the shrine only.
+        $this->actingAs($admin)->put(route('admin.church-quests.update', [$church, 'candle']), [
+            'on' => 1, 'stamps' => 1, 'title' => 'Light a candle at the Cross', 'sub' => 'At the candle stand beside the Cross.',
+        ])->assertRedirect();
+        $this->actingAs($admin)->put(route('admin.church-quests.update', [$church, 'pray']), ['on' => 0])->assertRedirect();
+
+        // A quest only the shrine has, counting for stamps.
+        $this->actingAs($admin)->post(route('admin.badges.store', $church), [
+            'title' => 'Take a photo at the site', 'description' => 'At the kiosk.', 'needs_photo' => 1, 'is_required' => 1,
+        ])->assertRedirect();
+        $own = \App\Models\ChurchBadge::sole();
+
+        $church->refresh();
+        $keys = collect(\App\Support\VisitQuests::forStop($shrine->fresh(), $this->user->id))->pluck('key')->all();
+        $this->assertSame(['candle', 'photo', 'b'.$own->id], $keys);
+        $this->assertContains('b'.$own->id, \App\Support\QuestSetup::stampKeys($church));
+        $this->assertNotContains('pray', \App\Support\QuestSetup::stampKeys($church));
+
+        // The other church keeps the usual.
+        $this->assertSame(['pray', 'candle', 'photo'], collect(\App\Support\VisitQuests::forStop($other->fresh(), $this->user->id))->pluck('key')->all());
+
+        // The pilgrim sees the shrine's own wording and quest, and can do it there.
+        $this->actingAs($this->user)->get($this->url('plan.quests', $shrine))->assertOk()
+            ->assertSee('Light a candle at the Cross')->assertSee('Take a photo at the site')->assertDontSee(__('giya.quest.pray_plain'));
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $shrine, ['quest' => 'candle']))->assertSee('At the candle stand beside the Cross.');
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $shrine, ['quest' => 'pray']))->assertNotFound();
+        $this->actingAs($this->user)->get($this->url('plan.quests.show', $other, ['quest' => 'b'.$own->id]))->assertNotFound();
+        $this->actingAs($this->user)->post($this->url('plan.quests.complete', $shrine, ['quest' => 'b'.$own->id]), self::HERE + [
+            'photo' => UploadedFile::fake()->image('cross.jpg', 600, 400),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('b'.$own->id, QuestCompletion::sole()->quest);
+
+        // The admin panel shows it, and "Use the usual" puts it back.
+        $this->actingAs($admin)->getJson(route('admin.destinations.panel', $church))->assertOk()
+            ->assertJsonPath('passport.every.1.title', 'Light a candle at the Cross')
+            ->assertJsonPath('passport.every.0.on', false);
+        $this->actingAs($admin)->put(route('admin.church-quests.update', [$church, 'candle']), ['usual' => 1]);
+        $this->assertSame(__('giya.quest.candle_t'), \App\Support\QuestSetup::title('candle', [], $church->fresh()));
+
+        // A pilgrim cannot change it.
+        $this->actingAs($this->user)->put(route('admin.church-quests.update', [$church, 'candle']), ['on' => 0])->assertForbidden();
+    }
 }

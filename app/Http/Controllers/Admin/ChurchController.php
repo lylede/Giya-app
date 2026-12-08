@@ -224,6 +224,32 @@ class ChurchController extends Controller
             ] : null,
             // Passport page: the standard badges, and this church's own.
             'passport' => [
+                // The quests every church has, as they are at this church.
+                'every'    => collect(\App\Support\QuestSetup::BUILT_IN)
+                    ->reject(fn ($k) => $k === 'highlight' && $church->highlights->isEmpty())
+                    ->map(fn ($k) => ['key' => $k, 'builtin' => true])
+                    ->concat(\App\Support\QuestSetup::everywhere()->map(fn ($q) => ['key' => $q->key(), 'builtin' => false]))
+                    ->map(function ($row) use ($church) {
+                        $k = $row['key'];
+                        $usual = $row['builtin'] ? \App\Support\QuestSetup::builtIn()[$k] : null;
+                        $here = \App\Support\QuestSetup::here($church, $k);
+                        $extra = $row['builtin'] ? null : \App\Support\QuestSetup::extra($k);
+
+                        return [
+                            'key'        => $k,
+                            'builtin'    => $row['builtin'],
+                            'usual'      => \App\Support\QuestSetup::name($k),
+                            'usual_sub'  => $row['builtin'] ? (string) \App\Support\QuestSetup::sub($k) : (string) $extra?->description,
+                            'on_usual'   => $row['builtin'] ? (bool) $usual['on'] : true,
+                            'on'         => $here['on'] ?? ($row['builtin'] ? (bool) $usual['on'] : true),
+                            'stamps'     => $row['builtin'] ? ($here['stamps'] ?? (bool) $usual['stamps']) : (bool) $extra?->is_required,
+                            'title'      => $here['title'] ?? '',
+                            'sub'        => $here['sub'] ?? '',
+                            'changed'    => $here !== [],
+                            'photo'      => \App\Support\QuestSetup::needsPhoto($k),
+                            'save'       => route('admin.church-quests.update', [$church, $k]),
+                        ];
+                    })->values(),
                 'add'      => route('admin.badges.store', $church),
                 'standard' => collect(\App\Support\PassportBook::badgesFor($church))
                     ->whereNull('custom')->pluck('title')->values(),

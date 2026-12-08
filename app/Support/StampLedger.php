@@ -87,7 +87,13 @@ class StampLedger
            copy is skipped when the passport tables are missing. */
         /* What counts for the stamps is the administrator's choice
            (QuestSetup); a church without a highlight is not asked for one. */
-        $wanted = QuestSetup::stampKeys();
+        /* Each church can ask for its own (QuestSetup: a church's changes and
+           quests only it has), so look for every quest any of them needs. */
+        $needs = [];
+        foreach ($stops->unique('church_id') as $stop) {
+            $needs[(int) $stop->church_id] = $stop->church ? QuestSetup::stampKeys($stop->church) : QuestSetup::stampKeys();
+        }
+        $wanted = array_values(array_unique(array_merge(QuestSetup::stampKeys(), ...array_values($needs ?: [[]]))));
         $have = PassportBadge::where('user_id', $trip->user_id)
             ->whereIn('church_id', $churchIds)->whereIn('badge', $wanted)
             ->get(['church_id', 'badge'])->map(fn ($r) => ['church_id' => (int) $r->church_id, 'quest' => $r->badge])
@@ -99,7 +105,7 @@ class StampLedger
         $missing = [];
         $missingStops = [];   // stop id => [church name, quests left], to link to that stop's quests
         foreach ($stops->unique('church_id') as $stop) {
-            $need = $stop->church ? QuestSetup::stampKeys($stop->church) : $wanted;
+            $need = $needs[(int) $stop->church_id] ?? $wanted;
             $left = array_values(array_diff($need, $have->get((int) $stop->church_id, [])));
             if ($left) {
                 $name = $stop->church?->name ?? '#'.$stop->church_id;

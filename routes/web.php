@@ -130,8 +130,8 @@ Route::get('/search/churches', [HomeController::class, 'search'])->middleware('t
         // Visit quests at a stop, then Mark visited and the stamp (QuestController).
         Route::controller(\App\Http\Controllers\QuestController::class)->whereNumber('stop')->group(function () {
             Route::get('/{itinerary}/stops/{stop}/quests', 'index')->name('quests');
-            Route::get('/{itinerary}/stops/{stop}/quests/{quest}', 'show')->where('quest', 'pray|candle|highlight|photo|g[0-9]+')->name('quests.show');
-            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->where('quest', 'pray|candle|highlight|photo|g[0-9]+')->middleware('throttle:giya-actions')->name('quests.complete');
+            Route::get('/{itinerary}/stops/{stop}/quests/{quest}', 'show')->where('quest', 'pray|candle|highlight|photo|g[0-9]+|b[0-9]+')->name('quests.show');
+            Route::post('/{itinerary}/stops/{stop}/quests/{quest}', 'complete')->where('quest', 'pray|candle|highlight|photo|g[0-9]+|b[0-9]+')->middleware('throttle:giya-actions')->name('quests.complete');
             Route::post('/{itinerary}/stops/{stop}/visit', 'mark')->middleware('throttle:giya-actions')->name('quests.mark');
             Route::get('/{itinerary}/stops/{stop}/stamp', 'stamp')->name('quests.stamp');
         });
@@ -270,6 +270,7 @@ Route::middleware(['auth', 'admin', 'admin.log'])->prefix('admin')->name('admin.
     Route::post('/passport/quests', [\App\Http\Controllers\Admin\PassportAdminController::class, 'storeQuest'])->name('passport.quests.store');
     Route::put('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'updateQuest'])->name('passport.quests.update');
     Route::delete('/passport/quests/{quest}', [\App\Http\Controllers\Admin\PassportAdminController::class, 'destroyQuest'])->name('passport.quests.destroy');
+    Route::put('/destinations/{church}/quests/{key}', [\App\Http\Controllers\Admin\ChurchQuestController::class, 'update'])->where('key', 'pray|candle|highlight|photo|g[0-9]+')->name('church-quests.update');
     Route::post('/destinations/{church}/badges', [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'store'])->name('badges.store');
     Route::patch('/church-badges/{badge}',       [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'update'])->name('badges.update');
     Route::delete('/church-badges/{badge}',      [\App\Http\Controllers\Admin\ChurchBadgeController::class, 'destroy'])->name('badges.destroy');

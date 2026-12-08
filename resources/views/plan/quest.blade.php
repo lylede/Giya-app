@@ -29,7 +29,7 @@
                 <img src="{{ $church->imagePath() }}" alt="">
                 <div class="vq-hero-text">
                     <span>{{ $label }}@if (count($stations) === 1) · {{ __('giya.quest.station_of', ['n' => $stations[0]]) }}@elseif (count($stations) > 1) · {{ __('giya.quest.stations_of', ['a' => $stations[0], 'b' => end($stations)]) }}@endif</span>
-                    <h1>{{ count($stations) ? __('giya.station.'.$stations[0]) : \App\Support\QuestSetup::title('pray') }}</h1>
+                    <h1>{{ count($stations) ? __('giya.station.'.$stations[0]) : \App\Support\QuestSetup::title('pray', [], $church) }}</h1>
                 </div>
                 @if ($done)<span class="vq-done-tag"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ __('giya.quest.done') }}</span>@endif
             </header>
@@ -69,8 +69,8 @@
             <div class="vq-card-body vq-candle">
                 <span class="vq-eyebrow">{{ $label }}</span>
                 <div class="vq-candle-art" aria-hidden="true"><span class="vq-flame"></span><span class="vq-wax"></span></div>
-                <h1>{{ \App\Support\QuestSetup::title('candle') }}</h1>
-                <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn()['candle']['sub'] ?: __('giya.quest.candle_intro') }}</p>
+                <h1>{{ \App\Support\QuestSetup::title('candle', [], $church) }}</h1>
+                <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn($church)['candle']['sub'] ?: __('giya.quest.candle_intro') }}</p>
                 <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" class="vq-actions">
                     @csrf
                     <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>
@@ -156,8 +156,8 @@
         <article class="vq-card">
             <div class="vq-card-body">
                 <span class="vq-eyebrow">{{ $label }}</span>
-                <h1>{{ \App\Support\QuestSetup::title('photo') }}</h1>
-                <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn()['photo']['sub'] ?: __('giya.quest.photo_intro') }}</p>
+                <h1>{{ \App\Support\QuestSetup::title('photo', [], $church) }}</h1>
+                <p class="vq-lead">{{ \App\Support\QuestSetup::builtIn($church)['photo']['sub'] ?: __('giya.quest.photo_intro') }}</p>
                 <form method="POST" action="{{ $action }}" data-place="{{ $needPlace ? 1 : 0 }}" enctype="multipart/form-data" class="vq-actions" id="vqPhotoForm">
                     @csrf
                     <input type="hidden" name="lat" data-lat><input type="hidden" name="lng" data-lng>

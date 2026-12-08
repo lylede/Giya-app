@@ -9,10 +9,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * A church's own passport badges (Admin > Destinations > Passport tab),
- * added to the standard ones every church has. Required ones must all be
- * collected for the church stamp. After saving, the panel reopens on the
- * same tab.
+ * Quests only one church has (Admin > Destinations > a church > Quests),
+ * shown after the usual ones on a trip (QuestSetup, key b<id>). One marked
+ * "Counts for a trip's stamps" must be done there for the trip's stamps.
+ * After saving, the panel reopens on the same tab.
  */
 class ChurchBadgeController extends Controller
 {
@@ -32,7 +32,7 @@ class ChurchBadgeController extends Controller
         $badge = new ChurchBadge(['church_id' => $church->id]);
         $this->fill($badge, $request->validate($this->rules()), $request)->save();
 
-        return $this->back($church, 'Added the badge "'.$badge->title.'" to '.$church->name.'.');
+        return $this->back($church, 'Added the quest "'.$badge->title.'" to '.$church->name.'.');
     }
 
     public function update(Request $request, ChurchBadge $badge): RedirectResponse
@@ -48,7 +48,7 @@ class ChurchBadgeController extends Controller
         \App\Models\PassportBadge::where('church_id', $badge->church_id)->where('badge', $badge->key())->delete();
         $badge->delete();
 
-        return $this->back($church, 'Removed the badge "'.$badge->title.'".');
+        return $this->back($church, 'Removed the quest "'.$badge->title.'".');
     }
 
     private function fill(ChurchBadge $badge, array $data, Request $request): ChurchBadge

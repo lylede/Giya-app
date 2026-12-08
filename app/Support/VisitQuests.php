@@ -43,14 +43,14 @@ class VisitQuests
         $forStamps = QuestSetup::stampKeys($stop->church);
 
         $out = [];
-        foreach (QuestSetup::builtIn() as $key => $q) {
+        foreach (QuestSetup::builtIn($stop->church) as $key => $q) {
             if (! $q['on'] || ($key === 'highlight' && ! $hasHighlight)) {
                 continue;
             }
             $out[] = ['key' => $key, 'done' => in_array($key, $done, true), 'stamps' => in_array($key, $forStamps, true)];
         }
-        // The administrator's own quests, after the built-in ones.
-        foreach (QuestSetup::extras() as $extra) {
+        // The administrator's own quests, then the ones only this church has.
+        foreach (QuestSetup::extras($stop->church) as $extra) {
             $out[] = ['key' => $extra->key(), 'done' => in_array($extra->key(), $done, true), 'stamps' => in_array($extra->key(), $forStamps, true)];
         }
 

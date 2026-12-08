@@ -39,6 +39,7 @@ class Church extends Model
             'longitude'   => 'float',
             'is_featured' => 'boolean',
             'is_active'   => 'boolean',
+            'quest_setup' => 'array',   // this church's changes to the visit quests (QuestSetup)
             'created_at'  => 'datetime',
             'updated_at'  => 'datetime',
         ];

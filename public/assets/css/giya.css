@@ -9571,3 +9571,14 @@ html[data-theme="dark"] .vqa-place.is-off { background: rgba(215, 169, 74, .12);
 .vq-place-error[hidden] { display: none; }
 .vq-place-error .bi { margin-top: 2px; flex-shrink: 0; }
 html[data-theme="dark"] .vq-place-error { background: rgba(231, 165, 143, .12); color: var(--primary-light); }
+
+/* Destinations > a church > Quests. */
+.dm-q-head { margin: 4px 0 4px; font-size: .875rem; font-weight: 700; color: var(--text); }
+.dm-q-own { margin-top: 18px; justify-content: space-between; }
+.dm-q-own .dm-q-head { margin: 0; }
+.dm-q-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+.dm-q-tags:empty { display: none; }
+.dm-hl-text .dm-q-tags .dm-tag { align-self: auto; margin: 0; }
+.dm-q-tags .dm-tag .bi { font-size: .625rem; }
+.dm-q-was { font-size: .75rem; color: var(--text-muted); font-style: italic; }
+.dm-hl.is-hidden .dm-hl-noimg, .dm-hl.is-hidden .dm-hl-text b { opacity: .55; }

@@ -58,7 +58,7 @@ class QuestController extends Controller
     public function show(Itinerary $itinerary, int $stop, string $quest): View
     {
         $stop = $this->stopOf($itinerary, $stop);
-        abort_unless(\App\Support\QuestSetup::isShown($quest), 404);
+        abort_unless(\App\Support\QuestSetup::isShown($quest, $stop->church), 404);
 
         $highlight = $stop->church->highlights->first();
         abort_if($quest === 'highlight' && ! $highlight, 404);
@@ -76,7 +76,7 @@ class QuestController extends Controller
             'stations'  => VisitQuests::stations($stop),
             'highlight' => $highlight,
             'others'    => $stop->church->highlights->slice(1)->values(),
-            'extra'     => \App\Support\QuestSetup::extra($quest),
+            'extra'     => \App\Support\QuestSetup::extra($quest, $stop->church),
             'forStamps' => in_array($quest, \App\Support\QuestSetup::stampKeys($stop->church), true),
         ]);
     }
@@ -84,8 +84,8 @@ class QuestController extends Controller
     public function complete(Request $request, Itinerary $itinerary, int $stop, string $quest): RedirectResponse
     {
         $stop = $this->stopOf($itinerary, $stop);
-        abort_unless(\App\Support\QuestSetup::isShown($quest), 404);
-        $needsPhoto = \App\Support\QuestSetup::needsPhoto($quest);
+        abort_unless(\App\Support\QuestSetup::isShown($quest, $stop->church), 404);
+        $needsPhoto = \App\Support\QuestSetup::needsPhoto($quest, $stop->church);
 
         $data = $request->validate([
             'lat'   => ['nullable', 'numeric', 'between:-90,90'],
